@@ -120,7 +120,7 @@ export async function POST(req: NextRequest) {
     const themePhotos = Array.isArray(body.theme_photos) ? body.theme_photos.filter(isOurPhoto).slice(0, 3) : [];
 
     // ---- Friends & family / tester bypass ----------------------------------
-    // A matching code (env FRIENDS_CODE, default FAMILYANDFRIENDS) skips Stripe
+    // A matching code (env FRIENDS_CODE; no code works until it is set) skips Stripe
     // entirely: the order files straight to Airtable as Paid, flows through the
     // normal admin + pipeline path, and the buyer lands on the regular success
     // page. Checked server-side only; the order is labeled in the Add-ons
@@ -128,8 +128,8 @@ export async function POST(req: NextRequest) {
     // payment emails go out — it appears in the admin dropdown and daily digest.
     const enteredCode = String(body.friends_code || "").replace(/[\s-]/g, "").toUpperCase();
     if (enteredCode) {
-      const friendsCode = (process.env.FRIENDS_CODE || "FAMILYANDFRIENDS").replace(/[\s-]/g, "").toUpperCase();
-      if (enteredCode !== friendsCode) {
+      const friendsCode = (process.env.FRIENDS_CODE || "").replace(/[\s-]/g, "").toUpperCase();
+      if (!friendsCode || enteredCode !== friendsCode) {
         return NextResponse.json(
           { error: "That friends & family code isn't valid — double-check it, or clear the field to pay by card." },
           { status: 400 },
