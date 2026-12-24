@@ -22,9 +22,9 @@ const productSchema = {
 // Finished sample books, one per reading level, made with invented children.
 const LEVELS = [
   { n: 1, page: "pip-07", line: "Pip is big.", about: "1 to 4 words a page" },
-  { n: 2, page: "bo-13", line: "The sand hits the top.", about: "3 to 6 words a page" },
+  { n: 2, page: "bo-05", line: "Up with the sand!", about: "3 to 6 words a page" },
   { n: 3, page: "maya-17", line: "Maya gave the puck a soft tap.", about: "4 to 10 words a page" },
-  { n: 4, page: "june-13", line: "This time it darted the other way as the ripples rolled past.", about: "6 to 12 words a page" },
+  { n: 4, page: "june-27", line: "June used it to make a batch of tiny pancakes.", about: "6 to 12 words a page" },
 ];
 
 const INSIDE = [
@@ -68,7 +68,7 @@ export default function Home() {
         <div className="hm-shelf">
           <div className="hm-books">
             {[["pip", "Pip and the Hat, Level 1"], ["maya", "Maya Skates Back, Level 3"], ["bo", "Bo and the Sand Hill, Level 2"]].map(([b, alt]) => (
-              <Image key={b} src={`/samples/${b}-front.webp`} width={800} height={1236} sizes="(max-width: 900px) 34vw, 240px" alt={`Sample book: ${alt}`} priority />
+              <Image key={b} src={`/samples/${b}-front-w.webp`} width={800} height={1236} sizes="(max-width: 900px) 34vw, 240px" alt={`Sample book: ${alt}`} priority />
             ))}
           </div>
           <div className="hm-ledge" aria-hidden="true" />
@@ -89,12 +89,12 @@ export default function Home() {
             <p>Add a photo. Tell us what they love: hockey, dinosaurs, Grandma.</p></div>
           </li>
           <li>
-            <div className="hm-visual"><Image src="/samples/maya-17.webp" {...PAGE_SIZE} sizes="(max-width: 800px) 130px, 340px" alt="A finished page: Maya gave the puck a soft tap." /></div>
+            <div className="hm-visual"><Image src="/samples/maya-17-w.webp" {...PAGE_SIZE} sizes="(max-width: 800px) 130px, 340px" alt="A finished page: Maya gave the puck a soft tap." /></div>
             <div><h3>2. We write and draw it</h3>
             <p>A real story, written at their reading level. We check every page.</p></div>
           </li>
           <li>
-            <div className="hm-visual hm-cover"><Image src="/samples/maya-front.webp" width={800} height={1236} sizes="(max-width: 800px) 130px, 340px" alt="The finished book: Maya Skates Back" /></div>
+            <div className="hm-visual hm-cover"><Image src="/samples/maya-front-w.webp" width={800} height={1236} sizes="(max-width: 800px) 130px, 340px" alt="The finished book: Maya Skates Back" /></div>
             <div><h3>3. It comes in the mail</h3>
             <p>A real book with their name on the front. Theirs to keep.</p></div>
           </li>
@@ -108,7 +108,7 @@ export default function Home() {
         <ul className="hm-strip" tabIndex={0} aria-label="Sample pages. Scroll sideways to see more.">
           {INSIDE.map((p) => (
             <li key={p.src}>
-              <Image src={`/samples/${p.src}.webp`} {...PAGE_SIZE} sizes="260px" alt={`Sample page. ${p.title}`} />
+              <Image src={`/samples/${p.src}-w.webp`} {...PAGE_SIZE} sizes="260px" alt={`Sample page. ${p.title}`} />
               <p>{p.title}</p>
             </li>
           ))}
@@ -122,7 +122,7 @@ export default function Home() {
         <ul className="hm-levels">
           {LEVELS.map((l) => (
             <li key={l.n}>
-              <Image src={`/samples/${l.page}.webp`} {...PAGE_SIZE} sizes="(max-width: 800px) 46vw, 270px" alt="" />
+              <Image src={`/samples/${l.page}-w.webp`} {...PAGE_SIZE} sizes="(max-width: 800px) 46vw, 270px" alt="" />
               <h3>Level {l.n}</h3>
               <p className="hm-line">{l.line}</p>
               <p>{l.about}</p>

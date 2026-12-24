@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { Resend } from "resend";
 import { getOrderRecord, updateOrderRecord } from "@/lib/airtable";
-import { shippedEmail, trackingLink } from "@/lib/shipped";
+import { trackingLink } from "@/lib/shipped";
+import { emailDrafts, emailHtml } from "@/lib/orderEmails";
 
 export const runtime = "nodejs";
 
@@ -22,16 +23,19 @@ export async function POST(req: NextRequest) {
     if (already) return NextResponse.json({ ok: true, emailed: false, why: "The customer was already told." });
     if (!email || !process.env.RESEND_API_KEY) return NextResponse.json({ ok: true, emailed: false, why: "There is no email address on this order." });
     const owners = (process.env.OWNER_EMAIL || "").split(",").map((s) => s.trim()).filter(Boolean);
-    const child = String(order.fields?.["Child name"] || "");
+    const mail = emailDrafts({ ...order.fields, "Tracking link": link || order.fields?.["Tracking link"] || "" }).find((d) => d.kind === "shipped")!;
     const { error } = await new Resend(process.env.RESEND_API_KEY).emails.send({
       from: process.env.FROM_EMAIL || "orders@customlearntoread.com",
       to: email,
-      reply_to: owners[0] || undefined,
-      subject: `${child || "Your"}${child ? "'s" : ""} book is on its way`,
-      html: shippedEmail(child, link),
+      reply_to: owners.length ? owners : undefined,
+      subject: mail.subject,
+      html: emailHtml(mail.body),
+      text: mail.body,
     });
     if (error) return NextResponse.json({ ok: true, emailed: false, why: `Marked shipped, but the email didn't go: ${error.message}` });
-    return NextResponse.json({ ok: true, emailed: true });
+    const log = [String(order.fields?.["Emails sent"] || ""), `${today}: It shipped`].filter(Boolean).join("\n");
+    await updateOrderRecord(id, { "Emails sent": log }).catch(() => {});
+    return NextResponse.json({ ok: true, emailed: true, log });
   } catch (e: any) {
     return NextResponse.json({ error: e?.message || "Update failed" }, { status: 500 });
   }

@@ -8,6 +8,7 @@ export default function ClearDraft() {
   useEffect(() => {
     try {
       sessionStorage.removeItem("clr_order_draft_v1");
+      sessionStorage.removeItem("clr_order_draft_v2");
     } catch {
       // Storage unavailable — nothing to clear.
     }

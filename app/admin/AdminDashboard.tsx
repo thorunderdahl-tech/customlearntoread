@@ -2,8 +2,10 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { FULFILLMENT_STATUSES, isTestOrder, type AirtableOrder } from "@/lib/airtable";
+import { emailDrafts } from "@/lib/orderEmails";
+import { hasDigitalCopy } from "@/lib/products";
 
-type Props = { initialOrders: AirtableOrder[]; loadError: string | null };
+type Props = { initialOrders: AirtableOrder[]; loadError: string | null; deskUrl?: string };
 
 function field(o: AirtableOrder, key: string): string {
   const v = o.fields?.[key];
@@ -29,7 +31,22 @@ function splitUrls(s: string): string[] {
 const TO_DO = "Books in progress";
 const DONE = new Set(["", "Pending payment", "Abandoned", "Delivered", "Cancelled"]);
 
-export default function AdminDashboard({ initialOrders, loadError }: Props) {
+const daysSince = (v: string) => Math.max(0, Math.floor((Date.now() - new Date(v).getTime()) / 86400000));
+const ago = (n: number) => (n === 0 ? "today" : n === 1 ? "yesterday" : `${n} days ago`);
+
+/** The one thing each order is waiting for, in plain words. */
+function nextStep(o: AirtableOrder): { text: string; yours: boolean } {
+  const s = field(o, "Status");
+  const shipped = field(o, "Shipped on");
+  if (s === "Paid") return { text: "New. The story comes next.", yours: false };
+  if (s === "Ready for review") return { text: "Ready for your yes.", yours: true };
+  if (s === "Needs attention") return { text: "Something needs a look.", yours: true };
+  if (s === "Printing") return { text: "At the printer. Tap when it ships.", yours: false };
+  if (s === "Shipped") return shipped && daysSince(shipped) >= 10 ? { text: "Did it arrive?", yours: true } : { text: `On the way${shipped ? ` since ${shipped}` : ""}.`, yours: false };
+  return { text: "Being made.", yours: false };
+}
+
+export default function AdminDashboard({ initialOrders, loadError, deskUrl }: Props) {
   const [orders, setOrders] = useState<AirtableOrder[]>(initialOrders);
   const [query, setQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState(TO_DO);
@@ -170,18 +187,11 @@ export default function AdminDashboard({ initialOrders, loadError }: Props) {
       <div className="admin-topbar">
         <div>
           <h1>Orders</h1>
-          <p className="sub">Manage and fulfill customer orders.</p>
         </div>
         <div style={{ display: "flex", gap: 8 }}>
-          <a className="admin-btn" href="/admin/review">Review queue</a>
+          {deskUrl && <a className="admin-btn admin-btn-dark" href={deskUrl} target="_blank" rel="noreferrer">Approve books</a>}
           <button className="admin-btn" onClick={() => window.location.reload()}>
             Refresh
-          </button>
-          <button className="admin-btn" onClick={exportCsv} disabled={!filtered.length}>
-            Export CSV
-          </button>
-          <button className="admin-btn admin-btn-dark" onClick={logout}>
-            Sign out
           </button>
         </div>
       </div>
@@ -189,6 +199,24 @@ export default function AdminDashboard({ initialOrders, loadError }: Props) {
       {loadError && <div className="admin-error">{loadError}</div>}
       {rowError && <div className="admin-error">{rowError}</div>}
 
+      {statusFilter === TO_DO && (
+        <div className="todo-list">
+          {filtered.length === 0 && <p className="admin-empty">Nothing in progress. New orders show up here by themselves.</p>}
+          {[...filtered].sort((a, b) => Number(nextStep(b).yours) - Number(nextStep(a).yours) || (a.createdTime < b.createdTime ? -1 : 1)).map((o) => {
+            const step = nextStep(o);
+            return (
+              <button key={o.id} type="button" className={`todo-card${step.yours ? " yours" : ""}`} onClick={() => setSelected(o)}>
+                <strong>{field(o, "Child name") || "No name"}{field(o, "Age") && `, ${field(o, "Age")}`}</strong>
+                <span className="next">{step.text}</span>
+                <span className="muted">{field(o, "Product")}{hasDigitalCopy(field(o, "Add-ons")) ? " + digital copy" : ""} · ordered {ago(daysSince(o.createdTime))}</span>
+              </button>
+            );
+          })}
+        </div>
+      )}
+
+      <details className="all-orders">
+        <summary>All orders, totals and search</summary>
       <div className="admin-stats">
         <div className="stat-card">
           <div className="num">{stats.total}</div>
@@ -304,6 +332,12 @@ export default function AdminDashboard({ initialOrders, loadError }: Props) {
         )}
       </div>
 
+        <p style={{ display: "flex", gap: 8, marginTop: 14 }}>
+          <button className="admin-btn" onClick={exportCsv} disabled={!filtered.length}>Export CSV</button>
+          <button className="admin-btn" onClick={logout}>Sign out</button>
+        </p>
+      </details>
+
       {selected && <OrderModal order={selected} onClose={() => setSelected(null)} onChange={(f) => patch(selected.id, f)} />}
     </div>
   );
@@ -357,16 +391,79 @@ function ShipBox({ order, onChange }: { order: AirtableOrder; onChange: (f: Reco
         </>
       ) : (
         <>
+          {status !== "Printing" && (
+            <button className="admin-btn" disabled={busy} onClick={() => send("/api/admin/orders", "PATCH", { id: order.id, status: "Printing" }, { Status: "Printing" }, () => "Saved.")}>
+              It&rsquo;s at the printer
+            </button>
+          )}
           <label>
             Tracking link (optional)
             <input type="url" inputMode="url" placeholder="https://" value={tracking} onChange={(e) => setTracking(e.target.value)} />
           </label>
-          <button className="admin-btn admin-btn-dark" disabled={busy} onClick={() => send("/api/admin/ship", "POST", { id: order.id, tracking }, { Status: "Shipped", "Shipped on": field(order, "Shipped on") || today, "Tracking link": tracking }, (j) => (j.emailed ? "Marked shipped, and the family has been emailed." : `Marked shipped. No email went out: ${j.why}`))}>
+          <button className="admin-btn admin-btn-dark" disabled={busy} onClick={() => send("/api/admin/ship", "POST", { id: order.id, tracking }, { Status: "Shipped", "Shipped on": field(order, "Shipped on") || today, "Tracking link": tracking, "Emails sent": field(order, "Emails sent") }, (j) => (j.emailed ? "Marked shipped, and the family has been emailed." : `Marked shipped. No email went out: ${j.why}`))}>
             It shipped: email {child}&rsquo;s family
           </button>
         </>
       )}
       {msg && <p role="status"><strong>{msg}</strong></p>}
+    </div>
+  );
+}
+
+/** Every email is already written. Read it, change what you like, and send it. */
+function EmailBox({ order, onChange }: { order: AirtableOrder; onChange: (f: Record<string, any>) => void }) {
+  const drafts = useMemo(() => emailDrafts(order.fields).filter((d) => d.kind !== "shipped"), [order.fields]);
+  const [kind, setKind] = useState("");
+  const [subject, setSubject] = useState("");
+  const [body, setBody] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState("");
+  const to = field(order, "Parent email");
+  const sent = field(order, "Emails sent");
+  const pick = drafts.find((d) => d.kind === kind);
+  if (!to) return null;
+
+  function open(k: string) {
+    const d = drafts.find((x) => x.kind === k);
+    setKind(k);
+    setMsg("");
+    setSubject(d?.subject || "");
+    setBody(d?.body || "");
+  }
+  async function send() {
+    setBusy(true);
+    setMsg("");
+    try {
+      const res = await fetch("/api/admin/email", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: order.id, subject, body, label: pick?.label }) });
+      const j = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(j.error || "It didn't send. Please try again.");
+      onChange({ "Emails sent": j.log });
+      setKind("");
+      setMsg(`Sent to ${to}.`);
+    } catch (e: any) {
+      setMsg(e?.message || "It didn't send. Please try again.");
+    }
+    setBusy(false);
+  }
+  return (
+    <div className="ship-box">
+      <label>
+        Email {field(order, "Parent name") || "the family"}
+        <select value={kind} onChange={(e) => open(e.target.value)}>
+          <option value="">Pick an email. They&rsquo;re all written.</option>
+          {drafts.map((d) => <option key={d.kind} value={d.kind}>{d.label}</option>)}
+        </select>
+      </label>
+      {pick && (
+        <>
+          <p className="muted">{pick.when}. Goes to {to}.</p>
+          <label>Subject<input value={subject} onChange={(e) => setSubject(e.target.value)} /></label>
+          <label>Message<textarea value={body} onChange={(e) => setBody(e.target.value)} rows={14} /></label>
+          <button className="admin-btn admin-btn-dark" disabled={busy} onClick={send}>{busy ? "Sending..." : "Send this email"}</button>
+        </>
+      )}
+      {msg && <p role="status"><strong>{msg}</strong></p>}
+      {sent && <p className="muted" style={{ whiteSpace: "pre-line" }}>Sent so far:{"\n"}{sent}</p>}
     </div>
   );
 }
@@ -384,7 +481,9 @@ function OrderModal({ order, onClose, onChange }: { order: AirtableOrder; onClos
           </button>
         </div>
 
+        <p className="muted" style={{ margin: "0 0 14px" }}>{nextStep(order).text}</p>
         <ShipBox order={order} onChange={onChange} />
+        <EmailBox order={order} onChange={onChange} />
 
         <div className="detail-section">
           <h3>Order</h3>

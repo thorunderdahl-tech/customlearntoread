@@ -9,13 +9,16 @@ import assert from "node:assert/strict";
 const dir = mkdtempSync(join(tmpdir(), "photo-"));
 async function load(file) {
   const out = join(dir, file.replace(/\W/g, "_") + ".mjs");
-  writeFileSync(out, ts.transpileModule(readFileSync(file, "utf8"), { compilerOptions: { module: "ESNext", target: "ES2022" } }).outputText);
+  const code = ts.transpileModule(readFileSync(file, "utf8"), { compilerOptions: { module: "ESNext", target: "ES2022" } }).outputText;
+  writeFileSync(out, code.replace(/"@\/lib\/(\w+)"/g, (_, n) => `"./lib_${n}_ts.mjs"`));
   return import(pathToFileURL(out).href);
 }
 process.env.BLOB_READ_WRITE_TOKEN = "vercel_blob_rw_AbC123_secret";
 const { photosDue, isStoredPhoto } = await load("lib/photos.ts");
 const { cleanPeople } = await load("lib/photoLook.ts");
-const { trackingLink, shippedEmail } = await load("lib/shipped.ts");
+const { trackingLink } = await load("lib/shipped.ts");
+await load("lib/products.ts");
+const { emailDrafts, emailHtml, unfinished } = await load("lib/orderEmails.ts");
 
 const DAY = 864e5, now = Date.parse("2027-03-01T12:00:00Z"), U = "u1";
 const on = (d) => new Date(now - d * DAY).toISOString().slice(0, 10);
@@ -42,5 +45,13 @@ assert.deepEqual(cleanPeople('{"people":[]}'), []);
 const [p] = cleanPeople('```json\n{"people":[{"where":"front left","hair":"brown <b>","eyes":"unknown","glasses":"none","skin_tone":"fair","clothing":7}]}\n```');
 assert.deepEqual(p, { where: "front left", hair: "brown b>".replace(">", "").trim(), eyes: "", skin_tone: "fair", glasses: "", clothing: "" });
 assert.equal(trackingLink("javascript:alert(1)"), "");
-assert.ok(shippedEmail("<i>Mia", "").includes("&lt;i&gt;Mia"));
+// The ready-to-send emails: every one is filled in, safe to show, and never goes out with a blank left in it.
+for (const f of [{}, { "Child name": "Mia", "Parent name": "Ana Ruiz", Product: "Paperback Set of 3", "Add-ons": "Digital copy", "Preview first": "Yes", "Tracking link": "https://t.co/1" }])
+  for (const d of emailDrafts(f)) {
+    assert.ok(d.subject && d.body && d.label && d.when, d.kind);
+    assert.ok(!/undefined|null|NaN/.test(d.subject + d.body), d.kind);
+    assert.equal(!!unfinished(d.body), ["question", "preview", "delay", "sorry", "digital"].includes(d.kind), d.kind);
+  }
+assert.ok(emailHtml(emailDrafts({ "Child name": "<i>Mia" })[0].body).includes("&lt;i&gt;Mia"));
+assert.equal(emailDrafts({ "Child name": "Mia", Product: "Single Paperback" })[0].subject, "We're making Mia's book");
 console.log("Photo rule: all checks pass");

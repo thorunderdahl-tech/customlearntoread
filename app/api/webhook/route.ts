@@ -1,4 +1,4 @@
-import { SHIPPING_NOTE } from "@/lib/products";
+import { buildOrderEmail, escapeHtml, sendNewOrderEmails } from "@/lib/orderNotify";
 import { NextRequest, NextResponse } from "next/server";
 import { getStripe } from "@/lib/stripe";
 import { Resend } from "resend";
@@ -7,53 +7,6 @@ import { updateOrderRecord, getOrderRecord, createOrderRecord, orderToAirtableFi
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-
-function field(label: string, value?: string) {
-  if (!value || !value.trim()) return "";
-  return `<tr><td style="padding:6px 12px;font-weight:700;background:#f3eadb;border:1px solid #eadccb;vertical-align:top">${label}</td><td style="padding:6px 12px;border:1px solid #eadccb;white-space:pre-wrap">${escapeHtml(value)}</td></tr>`;
-}
-function escapeHtml(s: string) {
-  return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-}
-
-function buildOrderEmail(meta: Record<string, string>, opts: { orderType: string; amount: string; stripeId: string }) {
-  const rows = [
-    field("Product", meta.product_name),
-    field("Add-ons", meta.add_ons),
-    field("Order type", opts.orderType),
-    field("Amount", opts.amount),
-    field("Stripe ID", opts.stripeId),
-    field("Parent name", meta.parent_name),
-    field("Parent email", meta.parent_email),
-    field("Child name", meta.child_name),
-    field("Age", meta.child_age),
-    field("Reading level", meta.reading_level),
-    field("Parent read-along", meta.parent_read_along),
-    field("Pronouns", meta.pronouns),
-    field("Hair", meta.hair),
-    field("Eyes", meta.eyes),
-    field("Skin tone", meta.skin_tone),
-    field("Glasses / accessories", meta.glasses),
-    field("Clothing", meta.clothing),
-    field("Look notes", meta.look_notes),
-    field("Theme 1", meta.theme_1),
-    field("Theme 2", meta.theme_2),
-    field("Theme 3", meta.theme_3),
-    field("Special details", meta.special_details),
-    field("Shipping address", meta.shipping_address),
-    field("Other notes", meta.other_notes),
-    field("Gift message", meta.gift_message),
-    field("Which one is the child", meta.photo_note),
-    field("Wants to see two pictures first", meta.preview_first),
-    (meta.photos || "").trim() ? `<tr><td style="padding:6px 12px;font-weight:700;background:#f3eadb;border:1px solid #eadccb;vertical-align:top">Child reference photos</td><td style="padding:6px 12px;border:1px solid #eadccb">${meta.photos.split(/\s+/).filter(Boolean).map((u: string) => `<a href="${escapeHtml(u)}" target="_blank" rel="noopener" style="display:inline-block;margin:4px 6px 0 0"><img src="${escapeHtml(u)}" alt="Child reference photo" style="max-width:140px;max-height:140px;border-radius:8px;border:1px solid #eadccb" /></a>`).join("")}</td></tr>` : "",
-    (meta.theme_photos || "").trim() ? `<tr><td style="padding:6px 12px;font-weight:700;background:#f3eadb;border:1px solid #eadccb;vertical-align:top">Theme reference photos</td><td style="padding:6px 12px;border:1px solid #eadccb">${meta.theme_photos.split(/\s+/).filter(Boolean).map((u: string) => `<a href="${escapeHtml(u)}" target="_blank" rel="noopener" style="display:inline-block;margin:4px 6px 0 0"><img src="${escapeHtml(u)}" alt="Theme reference photo" style="max-width:140px;max-height:140px;border-radius:8px;border:1px solid #eadccb" /></a>`).join("")}</td></tr>` : "",
-  ].filter(Boolean).join("");
-  return `<div style="font-family:Inter,system-ui,sans-serif;max-width:680px"><h2 style="font-size:22px;margin:0 0 12px">New order - ${escapeHtml(meta.product_name || "Custom book")}</h2><p style="color:#665d52;margin:0 0 18px">Charged successfully through Stripe.</p><table style="border-collapse:collapse;width:100%;font-size:14px">${rows}</table></div>`;
-}
-
-function buildCustomerEmail(childName: string, productName: string, isSub: boolean, readAlong = false) {
-  return `<div style="font-family:Inter,system-ui,sans-serif;max-width:600px;color:#2f2a24"><h2 style="font-size:22px">Thanks - we got your order!</h2><p>We're so glad you're making a custom book for ${escapeHtml(childName) || "your reader"}.</p><p><strong>Order:</strong> ${escapeHtml(productName)}</p>${readAlong ? `<p><strong>Parent Read-Along Lines:</strong> added. Each page will include a small grown-up read-aloud line alongside your child's own line, with a short note inside explaining how to read it together.</p>` : ``}${isSub ? `<p>You're enrolled in the Monthly Book Club. A new personalized book will ship each month. You can manage or cancel any time by replying to this email.</p>` : `<p>We'll start working on your book right away. ${SHIPPING_NOTE} We'll email you when a printed order ships. If you asked to see two finished pictures first, those come to you before we make the rest, so allow extra time.</p><p>We keep the photos you sent until two weeks after your book arrives, then delete them.</p>`}<p>If anything about your child's details needs to change, just reply to this email - we read every reply.</p><p style="color:#665d52;font-size:13px;margin-top:24px">CustomLearnToRead</p></div>`;
-}
 
 export async function POST(req: NextRequest) {
   const sig = req.headers.get("stripe-signature");
@@ -120,6 +73,8 @@ export async function POST(req: NextRequest) {
       } else if (full.customer_details?.address) {
         stripeShipping = { name: full.customer_details.name, address: full.customer_details.address };
       }
+      // The order form no longer asks for a name or address. Stripe collects both at payment.
+      if (!meta.parent_name) meta.parent_name = String(full.customer_details?.name || stripeShipping?.name || "").trim();
       if (!meta.shipping_address && stripeShipping?.address) {
         const a = stripeShipping.address;
         meta.shipping_address = [stripeShipping.name, a.line1, a.line2, `${a.city || ""}, ${a.state || ""} ${a.postal_code || ""}`, a.country].filter(Boolean).join("\n");
@@ -149,49 +104,16 @@ export async function POST(req: NextRequest) {
             Amount: amount,
             "Stripe ID": full.id,
             "Shipping address": meta.shipping_address || "",
+            ...(meta.parent_name ? { "Parent name": meta.parent_name } : {}),
+            "Emails sent": `${new Date().toISOString().slice(0, 10)}: We got your order`,
           });
         } catch (e) {
           console.error("airtable update (paid) failed", e);
         }
       }
 
-      const resendKey = process.env.RESEND_API_KEY;
-      // OWNER_EMAIL may be a comma-separated list (e.g. "a@x.com, b@y.com"); send to all.
-      const ownerEmails = (process.env.OWNER_EMAIL || "").split(",").map((s) => s.trim()).filter(Boolean);
-      const fromEmail = process.env.FROM_EMAIL || "orders@customlearntoread.com";
-      if (resendKey && ownerEmails.length) {
-        const resend = new Resend(resendKey);
-        // Each send is isolated so an owner-email failure can never block the
-        // customer's confirmation (or vice versa). Failures are logged — the
-        // Airtable row is the durable record either way.
-        try {
-          await resend.emails.send({
-            from: fromEmail,
-            to: ownerEmails,
-            reply_to: meta.parent_email || undefined,
-            subject: `New ${isSub ? "subscription" : "order"} - ${meta.child_name || "custom book"} (${meta.product_name || ""})`,
-            html: buildOrderEmail(meta, { orderType: isSub ? "Monthly subscription" : "One-time order", amount, stripeId: full.id }),
-          });
-        } catch (e) {
-          console.error("owner order email failed", e);
-        }
-        if (meta.parent_email) {
-          try {
-            await resend.emails.send({
-              from: fromEmail,
-              to: meta.parent_email,
-              reply_to: ownerEmails,
-              subject: `Your CustomLearnToRead order is in!`,
-              html: buildCustomerEmail(meta.child_name || "your reader", meta.product_name || "Custom book", isSub, meta.parent_read_along === "Yes"),
-            });
-          } catch (e) {
-            console.error("customer confirmation email failed", e);
-          }
-        }
-      } else {
-        // Do NOT log `meta` — it holds customer/child PII (names, email, address).
-        console.warn("RESEND_API_KEY / OWNER_EMAIL not configured - skipping email for session", full.id);
-      }
+      // Subscriptions are closed; if one ever comes through, the same two emails go out.
+      await sendNewOrderEmails(meta, { orderType: isSub ? "Subscription" : "One-time order", amount, stripeId: full.id });
     }
     if (event.type === "checkout.session.expired") {
       // Customer filled the form but never paid. The full order already lives in
