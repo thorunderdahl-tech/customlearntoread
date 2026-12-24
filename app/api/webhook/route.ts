@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getStripe } from "@/lib/stripe";
 import { Resend } from "resend";
 import type Stripe from "stripe";
-import { updateOrderRecord, getOrderRecord, createOrderRecord, orderToAirtableFields, listOrders, airtableConfigured } from "@/lib/airtable";
+import { updateOrderRecord, getOrderRecord, createOrderRecord, orderToAirtableFields, listOrders, airtableConfigured, isTestOrder } from "@/lib/airtable";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -213,7 +213,8 @@ export async function POST(req: NextRequest) {
       const resendKey = process.env.RESEND_API_KEY;
       const ownerEmails = (process.env.OWNER_EMAIL || "").split(",").map((s) => s.trim()).filter(Boolean);
       const fromEmail = process.env.FROM_EMAIL || "orders@customlearntoread.com";
-      if (resendKey && ownerEmails.length && (meta.parent_email || meta.child_name)) {
+      const trial = isTestOrder({ fields: { "Parent name": meta.parent_name, "Child name": meta.child_name } });
+      if (!trial && resendKey && ownerEmails.length && (meta.parent_email || meta.child_name)) {
         try {
           const resend = new Resend(resendKey);
           await resend.emails.send({
