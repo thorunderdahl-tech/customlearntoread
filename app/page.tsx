@@ -1,6 +1,6 @@
 import Link from "next/link";
 import Image from "next/image";
-import { PRODUCTS, productById } from "@/lib/products";
+import { CLUB_OPEN, FOR_SALE, PRODUCTS, productById } from "@/lib/products";
 
 const productSchema = {
   "@context": "https://schema.org",
@@ -9,7 +9,7 @@ const productSchema = {
   description:
     "Personalized learn-to-read books featuring your child by name and likeness. Made for beginning readers.",
   brand: { "@type": "Brand", name: "CustomLearnToRead" },
-  offers: PRODUCTS.map((p) => ({
+  offers: FOR_SALE.map((p) => ({
     "@type": "Offer",
     name: p.name,
     priceCurrency: "USD",
@@ -17,6 +17,27 @@ const productSchema = {
     availability: "https://schema.org/InStock",
   })),
 };
+
+// Four finished sample books, one per reading level, made with invented children.
+const LEVELS = [
+  { n: 1, name: "Tiny Reader", book: "pip", title: "Pip and the Hat", page: "07", line: "Pip is big.", about: "One to four words on a page. Big text and lots of repetition." },
+  { n: 2, name: "Beginner Reader", book: "bo", title: "Bo and the Sand Hill", page: "13", line: "The sand hits the top.", about: "Three to six words on a page. Short action words they can sound out." },
+  { n: 3, name: "Growing Reader", book: "maya", title: "Maya Skates Back", page: "17", line: "Maya gave the puck a soft tap.", about: "Four to ten words on a page, with a little talking." },
+  { n: 4, name: "Confident Reader", book: "june", title: "June and the Silver Flash", page: "13", line: "This time it darted the other way as the ripples rolled past.", about: "Six to twelve words on a page, and a richer story." },
+];
+
+const INSIDE = [
+  { src: "maya-cover", pages: "Outside", title: "The cover", text: "Your child on the front, with their name in the title and their reading level." },
+  { src: "maya-01", pages: "Page 1", title: "Their title page", text: "The book's title, and a line that says who it was made for." },
+  { src: "maya-02", pages: "Page 2", title: "A dedication", text: "Your gift message can go here. Below it is one thing to look for before you start." },
+  { src: "maya-12", pages: "Pages 3 to 28", title: "The story", text: "26 full-width pictures with large, clear words underneath." },
+  { src: "maya-29", pages: "Page 29", title: "Sound it out", text: "Words from the story that share a sound, with a short tip for you." },
+  { src: "maya-30", pages: "Page 30", title: "Words by heart", text: "The few words with a tricky spelling, and which part is tricky." },
+  { src: "maya-31", pages: "Page 31", title: "Read it again", text: "Two short lines from the story to read again and get smoother." },
+  { src: "maya-32", pages: "Page 32", title: "Talk it over", text: "Questions to talk about together, once the reading is done." },
+];
+
+const PAGE_SIZE = { width: 760, height: 1175 };
 
 export default function Home() {
   const sub = PRODUCTS.find((p) => p.cadence === "quarterly")!;
@@ -52,8 +73,8 @@ export default function Home() {
               See how it works
             </a>
           </div>
-          <ul className="hero-trust" aria-label="Why families love us">
-            <li><span aria-hidden="true">&#10084;</span> Loved by families</li>
+          <ul className="hero-trust" aria-label="What you get">
+            <li><span aria-hidden="true">&#128214;</span> 32 full-color pages</li>
             <li><span aria-hidden="true">&#128230;</span> Free US shipping</li>
             <li><span aria-hidden="true">&#8617;</span> Love-it guarantee</li>
           </ul>
@@ -63,26 +84,26 @@ export default function Home() {
           <div className="hero-books" aria-label="Sample personalized book covers">
             <Image
               className="hero-book hero-book-1"
-              src="/mia.png"
-              width={1009}
-              height={1559}
-              alt="Sample personalized book: Mia Plays Soccer (Reading Level 1)"
+              src="/samples/pip-cover.webp"
+              width={800}
+              height={1236}
+              alt="Sample book cover: Pip and the Hat (Reading Level 1)"
               priority
             />
             <Image
               className="hero-book hero-book-2"
-              src="/Odin.png"
-              width={1009}
-              height={1559}
-              alt="Sample personalized book: Odin and His Best Dog (Reading Level 2)"
+              src="/samples/maya-cover.webp"
+              width={800}
+              height={1236}
+              alt="Sample book cover: Maya Skates Back (Reading Level 3)"
               priority
             />
             <Image
               className="hero-book hero-book-3"
-              src="/Sam.png"
-              width={1009}
-              height={1559}
-              alt="Sample personalized book: Sam Can Read (Reading Level 3)"
+              src="/samples/bo-cover.webp"
+              width={800}
+              height={1236}
+              alt="Sample book cover: Bo and the Sand Hill (Reading Level 2)"
               priority
             />
           </div>
@@ -142,8 +163,8 @@ export default function Home() {
             </div>
             <h3>Tell us about your reader</h3>
             <p>
-              Name, appearance, reading level, favorite themes, and any details
-              that matter.
+              Add a photo and we fill in how they look. You check it, then tell us
+              their age and what they love.
             </p>
           </article>
           <article className="step-card">
@@ -156,7 +177,10 @@ export default function Home() {
               </svg>
             </div>
             <h3>We write a story they&apos;ll love</h3>
-            <p>The words stay simple. The pictures carry the magic.</p>
+            <p>
+              26 story pages at their reading level. We check every page
+              before it prints.
+            </p>
           </article>
           <article className="step-card">
             <div className="step-icon" aria-hidden="true">
@@ -167,10 +191,38 @@ export default function Home() {
             </div>
             <h3>They read a book made for them</h3>
             <p>
-              A confidence-building book they will want to read again and
-              again.
+              Four practice pages at the back help the words stick.
             </p>
           </article>
+        </div>
+      </section>
+
+      <section id="inside" className="section peek-inside">
+        <div className="section-heading">
+          <p className="eyebrow">What&apos;s inside</p>
+          <h2>32 pages, from hello to &ldquo;read it again.&rdquo;</h2>
+          <p>
+            This is a finished sample book, <em>Maya Skates Back</em>, at Level 3. Yours
+            is laid out the same way, with your child in it.
+          </p>
+        </div>
+        <ol className="inside-grid">
+          {INSIDE.map((p) => (
+            <li key={p.src} className="inside-item">
+              <Image className="inside-page" src={`/samples/${p.src}.webp`} {...PAGE_SIZE} sizes="(max-width: 800px) 62vw, 270px" alt={`Sample page: ${p.title}`} />
+              <p className="inside-num">{p.pages}</p>
+              <h3>{p.title}</h3>
+              <p>{p.text}</p>
+            </li>
+          ))}
+        </ol>
+        <div style={{ textAlign: "center", marginTop: 32 }}>
+          <Link className="button primary" href="/order">
+            Create my book
+          </Link>
+          <p className="cta-microcopy">
+            Takes a few minutes &middot; Every page checked before it prints &middot; Love-it guarantee
+          </p>
         </div>
       </section>
 
@@ -221,23 +273,21 @@ export default function Home() {
         </div>
       </section>
 
+      {CLUB_OPEN && (
       <section id="subscription" className="section">
         <div className="subscription-card">
           <div>
             <p className="eyebrow">Quarterly Reading Club</p>
             <h2>Three new books every season &mdash; always at your child&apos;s level.</h2>
             <p style={{ color: "var(--ink)", fontWeight: 600 }}>
-              Before each shipment, we check in on how the reading is going and
-              build the next set around your actual child &mdash; the right level
-              for where they are today, and fresh topics for whatever they&apos;re
-              obsessed with this season. (Kids contain multitudes: today&apos;s
-              devoted mac &apos;n&apos; cheese loyalist is tomorrow&apos;s sworn
-              noodle skeptic. We roll with it.) The books grow with your reader
-              &mdash; not on a fixed schedule.
+              Each season brings a new set with fresh topics for whatever your child
+              is into now. After every book you can tell us in one tap whether the
+              level felt too easy, just right or too hard, and we use that for the
+              next set.
             </p>
             <ul>
               <li>3 personalized paperbacks each season &mdash; 12 books a year</li>
-              <li>We check your child&apos;s reading level before every set</li>
+              <li>Tell us how the last level felt, and we adjust the next one</li>
               <li>Fresh topics each season &mdash; new favorite things, new adventures</li>
               <li>Free shipping in the US &middot; cancel any time</li>
             </ul>
@@ -252,6 +302,7 @@ export default function Home() {
           </div>
         </div>
       </section>
+      )}
 
       <section className="section reading-levels muted">
         <div className="section-heading">
@@ -265,30 +316,16 @@ export default function Home() {
           </p>
         </div>
         <div className="levels-grid">
-          <article className="level-card">
-            <p className="level-tag">Level 1</p>
-            <h3>Tiny Reader</h3>
-            <p className="sample">&ldquo;Sam can run.&rdquo;</p>
-            <p>One short sentence per page. Big text. Lots of repetition.</p>
-          </article>
-          <article className="level-card">
-            <p className="level-tag">Level 2</p>
-            <h3>Beginner Reader</h3>
-            <p className="sample">&ldquo;Sam runs to the ball.&rdquo;</p>
-            <p>Simple action words. Repeating sentence patterns. Confidence-building.</p>
-          </article>
-          <article className="level-card">
-            <p className="level-tag">Level 3</p>
-            <h3>Growing Reader</h3>
-            <p className="sample">&ldquo;Sam sees the big red ball.&rdquo;</p>
-            <p>More story progression. More descriptive words. Still decodable.</p>
-          </article>
-          <article className="level-card">
-            <p className="level-tag">Level 4</p>
-            <h3>Confident Reader</h3>
-            <p className="sample">&ldquo;Sam kicks the ball down the hill and laughs.&rdquo;</p>
-            <p>Short paragraphs. Wider vocabulary. More expressive story.</p>
-          </article>
+          {LEVELS.map((l) => (
+            <article className="level-card" key={l.n}>
+              <Image className="level-page" src={`/samples/${l.book}-${l.page}.webp`} {...PAGE_SIZE} sizes="(max-width: 520px) 86vw, (max-width: 900px) 44vw, 270px" alt={`A page from ${l.title}: ${l.line}`} />
+              <p className="level-tag">Level {l.n}</p>
+              <h3>{l.name}</h3>
+              <p className="sample">&ldquo;{l.line}&rdquo;</p>
+              <p>{l.about}</p>
+              <p className="level-from">From <em>{l.title}</em></p>
+            </article>
+          ))}
         </div>
         <div style={{ maxWidth: 720, margin: "32px auto 0", textAlign: "center" }}>
           <p className="eyebrow">Optional</p>
@@ -303,58 +340,10 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="section peek-inside">
-        <div className="section-heading">
-          <p className="eyebrow">Peek inside</p>
-          <h2>Real pages from real books.</h2>
-          <p>Big text. Simple words. A hero they recognize as themselves.</p>
-        </div>
-        <div className="peek-grid">
-          <Image
-            className="peek-page"
-            src="/emma-sample-1.jpg"
-            width={1000}
-            height={1544}
-            alt="Sample interior page from Emma's personalized book"
-          />
-          <Image
-            className="peek-page"
-            src="/emma-sample-2.jpg"
-            width={1000}
-            height={1544}
-            alt="Sample interior page from Emma's personalized book"
-          />
-          <Image
-            className="peek-page"
-            src="/emma-sample-3.jpg"
-            width={1000}
-            height={1544}
-            alt="Sample interior page from Emma's personalized book"
-          />
-          <Image
-            className="peek-page"
-            src="/odin-sample.jpg"
-            width={1000}
-            height={1547}
-            alt="Sample interior page from Odin's personalized book"
-          />
-        </div>
-        <div style={{ textAlign: "center", marginTop: 32 }}>
-          <Link className="button primary" href="/order">
-            Create my book
-          </Link>
-          <p className="cta-microcopy">
-            Takes about 3 minutes &middot; Every page reviewed before it ships &middot; Love-it guarantee
-          </p>
-        </div>
-      </section>
-
-
       <section className="section testimonials">
         <div className="section-heading">
-          <p className="eyebrow">Loved by families</p>
+          <p className="eyebrow">From a family</p>
           <h2>The moment it clicks</h2>
-          <p>Early notes from the families who&apos;ve read our books.</p>
         </div>
         <div className="quotes-grid">
           <figure className="quote-card">
@@ -433,8 +422,8 @@ export default function Home() {
             <p>
               We don&apos;t claim proven outcomes. We build on
               structured-literacy principles and publish our method &mdash;
-              the skills matrix, the word-choice rules, even the practiced-word
-              list at the back of every book &mdash; so you can judge it yourself.
+              the skills matrix, the word-choice rules, even the practice words
+              at the back of every book &mdash; so you can judge it yourself.
             </p>
           </details>
           <details>
@@ -451,9 +440,9 @@ export default function Home() {
           <details>
             <summary>What&apos;s the print quality?</summary>
             <p>
-              Our paperbacks are professionally printed on thick matte paper
-              with full-color illustrations. Hardcover sets use heavier stock
-              and a sewn binding so they&apos;ll survive lots of re-reads.
+              Books are 5.5 by 8.5 inches, a comfortable size for small hands, with
+              32 full-color pages. Paperbacks are professionally printed on thick
+              matte paper. Hardcovers have the same pages in a hard case.
             </p>
           </details>
           <details>
@@ -465,17 +454,49 @@ export default function Home() {
             </p>
           </details>
           <details>
+            <summary>How long is the book, and what are the last pages for?</summary>
+            <p>
+              Every book is 32 pages: a title page, a dedication, 26 story pages and four
+              practice pages. The practice pages use words and lines from your child&apos;s own
+              story. They sound out a few words, learn the tricky ones, read a favorite part
+              again, and talk about what happened.
+            </p>
+          </details>
+          <details>
+            <summary>Do I have to describe my child?</summary>
+            <p>
+              No. Add a photo and we fill in their hair, eyes, skin tone and clothes for you.
+              Check it, change anything, and add details a photo can&apos;t show. If you&apos;d
+              rather not send a photo, you can type a description instead.
+            </p>
+          </details>
+          <details>
+            <summary>Can I see the pictures before you make the whole book?</summary>
+            <p>
+              Yes, if you&apos;d like. Check the box when you order and we&apos;ll email you two
+              finished pictures first. It adds time, because we wait for your answer before
+              making the rest.
+            </p>
+          </details>
+          <details>
+            <summary>What happens to my photos?</summary>
+            <p>
+              We use them only to make your book. We keep them until two weeks after it arrives,
+              in case something needs fixing, and then we delete them.
+            </p>
+          </details>
+          {CLUB_OPEN && (
+          <details>
             <summary>How does the quarterly reading club work?</summary>
             <p>
               Each season we ship a set of three new personalized paperbacks
-              featuring your child. Before each set, we check in on how the reading
-              is going and match the next books to your child&apos;s level and
-              current interests &mdash; so the books grow with your reader at their
-              own pace, not on a fixed schedule. Your first season is $89 &mdash;
+              featuring your child. After each book you can tell us how the level felt, and we match the next
+              set to that. Your first season is $89 &mdash;
               the same as our one-time set of three &mdash; and every season after
               is $69. You can cancel any time from your receipt email.
             </p>
           </details>
+          )}
           <details>
             <summary>What if I don&apos;t know the reading level?</summary>
             <p>
@@ -499,6 +520,7 @@ export default function Home() {
             <p>
               Most one-time paperback and hardcover orders ship within 7-10
               business days. Digital PDFs are emailed within 5 business days.
+              We&apos;ll email you when a printed book ships.
             </p>
           </details>
           <details>

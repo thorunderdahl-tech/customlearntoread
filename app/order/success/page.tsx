@@ -48,8 +48,9 @@ export default function SuccessPage({
       <p>
         For one-time orders, most paperback and hardcover sets ship within 7–10
         business days. Digital PDFs are emailed within about 5 business days.
-        If you signed up for the Quarterly Reading Club, your first set will
-        start production immediately and ship as soon as it&apos;s ready.
+        We&apos;ll email you when a printed book ships. If you asked to see two
+        finished pictures first, we&apos;ll email those before we make the rest,
+        so allow extra time.
       </p>
       <h2>Need to change something?</h2>
       {friendsOrder ? (

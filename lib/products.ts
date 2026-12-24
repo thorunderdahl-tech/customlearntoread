@@ -27,6 +27,10 @@ export type Product = {
   gift?: string;
 };
 
+/** The Reading Club has no Stripe price set up, so nobody could finish checking out. It stays
+ * hidden until it does. Set STRIPE_PRICE_SUBSCRIPTION_QUARTERLY first, then turn this on. */
+export const CLUB_OPEN = false;
+
 export const PRODUCTS: Product[] = [
   {
     id: "digital",
@@ -38,6 +42,7 @@ export const PRODUCTS: Product[] = [
     stripePriceEnvKey: "STRIPE_PRICE_DIGITAL",
     bookCount: 1,
     includes: [
+      "32 pages: a 26-page story, then practice pages",
       "Fully personalized story & art",
       "Written at your child's reading level",
       "Private link — pages turn like a real book",
@@ -55,14 +60,14 @@ export const PRODUCTS: Product[] = [
     bookCount: 1,
     includes: [
       "One fully personalized paperback",
-      "Thick matte paper, full-color art",
+      "32 pages, full color, on thick matte paper",
       "Free US shipping",
     ],
   },
   {
     id: "hardcover_single",
     name: "Single Hardcover",
-    blurb: "One personalized hardcover — a keepsake single, built to last.",
+    blurb: "One personalized hardcover — a keepsake to hold on to.",
     priceCents: 5900,
     priceLabel: "$59",
     cadence: "one_time",
@@ -71,7 +76,7 @@ export const PRODUCTS: Product[] = [
     gift: "A keepsake single — gift-ready, with a free gift message inside",
     includes: [
       "One fully personalized hardcover",
-      "Sewn binding, heavier stock — built to last",
+      "32 pages, full color, in a hard cover",
       "Gift-ready — free gift message inside",
       "Free US shipping",
     ],
@@ -90,7 +95,7 @@ export const PRODUCTS: Product[] = [
     includes: [
       "3 fully personalized paperbacks",
       "The same hero and familiar themes across all three",
-      "Thick matte paper, full-color art",
+      "32 pages, full color, on thick matte paper",
       "Free US shipping",
     ],
   },
@@ -108,7 +113,7 @@ export const PRODUCTS: Product[] = [
     gift: "The keepsake gift — perfect for grandparents & birthdays",
     includes: [
       "3 fully personalized hardcovers",
-      "Sewn binding, heavier stock — built to last",
+      "32 pages, full color, in a hard cover",
       "Gift-ready — free gift message inside",
       "Free US shipping",
     ],
@@ -117,7 +122,7 @@ export const PRODUCTS: Product[] = [
     id: "subscription_quarterly",
     name: "Quarterly Reading Club",
     blurb:
-      "Three new personalized paperbacks every season, always matched to where your reader actually is — we check in before each set and adjust the level and topics as your child grows. Cancel any time.",
+      "Three new personalized paperbacks every season, always matched to where your reader actually is. Cancel any time.",
     // Recurring price is $69/quarter; the first shipment is billed at $89 (same
     // as the one-time set) via firstInvoiceSurchargeCents, so subscribers only
     // get the ~22% saving once they continue past the first season.
@@ -209,3 +214,6 @@ export function addOnsFor(product: Product): AddOn[] {
   const isDigital = product.id === "digital";
   return ADDONS.filter((a) => !(a.physicalOnly && isDigital));
 }
+
+/** What a customer can buy today. */
+export const FOR_SALE: Product[] = PRODUCTS.filter((p) => CLUB_OPEN || p.cadence === "one_time");

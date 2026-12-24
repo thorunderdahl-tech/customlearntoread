@@ -24,7 +24,8 @@ export default function Terms() {
       </p>
       <h2>Subscriptions</h2>
       <p>
-        The Quarterly Reading Club bills once per season (every three months)
+        The Quarterly Reading Club isn&apos;t open for new orders right now.
+        When it is, it bills once per season (every three months)
         until canceled: $89 for your first season, then $69 each season after.
         Each season&apos;s shipment is a set of three personalized paperbacks.
         You can cancel any time by replying to your latest order email or by

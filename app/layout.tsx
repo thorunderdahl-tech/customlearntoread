@@ -1,3 +1,4 @@
+import MobileCta from "./components/MobileCta";
 import type { Metadata } from "next";
 import { Analytics } from "@vercel/analytics/next";
 import FooterSignup from "./components/FooterSignup";
@@ -42,9 +43,7 @@ export default function RootLayout({
       <body>
         <SiteHeader />
         <main>{children}</main>
-        <a className="mobile-cta button primary" href="/order">
-          Create my book
-        </a>
+        <MobileCta />
         <footer className="site-footer">
           <FooterSignup />
           <p>CustomLearnToRead &mdash; Personalized beginning-reader books.</p>

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getStripe } from "@/lib/stripe";
-import { productById } from "@/lib/products";
+import { CLUB_OPEN, productById } from "@/lib/products";
+import { isCustomerPhoto } from "@/lib/photos";
 import {
   createOrderRecord,
   orderToAirtableFields,
@@ -21,6 +22,10 @@ export async function POST(req: NextRequest) {
     const product = productById(body.product);
     if (!product) {
       return NextResponse.json({ error: "Unknown product" }, { status: 400 });
+    }
+
+    if (product.cadence !== "one_time" && !CLUB_OPEN) {
+      return NextResponse.json({ error: "The Reading Club isn't open yet. Please pick a single book or a set." }, { status: 400 });
     }
 
     const priceId = process.env[product.stripePriceEnvKey];
@@ -68,6 +73,10 @@ export async function POST(req: NextRequest) {
       look_notes: body.look_notes,
       photo_note: body.photo_note,
       clothing: body.clothing,
+      hair: body.hair,
+      eyes: body.eyes,
+      skin_tone: body.skin_tone,
+      glasses: body.glasses,
       special_details: body.special_details,
       other_notes: body.other_notes,
       gift_message: body.gift_message,
@@ -108,16 +117,10 @@ export async function POST(req: NextRequest) {
       });
     }
 
-    // Only accept photo URLs from our own Cloudinary account (these get embedded
+    // Only accept links to photos in our own storage (these get embedded
     // as <img> in the owner email and stored in Airtable), and cap at 3 each.
-    const cloudName = process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME || "";
-    const isOurPhoto = (p: any): p is string =>
-      typeof p === "string" &&
-      (cloudName
-        ? p.startsWith(`https://res.cloudinary.com/${cloudName}/`)
-        : p.startsWith("https://res.cloudinary.com/"));
-    const photos = Array.isArray(body.photos) ? body.photos.filter(isOurPhoto).slice(0, 3) : [];
-    const themePhotos = Array.isArray(body.theme_photos) ? body.theme_photos.filter(isOurPhoto).slice(0, 3) : [];
+    const photos = Array.isArray(body.photos) ? body.photos.filter(isCustomerPhoto).slice(0, 3) : [];
+    const themePhotos = Array.isArray(body.theme_photos) ? body.theme_photos.filter(isCustomerPhoto).slice(0, 3) : [];
 
     // ---- Friends & family / tester bypass ----------------------------------
     // A matching code (env FRIENDS_CODE; no code works until it is set) skips Stripe
@@ -189,6 +192,9 @@ export async function POST(req: NextRequest) {
     }
     if (body.photo_note) {
       metadata.photo_note = truncate(body.photo_note);
+    }
+    if (body.preview_first) {
+      metadata.preview_first = "Yes";
     }
     if (themePhotos.length > 0) {
       metadata.theme_photos = truncate(themePhotos.join(" "));

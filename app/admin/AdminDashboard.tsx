@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { FULFILLMENT_STATUSES, type AirtableOrder } from "@/lib/airtable";
 
 type Props = { initialOrders: AirtableOrder[]; loadError: string | null };
@@ -26,18 +26,33 @@ function splitUrls(s: string): string[] {
   return s.split(/\s+/).map((x) => x.trim()).filter((x) => /^https?:\/\//.test(x));
 }
 
+const TO_DO = "Books in progress";
+const DONE = new Set(["", "Pending payment", "Abandoned", "Delivered", "Cancelled"]);
+
 export default function AdminDashboard({ initialOrders, loadError }: Props) {
   const [orders, setOrders] = useState<AirtableOrder[]>(initialOrders);
   const [query, setQuery] = useState("");
-  const [statusFilter, setStatusFilter] = useState("All");
+  const [statusFilter, setStatusFilter] = useState(TO_DO);
   const [selected, setSelected] = useState<AirtableOrder | null>(null);
   const [savingId, setSavingId] = useState<string | null>(null);
   const [rowError, setRowError] = useState<string | null>(null);
 
+  // The morning email links straight to one order.
+  useEffect(() => {
+    const id = new URLSearchParams(window.location.search).get("order");
+    const o = id && initialOrders.find((x) => x.id === id);
+    if (o) setSelected(o);
+  }, [initialOrders]);
+
+  function patch(id: string, fields: Record<string, any>) {
+    setOrders((cur) => cur.map((x) => (x.id === id ? { ...x, fields: { ...x.fields, ...fields } } : x)));
+    setSelected((cur) => (cur && cur.id === id ? { ...cur, fields: { ...cur.fields, ...fields } } : cur));
+  }
+
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     return orders.filter((o) => {
-      if (statusFilter !== "All" && field(o, "Status") !== statusFilter) return false;
+      if (statusFilter === TO_DO ? DONE.has(field(o, "Status")) : statusFilter !== "All" && field(o, "Status") !== statusFilter) return false;
       if (!q) return true;
       const hay = [
         field(o, "Child name"),
@@ -73,6 +88,8 @@ export default function AdminDashboard({ initialOrders, loadError }: Props) {
   }, [orders]);
 
   async function changeStatus(o: AirtableOrder, status: string) {
+    // Shipping also emails the family, so it goes through the order card.
+    if (status === "Shipped") return setSelected(o);
     setSavingId(o.id);
     setRowError(null);
     const prev = field(o, "Status");
@@ -208,7 +225,8 @@ export default function AdminDashboard({ initialOrders, loadError }: Props) {
           onChange={(e) => setQuery(e.target.value)}
         />
         <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
-          <option value="All">All statuses</option>
+          <option value={TO_DO}>{TO_DO}</option>
+          <option value="All">All orders</option>
           {FULFILLMENT_STATUSES.map((s) => (
             <option key={s} value={s}>
               {s}
@@ -240,7 +258,7 @@ export default function AdminDashboard({ initialOrders, loadError }: Props) {
                 const status = field(o, "Status");
                 return (
                   <tr key={o.id}>
-                    <td className="muted">{fmtDate(o.createdTime)}</td>
+                    <td className="muted" data-l="Date">{fmtDate(o.createdTime)}</td>
                     <td className="child">{field(o, "Child name") || "—"}</td>
                     <td>
                       <div>{field(o, "Parent name")}</div>
@@ -286,7 +304,7 @@ export default function AdminDashboard({ initialOrders, loadError }: Props) {
         )}
       </div>
 
-      {selected && <OrderModal order={selected} onClose={() => setSelected(null)} />}
+      {selected && <OrderModal order={selected} onClose={() => setSelected(null)} onChange={(f) => patch(selected.id, f)} />}
     </div>
   );
 }
@@ -301,7 +319,59 @@ function Row({ k, v }: { k: string; v: string }) {
   );
 }
 
-function OrderModal({ order, onClose }: { order: AirtableOrder; onClose: () => void }) {
+/** Shipped and arrived: the two moments the family's email and photo clock depend on. */
+function ShipBox({ order, onChange }: { order: AirtableOrder; onChange: (f: Record<string, any>) => void }) {
+  const [tracking, setTracking] = useState(field(order, "Tracking link"));
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState("");
+  const status = field(order, "Status");
+  const child = field(order, "Child name") || "this";
+  if (/digital/i.test(field(order, "Product")) || ["", "Pending payment", "Abandoned", "Cancelled"].includes(status)) return null;
+  const today = new Date().toISOString().slice(0, 10);
+
+  async function send(url: string, method: string, body: object, fields: Record<string, any>, done: (j: any) => string) {
+    setBusy(true);
+    setMsg("");
+    try {
+      const res = await fetch(url, { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+      const j = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(j.error || "That didn't save. Please try again.");
+      onChange(fields);
+      setMsg(done(j));
+    } catch (e: any) {
+      setMsg(e?.message || "That didn't save. Please try again.");
+    }
+    setBusy(false);
+  }
+
+  return (
+    <div className="ship-box">
+      {status === "Delivered" ? (
+        <p>Arrived {field(order, "Delivered on") || "(no date saved)"}. Photos sent through the site are deleted two weeks after this date.</p>
+      ) : status === "Shipped" ? (
+        <>
+          <p>Shipped {field(order, "Shipped on")}. Once it&rsquo;s in the family&rsquo;s hands, tap below. Their photos are deleted two weeks later.</p>
+          <button className="admin-btn admin-btn-dark" disabled={busy} onClick={() => send("/api/admin/orders", "PATCH", { id: order.id, status: "Delivered" }, { Status: "Delivered", "Delivered on": field(order, "Delivered on") || today }, () => "Saved.")}>
+            It arrived
+          </button>
+        </>
+      ) : (
+        <>
+          <label>
+            Tracking link (optional)
+            <input type="url" inputMode="url" placeholder="https://" value={tracking} onChange={(e) => setTracking(e.target.value)} />
+          </label>
+          <button className="admin-btn admin-btn-dark" disabled={busy} onClick={() => send("/api/admin/ship", "POST", { id: order.id, tracking }, { Status: "Shipped", "Shipped on": field(order, "Shipped on") || today, "Tracking link": tracking }, (j) => (j.emailed ? "Marked shipped, and the family has been emailed." : `Marked shipped. No email went out: ${j.why}`))}>
+            It shipped: email {child}&rsquo;s family
+          </button>
+        </>
+      )}
+      {msg && <p role="status"><strong>{msg}</strong></p>}
+    </div>
+  );
+}
+
+function OrderModal({ order, onClose, onChange }: { order: AirtableOrder; onClose: () => void; onChange: (f: Record<string, any>) => void }) {
   const refPhotos = splitUrls(field(order, "Reference photos"));
   const themePhotos = splitUrls(field(order, "Theme photos"));
   return (
@@ -314,6 +384,8 @@ function OrderModal({ order, onClose }: { order: AirtableOrder; onClose: () => v
           </button>
         </div>
 
+        <ShipBox order={order} onChange={onChange} />
+
         <div className="detail-section">
           <h3>Order</h3>
           <div className="detail-grid">
@@ -321,6 +393,7 @@ function OrderModal({ order, onClose }: { order: AirtableOrder; onClose: () => v
             <Row k="Status" v={field(order, "Status")} />
             <Row k="Amount" v={field(order, "Amount")} />
             <Row k="Date" v={fmtDate(order.createdTime)} />
+            <Row k="See two pictures first?" v={field(order, "Preview first")} />
             <Row k="Stripe ID" v={field(order, "Stripe ID")} />
           </div>
         </div>
@@ -347,6 +420,7 @@ function OrderModal({ order, onClose }: { order: AirtableOrder; onClose: () => v
             <Row k="Clothing" v={field(order, "Clothing")} />
           </div>
           <Row k="Look notes" v={field(order, "Look notes")} />
+          <Row k="Which one is the child" v={field(order, "Photo subject")} />
         </div>
 
         <div className="detail-section">
