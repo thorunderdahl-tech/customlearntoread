@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import type Stripe from "stripe";
 import { getStripe } from "@/lib/stripe";
-import { bookLineItem, isForSale, productByName } from "@/lib/products";
+import { bookLineItem, DIGITAL_COPY, digitalCopyLineItem, hasDigitalCopy, isForSale, productByName } from "@/lib/products";
 import { orderToCheckoutMetadata, truncate } from "@/lib/checkout";
 import { getOrderRecord, airtableFieldsToOrder } from "@/lib/airtable";
 import { verifyTag } from "@/lib/auth";
@@ -64,6 +64,10 @@ export async function GET(req: NextRequest) {
     const lineItems: Stripe.Checkout.SessionCreateParams.LineItem[] = [
       isSubscription ? { price: priceId, quantity: 1 } : bookLineItem(product),
     ];
+    if (!isSubscription && !isDigital && hasDigitalCopy(record.fields["Add-ons"])) {
+      lineItems.push(digitalCopyLineItem());
+      metadata.add_ons = DIGITAL_COPY.name;
+    }
 
     const session = await stripe.checkout.sessions.create({
       mode: isSubscription ? "subscription" : "payment",

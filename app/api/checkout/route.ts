@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getStripe } from "@/lib/stripe";
-import { bookLineItem, isForSale, productById } from "@/lib/products";
+import { bookLineItem, DIGITAL_COPY, digitalCopyLineItem, isForSale, productById } from "@/lib/products";
 import { isCustomerPhoto } from "@/lib/photos";
 import {
   createOrderRecord,
@@ -112,6 +112,11 @@ export async function POST(req: NextRequest) {
       });
     }
 
+    // Add-ons are decided here from the ticked box, never from text the browser sends.
+    const digitalCopy = body.digital_copy === true && !isSubscription && !isDigital;
+    body.add_ons = digitalCopy ? DIGITAL_COPY.name : "";
+    if (digitalCopy) lineItems.push(digitalCopyLineItem());
+
     // Only accept links to photos in our own storage (these get embedded
     // as <img> in the owner email and stored in Airtable), and cap at 3 each.
     const photos = Array.isArray(body.photos) ? body.photos.filter(isCustomerPhoto).slice(0, 3) : [];
@@ -188,6 +193,7 @@ export async function POST(req: NextRequest) {
     if (body.photo_note) {
       metadata.photo_note = truncate(body.photo_note);
     }
+    if (digitalCopy) metadata.add_ons = DIGITAL_COPY.name;
     if (body.preview_first) {
       metadata.preview_first = "Yes";
     }
@@ -224,7 +230,7 @@ export async function POST(req: NextRequest) {
       mode: isSubscription ? "subscription" : "payment",
       line_items: lineItems,
       customer_email: body.parent_email,
-      success_url: `${siteUrl}/order/success?session_id={CHECKOUT_SESSION_ID}${body.parent_read_along ? "&rla=1" : ""}&pid=${encodeURIComponent(product.id)}${metadata.airtable_record_id ? `&oid=${metadata.airtable_record_id}` : ""}`,
+      success_url: `${siteUrl}/order/success?session_id={CHECKOUT_SESSION_ID}${body.parent_read_along ? "&rla=1" : ""}${digitalCopy ? "&dc=1" : ""}&pid=${encodeURIComponent(product.id)}${metadata.airtable_record_id ? `&oid=${metadata.airtable_record_id}` : ""}`,
       cancel_url: `${siteUrl}/order/cancel`,
       allow_promotion_codes: true,
       metadata,

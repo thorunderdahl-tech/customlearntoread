@@ -3,7 +3,7 @@
 import { useEffect, useState, useRef } from "react";
 import { useSearchParams } from "next/navigation";
 import Image from "next/image";
-import { FOR_SALE, SHIPS_WITHIN, type ProductId } from "@/lib/products";
+import { DIGITAL_COPY, FOR_SALE, SHIPS_WITHIN, type ProductId } from "@/lib/products";
 import type { Look } from "@/lib/photoLook";
 
 type LookKey = "hair" | "eyes" | "skin_tone" | "glasses" | "clothing" | "photo_note";
@@ -28,6 +28,7 @@ type FormState = {
   photos: string[];
   photo_note: string;
   preview_first: boolean;
+  digital_copy: boolean;
   /** Words we filled in from the photo. A box is only refilled while it still holds these. */
   from_photo: Partial<Record<LookKey, string>>;
   theme_photos: string[];
@@ -118,6 +119,7 @@ const initial: FormState = {
   photos: [],
   photo_note: "",
   preview_first: false,
+  digital_copy: false,
   from_photo: {},
   theme_photos: [],
   theme_1: "",
@@ -241,6 +243,7 @@ export default function OrderForm() {
   const product = FOR_SALE.find((p) => p.id === state.product)!;
   const isSubscription = product.cadence !== "one_time";
   const isDigital = product.id === "digital";
+  const withCopy = state.digital_copy && !isSubscription && !isDigital;
 
   function update<K extends keyof FormState>(key: K, value: FormState[K]) {
     setState((s) => ({ ...s, [key]: value }));
@@ -418,7 +421,7 @@ export default function OrderForm() {
       // subscription (the field is hidden then, but stale state could linger
       // if the shopper typed a code and then switched plans).
       const { from_photo: _notSent, ...answers } = state;
-      const payload = { ...answers, shipping_address, friends_code: isSubscription ? "" : state.friends_code };
+      const payload = { ...answers, digital_copy: withCopy, shipping_address, friends_code: isSubscription ? "" : state.friends_code };
       const res = await fetch("/api/checkout", {
         method: "POST",
         headers: { "content-type": "application/json" },
@@ -895,6 +898,16 @@ export default function OrderForm() {
                 />
               </label>
 
+              {!isSubscription && !isDigital && (
+                <label className="check-row addon-row">
+                  <input type="checkbox" checked={state.digital_copy} onChange={(e) => update("digital_copy", e.target.checked)} />
+                  <span>
+                    <strong>Add a digital copy for ${DIGITAL_COPY.priceCents / 100}</strong>
+                    <span className="hint" style={{ fontWeight: 400 }}>{DIGITAL_COPY.blurb}</span>
+                  </span>
+                </label>
+              )}
+
               <label className="check-row">
                 <input type="checkbox" checked={state.preview_first} onChange={(e) => update("preview_first", e.target.checked)} />
                 <span>
@@ -1036,7 +1049,10 @@ export default function OrderForm() {
         <div className="order-summary-card">
           <p className="summary-eyebrow">Your order</p>
           <h3 className="summary-product">{product.name}</h3>
-          <p className="summary-price">{product.priceLabel}</p>
+          <p className="summary-price">
+            {withCopy ? `$${(product.priceCents + DIGITAL_COPY.priceCents) / 100}` : product.priceLabel}
+          </p>
+          {withCopy && <p className="summary-billed">{product.priceLabel} + ${DIGITAL_COPY.priceCents / 100} digital copy</p>}
           {product.cadence !== "one_time" && <p className="summary-billed">First season $89, then $69 each season · cancel any time</p>}
           {product.perBookLabel && <p className="summary-per">{product.perBookLabel}</p>}
           <hr />

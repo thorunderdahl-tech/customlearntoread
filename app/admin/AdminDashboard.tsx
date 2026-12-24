@@ -393,6 +393,7 @@ function OrderModal({ order, onClose, onChange }: { order: AirtableOrder; onClos
             <Row k="Status" v={field(order, "Status")} />
             <Row k="Amount" v={field(order, "Amount")} />
             <Row k="Date" v={fmtDate(order.createdTime)} />
+            <Row k="Add-ons" v={field(order, "Add-ons")} />
             <Row k="See two pictures first?" v={field(order, "Preview first")} />
             <Row k="Stripe ID" v={field(order, "Stripe ID")} />
           </div>

@@ -179,8 +179,8 @@ export type AddOn = {
 export const ADDONS: AddOn[] = [
   {
     id: "digital_copy",
-    name: "Add the digital book",
-    blurb: "Get the flip-the-page digital book + printable PDF alongside your printed copy — read it as soon as it is finished, while the printed book is on its way.",
+    name: "Digital copy",
+    blurb: "A flip-the-page copy of every book in your order, plus a printable PDF. We email it when your book is finished.",
     priceCents: 800,
     priceLabel: "+$8",
     physicalOnly: true, // only meaningful when they've already bought a printed book
@@ -208,6 +208,11 @@ export const ADDONS: AddOn[] = [
     priceLabel: "+$15",
   },
 ];
+
+/** The one add-on offered before payment, and the words that mark it on an order. */
+export const DIGITAL_COPY = ADDONS.find((a) => a.id === "digital_copy")!;
+export const digitalCopyLineItem = () => ({ quantity: 1, price_data: { currency: "usd", unit_amount: DIGITAL_COPY.priceCents, product_data: { name: DIGITAL_COPY.name } } });
+export const hasDigitalCopy = (addOns: unknown): boolean => String(addOns || "").includes(DIGITAL_COPY.name);
 
 export const addOnById = (id: string): AddOn | undefined =>
   ADDONS.find((a) => a.id === id);

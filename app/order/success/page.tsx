@@ -9,7 +9,7 @@ export const metadata = {
 export default function SuccessPage({
   searchParams,
 }: {
-  searchParams: { rla?: string; pid?: string; oid?: string; addon?: string; ff?: string };
+  searchParams: { rla?: string; pid?: string; oid?: string; addon?: string; ff?: string; dc?: string };
 }) {
   const readAlong = searchParams?.rla === "1";
   const addonDone = searchParams?.addon === "done";
@@ -36,7 +36,7 @@ export default function SuccessPage({
         <p><strong>Your add-on is confirmed too</strong> — it&apos;s attached to this order.</p>
       )}
       {!addonDone && !friendsOrder && searchParams?.pid && (
-        <UpsellOffers productId={searchParams.pid} orderId={searchParams?.oid || ""} />
+        <UpsellOffers productId={searchParams.pid} orderId={searchParams?.oid || ""} hasCopy={searchParams?.dc === "1"} />
       )}
       {readAlong && (
         <p>
