@@ -29,8 +29,8 @@ export function generateMetadata({ params }: { params: { name: string } }): Meta
     title,
     description,
     alternates: { canonical: url },
-    openGraph: { title, description, url, type: "website", images: [{ url: "/og-image.png", width: 1200, height: 630 }] },
-    twitter: { card: "summary_large_image", title, description, images: ["/og-image.png"] },
+    openGraph: { title, description, url, type: "website", images: [{ url: "/og-books.png", width: 1200, height: 630 }] },
+    twitter: { card: "summary_large_image", title, description, images: ["/og-books.png"] },
   };
 }
 
@@ -102,7 +102,7 @@ export default function PersonalizedBookForName({ params }: { params: { name: st
         <div className="hero-books-wrap">
           <div className="hero-books" aria-label="Sample book covers">
             {[["pip", "Pip and the Hat"], ["maya", "Maya Skates Back"], ["bo", "Bo and the Sand Hill"]].map(([k, title], i) => (
-              <Image key={k} className={`hero-book hero-book-${i + 1}`} src={`/samples/${k}-cover.webp`} width={800} height={1236} sizes="(max-width: 900px) 30vw, 220px" alt={`Sample book cover: ${title}`} priority />
+              <Image key={k} className={`hero-book hero-book-${i + 1}`} src={`/samples/${k}-front-w.webp`} width={800} height={1236} sizes="(max-width: 900px) 30vw, 220px" alt={`Sample book cover: ${title}`} priority />
             ))}
           </div>
           <p className="books-caption">Sample books. {name}&apos;s will star {name}.</p>

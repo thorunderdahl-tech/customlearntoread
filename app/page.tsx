@@ -21,16 +21,16 @@ const productSchema = {
 // Four finished sample books, one per reading level, made with invented children.
 const LEVELS = [
   { n: 1, name: "Tiny Reader", book: "pip", title: "Pip and the Hat", page: "07", line: "Pip is big.", about: "One to four words on a page. Big text and lots of repetition." },
-  { n: 2, name: "Beginner Reader", book: "bo", title: "Bo and the Sand Hill", page: "13", line: "The sand hits the top.", about: "Three to six words on a page. Short action words they can sound out." },
+  { n: 2, name: "Beginner Reader", book: "bo", title: "Bo and the Sand Hill", page: "05", line: "Up with the sand!", about: "Three to six words on a page. Short action words they can sound out." },
   { n: 3, name: "Growing Reader", book: "maya", title: "Maya Skates Back", page: "17", line: "Maya gave the puck a soft tap.", about: "Four to ten words on a page, with a little talking." },
-  { n: 4, name: "Confident Reader", book: "june", title: "June and the Silver Flash", page: "13", line: "This time it darted the other way as the ripples rolled past.", about: "Six to twelve words on a page, and a richer story." },
+  { n: 4, name: "Confident Reader", book: "june", title: "June and the Silver Flash", page: "27", line: "June used it to make a batch of tiny pancakes.", about: "Six to twelve words on a page, and a richer story." },
 ];
 
 const INSIDE = [
-  { src: "maya-cover", pages: "Outside", title: "The cover", text: "Your child on the front, with their name in the title and their reading level." },
+  { src: "maya-front", pages: "Outside", title: "The cover", text: "Your child on the front, with their name in the title and their reading level." },
   { src: "maya-01", pages: "Page 1", title: "Their title page", text: "The book's title, and a line that says who it was made for." },
   { src: "maya-02", pages: "Page 2", title: "A dedication", text: "Your gift message can go here. Below it is one thing to look for before you start." },
-  { src: "maya-12", pages: "Pages 3 to 28", title: "The story", text: "26 full-width pictures with large, clear words underneath." },
+  { src: "maya-12", pages: "Pages 3 to 28", title: "The story", text: "26 painted pictures on clean white pages, with large, clear words underneath." },
   { src: "maya-29", pages: "Page 29", title: "Sound it out", text: "Words from the story that share a sound, with a short tip for you." },
   { src: "maya-30", pages: "Page 30", title: "Words by heart", text: "The few words with a tricky spelling, and which part is tricky." },
   { src: "maya-31", pages: "Page 31", title: "Read it again", text: "Two short lines from the story to read again and get smoother." },
@@ -84,7 +84,7 @@ export default function Home() {
           <div className="hero-books" aria-label="Sample personalized book covers">
             <Image
               className="hero-book hero-book-1"
-              src="/samples/pip-cover.webp"
+              src="/samples/pip-front-w.webp"
               width={800}
               height={1236}
               alt="Sample book cover: Pip and the Hat (Reading Level 1)"
@@ -92,7 +92,7 @@ export default function Home() {
             />
             <Image
               className="hero-book hero-book-2"
-              src="/samples/maya-cover.webp"
+              src="/samples/maya-front-w.webp"
               width={800}
               height={1236}
               alt="Sample book cover: Maya Skates Back (Reading Level 3)"
@@ -100,7 +100,7 @@ export default function Home() {
             />
             <Image
               className="hero-book hero-book-3"
-              src="/samples/bo-cover.webp"
+              src="/samples/bo-front-w.webp"
               width={800}
               height={1236}
               alt="Sample book cover: Bo and the Sand Hill (Reading Level 2)"
@@ -209,7 +209,7 @@ export default function Home() {
         <ol className="inside-grid">
           {INSIDE.map((p) => (
             <li key={p.src} className="inside-item">
-              <Image className="inside-page" src={`/samples/${p.src}.webp`} {...PAGE_SIZE} sizes="(max-width: 800px) 62vw, 270px" alt={`Sample page: ${p.title}`} />
+              <Image className="inside-page" src={`/samples/${p.src}-w.webp`} {...PAGE_SIZE} sizes="(max-width: 800px) 62vw, 270px" alt={`Sample page: ${p.title}`} />
               <p className="inside-num">{p.pages}</p>
               <h3>{p.title}</h3>
               <p>{p.text}</p>
@@ -318,7 +318,7 @@ export default function Home() {
         <div className="levels-grid">
           {LEVELS.map((l) => (
             <article className="level-card" key={l.n}>
-              <Image className="level-page" src={`/samples/${l.book}-${l.page}.webp`} {...PAGE_SIZE} sizes="(max-width: 520px) 86vw, (max-width: 900px) 44vw, 270px" alt={`A page from ${l.title}: ${l.line}`} />
+              <Image className="level-page" src={`/samples/${l.book}-${l.page}-w.webp`} {...PAGE_SIZE} sizes="(max-width: 520px) 86vw, (max-width: 900px) 44vw, 270px" alt={`A page from ${l.title}: ${l.line}`} />
               <p className="level-tag">Level {l.n}</p>
               <h3>{l.name}</h3>
               <p className="sample">&ldquo;{l.line}&rdquo;</p>

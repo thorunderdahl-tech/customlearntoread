@@ -8,6 +8,7 @@ import {
   airtableConfigured,
 } from "@/lib/airtable";
 import { screenFields } from "@/lib/moderation";
+import { sendNewOrderEmails } from "@/lib/orderNotify";
 
 export const runtime = "nodejs";
 
@@ -127,8 +128,8 @@ export async function POST(req: NextRequest) {
     // entirely: the order files straight to Airtable as Paid, flows through the
     // normal admin + pipeline path, and the buyer lands on the regular success
     // page. Checked server-side only; the order is labeled in the Add-ons
-    // column so it can never be mistaken for revenue. No webhook fires, so no
-    // payment emails go out — it appears in the admin dropdown and daily digest.
+    // column so it can never be mistaken for revenue. The same two emails go out
+    // as for a paid order, so a trial order shows exactly what a family gets.
     const enteredCode = String(body.friends_code || "").replace(/[\s-]/g, "").toUpperCase();
     if (enteredCode) {
       const friendsCode = (process.env.FRIENDS_CODE || "").replace(/[\s-]/g, "").toUpperCase();
@@ -146,6 +147,9 @@ export async function POST(req: NextRequest) {
           { status: 400 },
         );
       }
+      if (!String(body.shipping_address || "").trim()) {
+        return NextResponse.json({ error: "Please add the mailing address." }, { status: 400 });
+      }
       if (!airtableConfigured()) {
         return NextResponse.json({ error: "Friends & family orders aren't available right now — please try again later." }, { status: 503 });
       }
@@ -158,7 +162,14 @@ export async function POST(req: NextRequest) {
           add_ons: [body.add_ons, "FRIENDS & FAMILY — no payment (code)"].filter(Boolean).join(" | "),
         }),
         Status: "Paid",
+        Amount: "$0.00 (free code)",
+        "Emails sent": `${new Date().toISOString().slice(0, 10)}: We got your order`,
       });
+      const text = (v: unknown) => (Array.isArray(v) ? v.join(" ") : v === true ? "Yes" : v == null || v === false ? "" : String(v));
+      await sendNewOrderEmails(
+        { ...Object.fromEntries(Object.entries(body).map(([k, v]) => [k, text(v)])), product_name: product.name, photos: photos.join(" "), theme_photos: themePhotos.join(" ") },
+        { orderType: "Free code", amount: "$0.00", stripeId: "" },
+      );
       return NextResponse.json({
         url: `${siteUrl}/order/success?ff=1${body.parent_read_along ? "&rla=1" : ""}&pid=${encodeURIComponent(product.id)}${recordId ? `&oid=${recordId}` : ""}`,
       });

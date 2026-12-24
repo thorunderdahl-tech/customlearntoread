@@ -24,7 +24,7 @@ export default async function AdminPage() {
   return (
     <>
       <style dangerouslySetInnerHTML={{ __html: ADMIN_CSS }} />
-      <AdminDashboard initialOrders={orders} loadError={loadError} />
+      <AdminDashboard initialOrders={orders} loadError={loadError} deskUrl={process.env.DESK_URL || ""} />
     </>
   );
 }
@@ -83,6 +83,15 @@ const ADMIN_CSS = `
   .status-select[data-s="Delivered"] { background: #e9f7ea; color: #2f7a3a; }
   .status-select[data-s="Cancelled"] { background: #f7eaea; color: #8c3737; }
 
+  .todo-list { display: grid; gap: 12px; margin: 18px 0 26px; }
+  .todo-card { display: grid; gap: 4px; text-align: left; font: inherit; background: #fff; border: 1.5px solid var(--line, #e7e0d4); border-radius: 16px; padding: 18px 20px; cursor: pointer; color: var(--ink, #2f2a24); }
+  .todo-card strong { font-size: 1.25rem; }
+  .todo-card .next { font-weight: 700; }
+  .todo-card .muted { color: var(--muted, #7a7164); font-size: 0.92rem; background: none; }
+  .todo-card.yours { border-color: #f6c945; background: #fffaea; }
+  .all-orders > summary { cursor: pointer; font-weight: 700; padding: 12px 0; }
+  .ship-box select, .ship-box textarea { display: block; width: 100%; box-sizing: border-box; font: inherit; font-size: 16px; font-weight: 400; margin-top: 6px; padding: 11px 12px; border: 1px solid var(--line, #e7e0d4); border-radius: 10px; background: #fff; }
+  .ship-box textarea { line-height: 1.5; }
   .admin-empty { text-align: center; padding: 48px 20px; color: var(--muted, #7a7164); }
   .admin-error { background: #fdeceb; border: 1px solid #f3c6c2; color: #8c3737; border-radius: 14px; padding: 14px 16px; margin-bottom: 16px; font-size: 0.92rem; }
 

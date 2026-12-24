@@ -1210,3 +1210,32 @@ details[open] summary { margin-bottom: 8px; }
 .intake-form .hint { display: block; }
 .quotes-grid:has(> :only-child) { grid-template-columns: minmax(0, 460px); justify-content: center; }
 .addon-row { background: #fff4e6; border: 1.5px solid var(--peach); border-radius: 14px; padding: 14px; }
+
+/* ----- two-step order form ----- */
+.name-age { display: grid; grid-template-columns: 1fr 92px; gap: 12px; }
+.linkish { background: none; border: 0; padding: 4px 0; font: inherit; font-weight: 700; color: #8c5b37; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.look-fields { display: grid; gap: 14px; }
+.idea-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: -6px; }
+.idea-chips button, .pick-row button { font: inherit; font-weight: 700; font-size: 0.95rem; color: var(--ink); background: #fff; border: 1.5px solid var(--line); border-radius: 999px; padding: 9px 15px; min-height: 42px; cursor: pointer; }
+.pick-row { border: 0; padding: 0; margin: 0; display: flex; gap: 8px; flex-wrap: wrap; }
+.pick-row legend { font-weight: 700; font-size: 0.95rem; padding: 0; margin-bottom: 8px; }
+.pick-row button { flex: 1; }
+.pick-row button[aria-pressed="true"] { border-color: var(--ink); background: var(--ink); color: #fff; }
+.more { border-top: 1px solid var(--line); padding-top: 14px; }
+.more summary { font-weight: 700; cursor: pointer; padding: 6px 0; }
+.more[open] summary { margin-bottom: 12px; }
+.more > label, .more > .photo-upload { margin-bottom: 14px; }
+.format-list { display: grid; gap: 10px; }
+.format-row { display: flex !important; align-items: center; gap: 12px; border: 1.5px solid var(--line); border-radius: 14px; padding: 15px 16px; cursor: pointer; background: #fff; }
+.format-row.checked { border-color: var(--ink); background: #fff8ec; }
+.format-row input { width: 20px; height: 20px; margin: 0; flex: none; }
+.format-row .name { flex: 1; }
+.format-row em { font-style: normal; font-size: 0.76rem; font-weight: 800; background: var(--gold); border-radius: 99px; padding: 3px 9px; margin-left: 8px; white-space: nowrap; }
+.format-row strong { font-size: 1.15rem; }
+.code-address { display: grid; gap: 14px; background: var(--soft); border-radius: 14px; padding: 16px; }
+.code-address p { margin: 0; }
+.pay-note { text-align: center; font-size: 0.9rem; margin-top: 8px; }
+.step-count { font-weight: 800; color: #8c5b37; margin: 0 0 12px; }
+.step-nav .button.primary { flex: 1; min-height: 54px; font-size: 1.08rem; }
+@media (max-width: 900px) { .order-summary.early { display: none; } }
+@media (max-width: 480px) { .format-row em { display: table; margin: 5px 0 0; } }

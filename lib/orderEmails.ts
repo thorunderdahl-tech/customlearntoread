@@ -1,0 +1,83 @@
+import { SHIPPING_NOTE } from "@/lib/products";
+
+/** Every email a family can get. The first goes out by itself. The rest are written and waiting on the
+ * order page, where Thor or Lydia can read, change and send them. Edit the words here. */
+export type EmailKind = "received" | "photo" | "question" | "preview" | "delay" | "shipped" | "arrived" | "digital" | "sorry";
+export type EmailDraft = { kind: EmailKind; label: string; when: string; subject: string; body: string };
+
+type Fields = Record<string, any>;
+const get = (f: Fields, k: string) => String(f?.[k] ?? "").trim();
+const first = (t: string) => t.split(/\s+/)[0] || "";
+
+export function emailDrafts(f: Fields): EmailDraft[] {
+  const child = get(f, "Child name") || "your child";
+  const own = get(f, "Child name") ? `${child}'s` : "your child's";
+  const hi = first(get(f, "Parent name")) ? `Hi ${first(get(f, "Parent name"))},` : "Hi there,";
+  const several = /set of 3/i.test(get(f, "Product"));
+  const book = several ? "books" : "book";
+  const track = get(f, "Tracking link");
+  const bye = "Thank you,\nThor and Lydia\nCustom Learn to Read";
+  const out: EmailDraft[] = [
+    {
+      kind: "received", label: "We got your order", when: "Sent by itself after payment",
+      subject: `We're making ${own} ${book}`,
+      body: `${hi}\n\nThank you! We have everything we need to start ${own} ${book}.\n\nHere's what happens next:\n\n1. We write the story and check every word against ${own} reading level.\n2. We draw ${child} into it and check every page.\n3. We print it and mail it to you.\n\n${SHIPPING_NOTE}${get(f, "Preview first") === "Yes" ? "\n\nYou asked to see two pictures first. We'll email them to you and wait for your answer before we make the rest." : ""}\n\nWe'll email you when it ships. If you need to change anything, just reply to this email.\n\nWe keep your photos until two weeks after ${own} ${book} arrive${several ? "" : "s"}, then we delete them.\n\n${bye}`,
+    },
+    {
+      kind: "photo", label: "Ask for a better photo", when: "When we can't see their face well",
+      subject: `One more photo of ${child}?`,
+      body: `${hi}\n\nWe're getting ready to draw ${child}, and we want to get it right. Could you reply with one more photo?\n\nWhat works best:\n\n- ${child} looking at the camera\n- Good light, with no hat or sunglasses\n- Taken in the last few months\n\nAs soon as it comes in, we'll get back to work on ${own} ${book}.\n\n${bye}`,
+    },
+    {
+      kind: "question", label: "Ask a question", when: "When something in the order isn't clear",
+      subject: `A quick question about ${own} ${book}`,
+      body: `${hi}\n\nWe're working on ${own} story and have one quick question:\n\n[Type your question here]\n\nJust reply to this email and we'll keep going.\n\n${bye}`,
+    },
+    {
+      kind: "preview", label: "Two pictures to look at", when: "Only if they asked to see pictures first",
+      subject: `A first look at ${own} book`,
+      body: `${hi}\n\nHere are two finished pictures from ${own} book:\n\n[Paste the two picture links here]\n\nDoes this look like ${child}? If it does, just reply "Looks great" and we'll make the rest. If something is off, tell us what to change.\n\n${bye}`,
+    },
+    {
+      kind: "delay", label: "It's taking longer", when: "When we'll miss the date we promised",
+      subject: `${own.replace(/^./, (c) => c.toUpperCase())} ${book} will take a little longer`,
+      body: `${hi}\n\nWe're sorry. ${own.replace(/^./, (c) => c.toUpperCase())} ${book} will take longer than we told you, because [the reason]. We now expect to ship by [date].\n\nWe would rather take the extra time than send you something we aren't proud of. If you need it by a certain day, or would like to cancel for a full refund, just reply and we'll take care of it.\n\n${bye}`,
+    },
+    {
+      kind: "shipped", label: "It shipped", when: "Sent when you tap “It shipped”",
+      subject: `${own.replace(/^./, (c) => c.toUpperCase())} ${book} ${several ? "are" : "is"} on the way`,
+      body: `${hi}\n\n${own.replace(/^./, (c) => c.toUpperCase())} ${book} left the printer and ${several ? "are" : "is"} headed to you.${track ? `\n\nTrack the package: ${track}` : ""}\n\nFor the first read, let ${child} go slowly and sound out each word. The last four pages have words to practice and something to talk about together.\n\nIf anything isn't right when it arrives, reply to this email and we'll fix it.\n\n${bye}`,
+    },
+    {
+      kind: "arrived", label: "How did it go?", when: "About a week after it arrives",
+      subject: `How did ${child} like the ${book}?`,
+      body: `${hi}\n\nWe hope ${child} has had a chance to read by now. We'd love to know two things:\n\n1. Was the reading level too easy, just right, or too hard?\n2. What did ${child} think?\n\nIf you're happy with it, would you let us share a sentence from your reply on our website? We'd use your first name only, and never a photo.\n\nAnd if anything wasn't right, please tell us. We'll fix it.\n\n${bye}`,
+    },
+    {
+      kind: "sorry", label: "Something was wrong", when: "When they tell us about a problem",
+      subject: `We'll make it right`,
+      body: `${hi}\n\nThank you for telling us, and we're sorry. That isn't the ${book} we wanted ${child} to open.\n\nHere's what we'd like to do: [reprint it with the fix, at no cost / send a refund].\n\nYou don't need to send anything back. Does that work for you?\n\n${bye}`,
+    },
+  ];
+  if (/digital/i.test(`${get(f, "Add-ons")} ${get(f, "Product")}`))
+    out.splice(5, 0, {
+      kind: "digital", label: "The digital copy is ready", when: "When the digital book is finished",
+      subject: `${own.replace(/^./, (c) => c.toUpperCase())} digital ${book} ${several ? "are" : "is"} ready`,
+      body: `${hi}\n\n${own.replace(/^./, (c) => c.toUpperCase())} digital ${book} ${several ? "are" : "is"} ready to read:\n\n[Paste the link here]\n\nIt works on a phone, a tablet or a computer. Please keep the link private, since the story is about ${child}.\n\n${bye}`,
+    });
+  return out;
+}
+
+const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+
+/** Plain words in, a tidy email out. Links on their own become links; numbered and dashed lines stay lined up. */
+export function emailHtml(body: string): string {
+  const link = (t: string) => esc(t).replace(/https:\/\/[^\s<]+/g, (u) => `<a href="${u}" style="color:#0e6b66;font-weight:700">${u}</a>`);
+  const blocks = body.trim().split(/\n{2,}/).map((b) => `<p style="font-size:16px;line-height:1.6;margin:0 0 16px">${b.split("\n").map(link).join("<br>")}</p>`);
+  return `<div style="background:#f3f7f5;padding:28px 14px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;color:#12213a"><div style="max-width:560px;margin:0 auto;background:#fff;border-radius:14px;padding:30px 28px">${blocks.join("")}</div></div>`;
+}
+
+/** Brackets mark words a person still has to fill in, so an unfinished email can't go out. */
+export function unfinished(text: string): string {
+  return text.match(/\[[^\]\n]{2,90}\]/)?.[0] || "";
+}

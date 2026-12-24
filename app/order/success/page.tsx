@@ -47,7 +47,7 @@ export default function SuccessPage({
       )}
       <h2>What happens next</h2>
       <p>
-        {SHIPPING_NOTE}
+        {SHIPPING_NOTE}{" "}
         We&apos;ll email you when a printed book ships. If you asked to see two
         finished pictures first, we&apos;ll email those before we make the rest,
         so allow extra time.
@@ -55,7 +55,7 @@ export default function SuccessPage({
       <h2>Need to change something?</h2>
       {friendsOrder ? (
         <p>
-          Email us at the address on our contact page — we can update names,
+          Just reply to the email we sent you. We can update names,
           spelling, themes, or shipping info before printing begins.
         </p>
       ) : (
