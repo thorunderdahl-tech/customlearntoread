@@ -27,14 +27,14 @@ const LEVELS = [
 ];
 
 const INSIDE = [
-  { src: "maya-front", pages: "Outside", title: "The cover", text: "Your child on the front, with their name in the title and their reading level." },
-  { src: "maya-01", pages: "Page 1", title: "Their title page", text: "The book's title, and a line that says who it was made for." },
-  { src: "maya-02", pages: "Page 2", title: "A dedication", text: "Your gift message can go here. Below it is one thing to look for before you start." },
-  { src: "maya-12", pages: "Pages 3 to 28", title: "The story", text: "26 painted pictures on clean white pages, with large, clear words underneath." },
-  { src: "maya-29", pages: "Page 29", title: "Sound it out", text: "Words from the story that share a sound, with a short tip for you." },
-  { src: "maya-30", pages: "Page 30", title: "Words by heart", text: "The few words with a tricky spelling, and which part is tricky." },
-  { src: "maya-31", pages: "Page 31", title: "Read it again", text: "Two short lines from the story to read again and get smoother." },
-  { src: "maya-32", pages: "Page 32", title: "Talk it over", text: "Questions to talk about together, once the reading is done." },
+  { src: "maya-front-c", pages: "Outside", title: "The cover", text: "Your child on the front, with their name in the title and their reading level." },
+  { src: "maya-01-w", pages: "Page 1", title: "Their title page", text: "The book's title, and a line that says who it was made for." },
+  { src: "maya-02-w", pages: "Page 2", title: "A dedication", text: "Your gift message can go here. Below it is one thing to look for before you start." },
+  { src: "maya-12-w", pages: "Pages 3 to 28", title: "The story", text: "26 painted pictures on clean white pages, with large, clear words underneath." },
+  { src: "maya-29-w", pages: "Page 29", title: "Sound it out", text: "Words from the story that share a sound, with a short tip for you." },
+  { src: "maya-30-w", pages: "Page 30", title: "Words by heart", text: "The few words with a tricky spelling, and which part is tricky." },
+  { src: "maya-31-w", pages: "Page 31", title: "Read it again", text: "Two short lines from the story to read again and get smoother." },
+  { src: "maya-32-w", pages: "Page 32", title: "Talk it over", text: "Questions to talk about together, once the reading is done." },
 ];
 
 const PAGE_SIZE = { width: 760, height: 1175 };
@@ -84,7 +84,7 @@ export default function Home() {
           <div className="hero-books" aria-label="Sample personalized book covers">
             <Image
               className="hero-book hero-book-1"
-              src="/samples/pip-front-w.webp"
+              src="/samples/pip-front-c.webp"
               width={800}
               height={1236}
               alt="Sample book cover: Pip and the Hat (Reading Level 1)"
@@ -92,7 +92,7 @@ export default function Home() {
             />
             <Image
               className="hero-book hero-book-2"
-              src="/samples/maya-front-w.webp"
+              src="/samples/maya-front-c.webp"
               width={800}
               height={1236}
               alt="Sample book cover: Maya Skates Back (Reading Level 3)"
@@ -100,7 +100,7 @@ export default function Home() {
             />
             <Image
               className="hero-book hero-book-3"
-              src="/samples/bo-front-w.webp"
+              src="/samples/bo-front-c.webp"
               width={800}
               height={1236}
               alt="Sample book cover: Bo and the Sand Hill (Reading Level 2)"
@@ -209,7 +209,7 @@ export default function Home() {
         <ol className="inside-grid">
           {INSIDE.map((p) => (
             <li key={p.src} className="inside-item">
-              <Image className="inside-page" src={`/samples/${p.src}-w.webp`} {...PAGE_SIZE} sizes="(max-width: 800px) 62vw, 270px" alt={`Sample page: ${p.title}`} />
+              <Image className="inside-page" src={`/samples/${p.src}.webp`} {...PAGE_SIZE} sizes="(max-width: 800px) 62vw, 270px" alt={`Sample page: ${p.title}`} />
               <p className="inside-num">{p.pages}</p>
               <h3>{p.title}</h3>
               <p>{p.text}</p>
