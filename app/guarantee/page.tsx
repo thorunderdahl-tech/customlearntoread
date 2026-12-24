@@ -37,7 +37,7 @@ export default function GuaranteePage() {
       </p>
       <ul>
         <li>
-          <strong>Digital books:</strong> We&apos;ll revise your book and send an
+          <strong>Digital copies:</strong> We&apos;ll revise your book and send an
           updated copy.
         </li>
         <li>

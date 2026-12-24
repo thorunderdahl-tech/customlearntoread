@@ -67,7 +67,7 @@ export default function PersonalizedBookForName({ params }: { params: { name: st
     },
     {
       q: `How fast can I get it?`,
-      a: `Digital PDFs are emailed within 5 business days. ${SHIPPING_NOTE} US shipping is free. Rush production, available after checkout, gives your order priority in our production schedule.`,
+      a: `${SHIPPING_NOTE} US shipping is free. Rush production, available after checkout, gives your order priority in our production schedule.`,
     },
   ];
 
@@ -97,7 +97,7 @@ export default function PersonalizedBookForName({ params }: { params: { name: st
             <li><span aria-hidden="true">&#128230;</span> Free US shipping</li>
             <li><span aria-hidden="true">&#8617;</span> Love-it guarantee</li>
           </ul>
-          <p style={{ marginTop: 14, fontWeight: 700 }}>From ${fromPrice.toFixed(0)} · digital, paperback &amp; hardcover</p>
+          <p style={{ marginTop: 14, fontWeight: 700 }}>From ${fromPrice.toFixed(0)} · paperback &amp; hardcover</p>
         </div>
         <div className="hero-books-wrap">
           <div className="hero-books" aria-label="Sample book covers">

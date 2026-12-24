@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { Resend } from "resend";
-import { listOrders, updateOrderRecord } from "@/lib/airtable";
+import { isTestOrder, listOrders, updateOrderRecord } from "@/lib/airtable";
 import { signTag } from "@/lib/auth";
 
 export const runtime = "nodejs";
@@ -76,6 +76,7 @@ async function run(req: NextRequest) {
   for (const o of orders) {
     scanned++;
     const f = o.fields;
+    if (isTestOrder(o)) continue;
     if (!RECOVERABLE_STATUSES.has((f["Status"] as string) || "")) continue;
     if (f["Recovery sent"]) continue;
     const email = (f["Parent email"] as string) || "";

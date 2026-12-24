@@ -20,7 +20,7 @@ export default function Terms() {
       </p>
       <h2>Production and shipping</h2>
       <p>
-        {SHIPPING_NOTE} Digital PDF orders are delivered within about 5 business days.
+        {SHIPPING_NOTE}
         Shipping timelines depend on carrier conditions.
       </p>
       <h2>Subscriptions</h2>

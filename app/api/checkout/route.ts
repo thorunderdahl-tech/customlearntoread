@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getStripe } from "@/lib/stripe";
-import { CLUB_OPEN, productById } from "@/lib/products";
+import { bookLineItem, isForSale, productById } from "@/lib/products";
 import { isCustomerPhoto } from "@/lib/photos";
 import {
   createOrderRecord,
@@ -24,18 +24,13 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Unknown product" }, { status: 400 });
     }
 
-    if (product.cadence !== "one_time" && !CLUB_OPEN) {
-      return NextResponse.json({ error: "The Reading Club isn't open yet. Please pick a single book or a set." }, { status: 400 });
+    if (!isForSale(product.id)) {
+      return NextResponse.json({ error: `The ${product.name} isn't available right now. Please pick one of the books listed.` }, { status: 400 });
     }
 
     const priceId = process.env[product.stripePriceEnvKey];
-    if (!priceId) {
-      return NextResponse.json(
-        {
-          error: `Missing Stripe Price ID for ${product.id}. Set ${product.stripePriceEnvKey} in your environment.`,
-        },
-        { status: 500 },
-      );
+    if (product.cadence !== "one_time" && !priceId) {
+      return NextResponse.json({ error: `Missing Stripe Price ID for ${product.id}. Set ${product.stripePriceEnvKey} in your environment.` }, { status: 500 });
     }
 
     if (!body.parent_email || !body.child_name) {
@@ -105,7 +100,7 @@ export async function POST(req: NextRequest) {
     // a one-time surcharge added to the FIRST invoice only. This makes the first
     // shipment full price ($89) and the discounted rate ($69) apply from the
     // second season on — a one-and-done subscriber never gets the discount.
-    const lineItems: any[] = [{ price: priceId, quantity: 1 }];
+    const lineItems: any[] = [isSubscription ? { price: priceId, quantity: 1 } : bookLineItem(product)];
     if (isSubscription && product.firstInvoiceSurchargeCents) {
       lineItems.push({
         price_data: {

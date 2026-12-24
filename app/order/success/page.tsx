@@ -47,7 +47,7 @@ export default function SuccessPage({
       )}
       <h2>What happens next</h2>
       <p>
-        {SHIPPING_NOTE} Digital PDFs are emailed within about 5 business days.
+        {SHIPPING_NOTE}
         We&apos;ll email you when a printed book ships. If you asked to see two
         finished pictures first, we&apos;ll email those before we make the rest,
         so allow extra time.

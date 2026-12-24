@@ -41,11 +41,11 @@ const PAGE_SIZE = { width: 760, height: 1175 };
 
 export default function Home() {
   const sub = PRODUCTS.find((p) => p.cadence === "quarterly")!;
-  const single = productById("paperback_single")!;
+  const hardSet = productById("hardcover_set")!;
   const featuredOneTime = [
-    productById("digital")!,
+    productById("paperback_single")!,
     productById("paperback_set")!,
-    productById("hardcover_set")!,
+    productById("hardcover_single")!,
   ];
 
   return (
@@ -254,16 +254,16 @@ export default function Home() {
                   ))}
                 </ul>
               )}
-              <Link className={`button ${p.popular ? "primary" : "secondary"} card-cta`} href="/order">
+              <Link className={`button ${p.bestValue ? "primary" : "secondary"} card-cta`} href="/order">
                 Create my book
               </Link>
             </article>
           ))}
         </div>
         <p className="single-link">
-          Just want to try one book?{" "}
+          Looking for a gift?{" "}
           <Link href="/order">
-            <strong>Single paperback &mdash; {single.priceLabel}</strong>
+            <strong>Hardcover Set of 3 &mdash; {hardSet.priceLabel}</strong>
           </Link>
         </p>
         <div style={{ textAlign: "center", marginTop: 28 }}>
@@ -519,8 +519,7 @@ export default function Home() {
             <summary>How long until I get my book?</summary>
             <p>
               {SHIPPING_NOTE} Requesting a preview of two illustrations extends
-              production time. Digital PDFs are emailed within 5 business days.
-              We&apos;ll email you when a printed book ships.
+              production time. We&apos;ll email you when a printed book ships.
             </p>
           </details>
           <details>

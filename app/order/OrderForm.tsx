@@ -805,7 +805,7 @@ export default function OrderForm() {
                   required
                 />
                 <span className="hint">
-                  We&apos;ll use this for order updates and (for digital books) delivery.
+                  We&apos;ll use this for updates about your order.
                 </span>
               </label>
 

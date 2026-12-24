@@ -31,12 +31,14 @@ Visit http://localhost:3000.
 1. Create a Stripe account at https://dashboard.stripe.com.
 2. In the dashboard, go to **Product catalog → Add product**. Create five products:
 
+One-time book prices live in `lib/products.ts` and are sent to Stripe at checkout, so they do not need Price IDs.
+
 | Product | Price | Type |
 |---|---|---|
-| Digital PDF | $19 | One-time |
-| Single Paperback | $34 | One-time |
-| Paperback Set of 3 | $89 | One-time |
-| Hardcover Set of 3 | $129 | One-time |
+| Single Paperback | $49 | One-time |
+| Paperback Set of 3 | $119 | One-time |
+| Single Hardcover | $69 | One-time |
+| Hardcover Set of 3 | $159 | One-time |
 | Monthly Book Club | $24/month | Recurring (monthly) |
 
 3. After creating each, click into the product and copy the **Price ID** (starts with `price_`).

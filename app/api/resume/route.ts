@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import type Stripe from "stripe";
 import { getStripe } from "@/lib/stripe";
-import { productByName } from "@/lib/products";
+import { bookLineItem, isForSale, productByName } from "@/lib/products";
 import { orderToCheckoutMetadata, truncate } from "@/lib/checkout";
 import { getOrderRecord, airtableFieldsToOrder } from "@/lib/airtable";
 import { verifyTag } from "@/lib/auth";
@@ -43,12 +43,11 @@ export async function GET(req: NextRequest) {
 
     const body = airtableFieldsToOrder(record.fields);
     const product = productByName(body.product_name);
-    if (!product) return fallback;
-
-    const priceId = process.env[product.stripePriceEnvKey];
-    if (!priceId) return fallback;
+    if (!product || !isForSale(product.id)) return fallback;
 
     const isSubscription = product.cadence === "quarterly";
+    const priceId = process.env[product.stripePriceEnvKey];
+    if (isSubscription && !priceId) return fallback;
     const isDigital = product.id === "digital";
 
     const metadata: Record<string, string> = orderToCheckoutMetadata(body, product);
@@ -63,7 +62,7 @@ export async function GET(req: NextRequest) {
 
     const stripe = getStripe();
     const lineItems: Stripe.Checkout.SessionCreateParams.LineItem[] = [
-      { price: priceId, quantity: 1 },
+      isSubscription ? { price: priceId, quantity: 1 } : bookLineItem(product),
     ];
 
     const session = await stripe.checkout.sessions.create({

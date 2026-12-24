@@ -36,6 +36,8 @@ export type Product = {
 export const CLUB_OPEN = false;
 
 export const PRODUCTS: Product[] = [
+  // Not sold on its own since Dec 24 2026 (kept so older orders still resolve). Families can add a
+  // digital copy to a printed book: see ADDONS.
   {
     id: "digital",
     name: "Digital Book",
@@ -57,8 +59,8 @@ export const PRODUCTS: Product[] = [
     id: "paperback_single",
     name: "Single Paperback",
     blurb: "One custom printed book made just for your early reader.",
-    priceCents: 3400,
-    priceLabel: "$34",
+    priceCents: 4900,
+    priceLabel: "$49",
     cadence: "one_time",
     stripePriceEnvKey: "STRIPE_PRICE_PAPERBACK_SINGLE",
     bookCount: 1,
@@ -72,8 +74,8 @@ export const PRODUCTS: Product[] = [
     id: "hardcover_single",
     name: "Single Hardcover",
     blurb: "One personalized hardcover — a keepsake to hold on to.",
-    priceCents: 5900,
-    priceLabel: "$59",
+    priceCents: 6900,
+    priceLabel: "$69",
     cadence: "one_time",
     stripePriceEnvKey: "STRIPE_PRICE_HARDCOVER_SINGLE",
     bookCount: 1,
@@ -89,12 +91,12 @@ export const PRODUCTS: Product[] = [
     id: "paperback_set",
     name: "Paperback Set of 3",
     blurb: "Three personalized stories starring your child, with familiar characters and themes.",
-    priceCents: 8900,
-    priceLabel: "$89",
-    perBookLabel: "$29.67 per book",
+    priceCents: 11900,
+    priceLabel: "$119",
+    perBookLabel: "$39.67 per book",
     cadence: "one_time",
     stripePriceEnvKey: "STRIPE_PRICE_PAPERBACK_SET",
-    popular: true,
+    bestValue: true,
     bookCount: 3,
     includes: [
       "3 fully personalized paperbacks",
@@ -107,12 +109,11 @@ export const PRODUCTS: Product[] = [
     id: "hardcover_set",
     name: "Hardcover Set of 3",
     blurb: "A polished keepsake gift version for families and grandparents.",
-    priceCents: 13900,
-    priceLabel: "$139",
-    perBookLabel: "$46.33 per book",
+    priceCents: 15900,
+    priceLabel: "$159",
+    perBookLabel: "$53 per book",
     cadence: "one_time",
     stripePriceEnvKey: "STRIPE_PRICE_HARDCOVER_SET",
-    bestValue: true,
     bookCount: 3,
     gift: "The keepsake gift — perfect for grandparents & birthdays",
     includes: [
@@ -179,7 +180,7 @@ export const ADDONS: AddOn[] = [
   {
     id: "digital_copy",
     name: "Add the digital book",
-    blurb: "Get the flip-the-page digital book + printable PDF alongside your printed copy — read it tonight and share with grandparents.",
+    blurb: "Get the flip-the-page digital book + printable PDF alongside your printed copy — read it as soon as it is finished, while the printed book is on its way.",
     priceCents: 800,
     priceLabel: "+$8",
     physicalOnly: true, // only meaningful when they've already bought a printed book
@@ -220,4 +221,12 @@ export function addOnsFor(product: Product): AddOn[] {
 }
 
 /** What a customer can buy today. */
-export const FOR_SALE: Product[] = PRODUCTS.filter((p) => CLUB_OPEN || p.cadence === "one_time");
+export const FOR_SALE: Product[] = PRODUCTS.filter((p) => (CLUB_OPEN || p.cadence === "one_time") && p.id !== "digital");
+
+export const isForSale = (id: unknown): boolean => FOR_SALE.some((p) => p.id === id);
+
+/** What Stripe charges for a one-time book. It comes from the price shown on the site, so the
+ * two can't drift apart. The club still needs its own recurring price in Stripe. */
+export function bookLineItem(p: Product) {
+  return { quantity: 1, price_data: { currency: "usd", unit_amount: p.priceCents, product_data: { name: p.name } } };
+}
