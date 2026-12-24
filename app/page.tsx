@@ -1,6 +1,6 @@
 import Link from "next/link";
 import Image from "next/image";
-import { CLUB_OPEN, FOR_SALE, PRODUCTS, SHIPS_WITHIN, productById } from "@/lib/products";
+import { CLUB_OPEN, FOR_SALE, PRODUCTS, SHIPPING_NOTE, productById } from "@/lib/products";
 
 const productSchema = {
   "@context": "https://schema.org",
@@ -518,8 +518,8 @@ export default function Home() {
           <details>
             <summary>How long until I get my book?</summary>
             <p>
-              Printed books usually ship within {SHIPS_WITHIN} of your order, and then
-              travel by mail. Asking to see two pictures first adds time. Digital PDFs are emailed within 5 business days.
+              {SHIPPING_NOTE} Requesting a preview of two illustrations extends
+              production time. Digital PDFs are emailed within 5 business days.
               We&apos;ll email you when a printed book ships.
             </p>
           </details>

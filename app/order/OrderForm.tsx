@@ -1055,7 +1055,7 @@ export default function OrderForm() {
           {(state.photos.length + state.theme_photos.length) > 0 && (
             <p className="summary-row"><strong>Photos:</strong> {state.photos.length + state.theme_photos.length} attached</p>
           )}
-          {!isDigital && <p className="summary-shipping"><span aria-hidden="true">&#10004;</span> Free US shipping · usually ships within {SHIPS_WITHIN} of your order. Need it by a certain date? Tell us in the notes.</p>}
+          {!isDigital && <p className="summary-shipping"><span aria-hidden="true">&#10004;</span> Free US shipping · Made to order. Please allow up to {SHIPS_WITHIN} for production before your order ships. Need it by a certain date? Tell us in the notes.</p>}
         </div>
       </aside>
     </div>

@@ -2,7 +2,7 @@ import Image from "next/image";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { FOR_SALE, SHIPS_WITHIN } from "@/lib/products";
+import { FOR_SALE, SHIPPING_NOTE } from "@/lib/products";
 import { POPULAR_NAMES, nameToSlug, slugToDisplayName } from "@/lib/names";
 
 const siteUrl =
@@ -67,7 +67,7 @@ export default function PersonalizedBookForName({ params }: { params: { name: st
     },
     {
       q: `How fast can I get it?`,
-      a: `Digital PDFs are emailed within 5 business days. Printed books usually ship within ${SHIPS_WITHIN} of your order, with free US shipping. Rush production, offered right after you order, moves your book to the front of our line.`,
+      a: `Digital PDFs are emailed within 5 business days. ${SHIPPING_NOTE} US shipping is free. Rush production, available after checkout, gives your order priority in our production schedule.`,
     },
   ];
 
