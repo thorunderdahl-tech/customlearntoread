@@ -102,7 +102,7 @@ export default function PersonalizedBookForName({ params }: { params: { name: st
         <div className="hero-books-wrap">
           <div className="hero-books" aria-label="Sample book covers">
             {[["pip", "Pip and the Hat"], ["maya", "Maya Skates Back"], ["bo", "Bo and the Sand Hill"]].map(([k, title], i) => (
-              <Image key={k} className={`hero-book hero-book-${i + 1}`} src={`/samples/${k}-cover.webp`} width={800} height={1236} sizes="(max-width: 900px) 30vw, 220px" alt={`Sample book cover: ${title}`} priority />
+              <Image key={k} className={`hero-book hero-book-${i + 1}`} src={`/samples/${k}-front.webp`} width={800} height={1236} sizes="(max-width: 900px) 30vw, 220px" alt={`Sample book cover: ${title}`} priority />
             ))}
           </div>
           <p className="books-caption">Sample books. {name}&apos;s will star {name}.</p>

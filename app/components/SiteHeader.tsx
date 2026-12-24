@@ -5,11 +5,11 @@ import Link from "next/link";
 
 const LINKS = [
   { href: "/#how", label: "How it works" },
-  { href: "/#inside", label: "What's inside" },
-  { href: "/#formats", label: "Formats" },
-  { href: "/reading-approach", label: "Our approach" },
-  { href: "/about", label: "About" },
-  { href: "/#faq", label: "FAQ" },
+  { href: "/#inside", label: "Look inside" },
+  { href: "/#formats", label: "Prices" },
+  { href: "/reading-approach", label: "How we teach" },
+  { href: "/about", label: "Our story" },
+  { href: "/#faq", label: "Questions" },
 ];
 
 export default function SiteHeader() {

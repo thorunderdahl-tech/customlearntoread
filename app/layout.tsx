@@ -3,7 +3,12 @@ import type { Metadata } from "next";
 import { Analytics } from "@vercel/analytics/next";
 import FooterSignup from "./components/FooterSignup";
 import SiteHeader from "./components/SiteHeader";
+import localFont from "next/font/local";
 import "./globals.css";
+
+// Grandstander has the single-story a and g that beginning readers are taught.
+const body = localFont({ src: "./fonts/nunito.woff2", weight: "200 1000", variable: "--font-body", display: "swap" });
+const heading = localFont({ src: "./fonts/grandstander.woff2", weight: "100 900", variable: "--font-heading", display: "swap" });
 
 const siteUrl =
   process.env.NEXT_PUBLIC_SITE_URL || "https://customlearntoread-z3hs.vercel.app";
@@ -39,7 +44,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en">
+    <html lang="en" className={`${heading.variable} ${body.variable}`}>
       <body>
         <SiteHeader />
         <main>{children}</main>
