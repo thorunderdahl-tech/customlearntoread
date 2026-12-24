@@ -1,3 +1,4 @@
+import { SHIPS_WITHIN } from "@/lib/products";
 import ClearDraft from "./ClearDraft";
 import UpsellOffers from "./UpsellOffers";
 
@@ -46,8 +47,8 @@ export default function SuccessPage({
       )}
       <h2>What happens next</h2>
       <p>
-        For one-time orders, most paperback and hardcover sets ship within 7–10
-        business days. Digital PDFs are emailed within about 5 business days.
+        Printed books usually ship within {SHIPS_WITHIN} of your order, and then
+        travel by mail. Digital PDFs are emailed within about 5 business days.
         We&apos;ll email you when a printed book ships. If you asked to see two
         finished pictures first, we&apos;ll email those before we make the rest,
         so allow extra time.

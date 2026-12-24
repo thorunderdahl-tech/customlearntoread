@@ -1,4 +1,7 @@
 // Central product catalog. Edit prices/copy here; Stripe Price IDs live in env.
+/** How soon a printed book leaves the printer. Every page and email reads this one line. */
+export const SHIPS_WITHIN = "3 weeks";
+
 export type ProductId =
   | "digital"
   | "paperback_single"

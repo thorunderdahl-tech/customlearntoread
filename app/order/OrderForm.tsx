@@ -3,7 +3,7 @@
 import { useEffect, useState, useRef } from "react";
 import { useSearchParams } from "next/navigation";
 import Image from "next/image";
-import { FOR_SALE, type ProductId } from "@/lib/products";
+import { FOR_SALE, SHIPS_WITHIN, type ProductId } from "@/lib/products";
 import type { Look } from "@/lib/photoLook";
 
 type LookKey = "hair" | "eyes" | "skin_tone" | "glasses" | "clothing" | "photo_note";
@@ -1055,7 +1055,7 @@ export default function OrderForm() {
           {(state.photos.length + state.theme_photos.length) > 0 && (
             <p className="summary-row"><strong>Photos:</strong> {state.photos.length + state.theme_photos.length} attached</p>
           )}
-          {!isDigital && <p className="summary-shipping"><span aria-hidden="true">&#10004;</span> Free US shipping · 32 pages, made for one child. Need it by a certain date? Tell us in the notes.</p>}
+          {!isDigital && <p className="summary-shipping"><span aria-hidden="true">&#10004;</span> Free US shipping · usually ships within {SHIPS_WITHIN} of your order. Need it by a certain date? Tell us in the notes.</p>}
         </div>
       </aside>
     </div>

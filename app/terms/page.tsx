@@ -1,3 +1,5 @@
+import { SHIPS_WITHIN } from "@/lib/products";
+
 export const metadata = { title: "Terms of Service | CustomLearnToRead" };
 
 export default function Terms() {
@@ -18,8 +20,7 @@ export default function Terms() {
       </p>
       <h2>Production and shipping</h2>
       <p>
-        Most one-time paperback and hardcover orders ship within 7–10 business
-        days. Digital PDF orders are delivered within about 5 business days.
+        Printed books usually ship within {SHIPS_WITHIN} of your order. Digital PDF orders are delivered within about 5 business days.
         Shipping timelines depend on carrier conditions.
       </p>
       <h2>Subscriptions</h2>
