@@ -4,10 +4,10 @@ import { useState } from "react";
 import Link from "next/link";
 
 const LINKS = [
-  { href: "/#how", label: "How it works" },
   { href: "/#inside", label: "Look inside" },
+  { href: "/#how", label: "How it works" },
+  { href: "/#levels", label: "Reading levels" },
   { href: "/#formats", label: "Prices" },
-  { href: "/reading-approach", label: "How we teach" },
   { href: "/about", label: "Our story" },
   { href: "/#faq", label: "Questions" },
 ];
@@ -28,13 +28,17 @@ export default function SiteHeader() {
         <span>CustomLearnToRead</span>
       </Link>
 
+      <Link className="button primary nav-cta-small" href="/order" onClick={() => setOpen(false)}>Create</Link>
+
       <button
         className="nav-toggle"
         aria-label={open ? "Close menu" : "Open menu"}
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
       >
-        {open ? "✕" : "☰"}
+        <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
+          <path d={open ? "M6 6l12 12M18 6L6 18" : "M4 8.5h16M4 15.5h16"} />
+        </svg>
       </button>
 
       <nav className={`site-nav${open ? " open" : ""}`}>
@@ -44,7 +48,7 @@ export default function SiteHeader() {
           </a>
         ))}
         <Link className="button primary nav-cta" href="/order" onClick={() => setOpen(false)}>
-          Create my book
+          Create a book
         </Link>
       </nav>
     </header>

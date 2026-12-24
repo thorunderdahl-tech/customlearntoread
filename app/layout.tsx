@@ -1,4 +1,3 @@
-import MobileCta from "./components/MobileCta";
 import type { Metadata } from "next";
 import { Analytics } from "@vercel/analytics/next";
 import FooterSignup from "./components/FooterSignup";
@@ -6,9 +5,9 @@ import SiteHeader from "./components/SiteHeader";
 import localFont from "next/font/local";
 import "./globals.css";
 
-// Grandstander has the single-story a and g that beginning readers are taught.
-const body = localFont({ src: "./fonts/nunito.woff2", weight: "200 1000", variable: "--font-body", display: "swap" });
-const heading = localFont({ src: "./fonts/grandstander.woff2", weight: "100 900", variable: "--font-heading", display: "swap" });
+// One clean typeface for the site. The playful lettering belongs to the book covers.
+const body = localFont({ src: "./fonts/figtree.woff2", weight: "300 900", variable: "--font-body", display: "swap" });
+const book = localFont({ src: "./fonts/chelsea.woff2", variable: "--font-book", display: "swap" });
 
 const siteUrl =
   process.env.NEXT_PUBLIC_SITE_URL || "https://customlearntoread-z3hs.vercel.app";
@@ -44,11 +43,10 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className={`${heading.variable} ${body.variable}`}>
+    <html lang="en" className={`${body.variable} ${book.variable}`}>
       <body>
         <SiteHeader />
         <main>{children}</main>
-        <MobileCta />
         <footer className="site-footer">
           <FooterSignup />
           <p>CustomLearnToRead &mdash; Personalized beginning-reader books.</p>

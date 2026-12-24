@@ -186,7 +186,22 @@ export default function OrderForm() {
     } catch {
       // Corrupt or unavailable storage — start fresh.
     }
-    const plan = params.get("plan");
+    // Picks made on the home page a moment ago: a name, something they love, or a book.
+    let picked: { child?: string; love?: string; plan?: string } = {};
+    try {
+      picked = JSON.parse(sessionStorage.getItem("clr_start") || "{}") || {};
+      sessionStorage.removeItem("clr_start");
+    } catch {
+      // Nothing usable was saved.
+    }
+    if (picked.child || picked.love) {
+      setState((s) => ({
+        ...s,
+        child_name: picked.child || s.child_name,
+        loves: picked.love && !s.loves.toLowerCase().includes(picked.love.toLowerCase()) ? [s.loves.trim(), picked.love].filter(Boolean).join(", ") : s.loves,
+      }));
+    }
+    const plan = picked.plan || params.get("plan");
     if (plan && FOR_SALE.some((p) => p.id === plan)) {
       setState((s) => ({ ...s, product: plan as ProductId }));
     }

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { DIGITAL_COPY, FOR_SALE, SHIPPING_NOTE } from "@/lib/products";
+import { Hero, Levels, Loves, Shop, type Plan } from "./HomeParts";
 import "./home.css";
 
 const productSchema = {
@@ -19,155 +20,84 @@ const productSchema = {
   })),
 };
 
-// Finished sample books, one per reading level, made with invented children.
-const LEVELS = [
-  { n: 1, page: "pip-07", line: "Pip is big.", about: "1 to 4 words a page" },
-  { n: 2, page: "bo-05", line: "Up with the sand!", about: "3 to 6 words a page" },
-  { n: 3, page: "maya-17", line: "Maya gave the puck a soft tap.", about: "4 to 10 words a page" },
-  { n: 4, page: "june-27", line: "June used it to make a batch of tiny pancakes.", about: "6 to 12 words a page" },
-];
-
 const INSIDE = [
-  { src: "maya-front-c", title: "Their name on the cover" },
-  { src: "maya-02-w", title: "Your message to them" },
-  { src: "maya-12-w", title: "26 pages of story" },
-  { src: "maya-23-w", title: "Big, clear words" },
-  { src: "maya-28-w", title: "An ending they'll want again" },
-  { src: "maya-29-w", title: "Practice: sound it out" },
-  { src: "maya-30-w", title: "Practice: tricky words" },
-  { src: "maya-31-w", title: "Practice: read it again" },
-  { src: "maya-32-w", title: "Practice: talk it over" },
+  { src: "maya-front-c", title: "Their name", text: "on the cover, in the title." },
+  { src: "maya-02-w", title: "Your message", text: "printed at the front." },
+  { src: "maya-12-w", title: "26 story pages", text: "with one clear picture each." },
+  { src: "maya-23-w", title: "Big, clear words", text: "chosen for their level." },
+  { src: "maya-29-w", title: "Sound it out.", text: "Words from their own story." },
+  { src: "maya-30-w", title: "Tricky words", text: "to learn by heart." },
+  { src: "maya-31-w", title: "Read it again,", text: "a little smoother." },
+  { src: "maya-32-w", title: "Talk it over", text: "together." },
 ];
-
-const LINES: Record<string, string> = {
-  paperback_single: "One softcover book, made for your child.",
-  paperback_set: "Three stories, same hero. $39.67 a book.",
-  hardcover_single: "The same book in a hard cover. A good gift.",
-  hardcover_set: "Three hardcovers. $53 a book.",
-};
 
 const PAGE_SIZE = { width: 760, height: 1175 };
 
 export default function Home() {
+  const plans: Record<string, Plan> = Object.fromEntries(
+    FOR_SALE.map((p) => [p.id, { id: p.id, price: p.priceLabel, cents: p.priceCents }]),
+  );
   return (
-    <div className="home">
+    <div className="ap">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(productSchema) }} />
 
-      <section className="hm-hero" id="top">
-        <div className="hm-hero-copy">
-          <h1>A book about your child, made for them to read</h1>
-          <p>
-            Personalized learn-to-read books. Send a photo and tell us what they love.
-            We make a 32-page story in words they can sound out, and mail it to you.
-          </p>
-          <div className="hm-cta">
-            <Link className="button hm-gold" href="/order">Create my book</Link>
-            <span>From $49<br />Free US shipping</span>
-          </div>
-        </div>
-        <div className="hm-shelf">
-          <div className="hm-books">
-            {[["pip", "Pip and the Hat, Level 1"], ["maya", "Maya Skates Back, Level 3"], ["bo", "Bo and the Sand Hill, Level 2"]].map(([b, alt]) => (
-              <Image key={b} src={`/samples/${b}-front-c.webp`} width={800} height={1236} sizes="(max-width: 900px) 34vw, 240px" alt={`Sample book: ${alt}`} priority />
-            ))}
-          </div>
-          <div className="hm-ledge" aria-hidden="true" />
-        </div>
-      </section>
+      <Hero />
+      <Loves />
 
-      <section id="how" className="hm-sec">
-        <h2>From your kid to their own book</h2>
-        <ol className="hm-steps">
-          <li>
-            <div className="hm-visual hm-card" aria-hidden="true">
-              <b>Maya</b>
-              <span>Loves hockey</span>
-              <span>Best friend, Mae</span>
-              <span>Reads at Level 3</span>
-            </div>
-            <div><h3>1. Tell us about your child</h3>
-            <p>Add a photo. Tell us what they love: hockey, dinosaurs, Grandma.</p></div>
-          </li>
-          <li>
-            <div className="hm-visual"><Image src="/samples/maya-17-w.webp" {...PAGE_SIZE} sizes="(max-width: 800px) 130px, 340px" alt="A finished page: Maya gave the puck a soft tap." /></div>
-            <div><h3>2. We write and draw it</h3>
-            <p>A real story, written at their reading level. We check every page.</p></div>
-          </li>
-          <li>
-            <div className="hm-visual hm-cover"><Image src="/samples/maya-front-c.webp" width={800} height={1236} sizes="(max-width: 800px) 130px, 340px" alt="The finished book: Maya Skates Back" /></div>
-            <div><h3>3. It comes in the mail</h3>
-            <p>A real book with their name on the front. Theirs to keep.</p></div>
-          </li>
-        </ol>
-        <p className="hm-note">Maya is a made-up child from one of our sample books.</p>
-      </section>
-
-      <section id="inside" className="hm-sec hm-tint">
-        <h2>Peek inside</h2>
-        <p className="hm-lead">This is Maya Skates Back, a finished book. 26 pages of story, then four pages of quick practice.</p>
-        <ul className="hm-strip" tabIndex={0} aria-label="Sample pages. Scroll sideways to see more.">
+      <section className="ap-sec ap-gray" id="inside">
+        <h2>Look inside. <span>32 pages, made for one kid.</span></h2>
+        <ul className="ap-shelf" tabIndex={0} aria-label="Sample pages. Scroll sideways to see more.">
           {INSIDE.map((p) => (
             <li key={p.src}>
-              <Image src={`/samples/${p.src}.webp`} {...PAGE_SIZE} sizes="260px" alt={`Sample page. ${p.title}`} />
-              <p>{p.title}</p>
+              <p><b>{p.title}</b> {p.text}</p>
+              <Image src={`/samples/${p.src}.webp`} {...PAGE_SIZE} sizes="260px" alt={`Sample page: ${p.title} ${p.text}`} />
             </li>
           ))}
         </ul>
-        <p className="hm-swipe" aria-hidden="true">Swipe to turn through it &rarr;</p>
       </section>
 
-      <section id="levels" className="hm-sec">
-        <h2>Not too hard. Not too easy.</h2>
-        <p className="hm-lead">Pick from four reading levels. Not sure? We&apos;ll match their age.</p>
-        <ul className="hm-levels">
-          {LEVELS.map((l) => (
-            <li key={l.n}>
-              <Image src={`/samples/${l.page}-w.webp`} {...PAGE_SIZE} sizes="(max-width: 800px) 46vw, 270px" alt="" />
-              <h3>Level {l.n}</h3>
-              <p className="hm-line">{l.line}</p>
-              <p>{l.about}</p>
-            </li>
-          ))}
-        </ul>
-        <p className="hm-more"><Link href="/reading-approach">How we choose every word</Link></p>
+      <section className="ap-sec" id="how">
+        <h2>Order in minutes. <span>We do the rest.</span></h2>
+        <ol className="ap-steps">
+          <li><h3>Tell us about them</h3><p>Add a photo and what they love. Our form fills in how they look.</p></li>
+          <li><h3>We write and draw it</h3><p>A new story at their reading level. We check every page.</p></li>
+          <li><h3>It comes in the mail</h3><p>A real printed book, theirs to keep.</p></li>
+        </ol>
       </section>
 
-      <section id="formats" className="hm-sec hm-tint">
-        <h2>Pick their book</h2>
-        <p className="hm-lead">All in full color. All made just for them. Free US shipping.</p>
-        <ul className="hm-prices">
-          {FOR_SALE.map((p) => (
-            <li key={p.id} className={p.bestValue ? "best" : undefined}>
-              {p.bestValue && <span className="hm-badge">Best value</span>}
-              <h3>{p.name}</h3>
-              <p className="hm-price">{p.priceLabel}</p>
-              <p className="hm-what">{LINES[p.id] ?? p.blurb}</p>
-              <Link className={`button ${p.bestValue ? "hm-gold" : "secondary"}`} href={`/order?plan=${p.id}`} aria-label={`Choose ${p.name}, ${p.priceLabel}`}>Choose</Link>
-            </li>
-          ))}
-        </ul>
-        <p className="hm-note">Add a digital copy to any order for ${DIGITAL_COPY.priceCents / 100}. {SHIPPING_NOTE}</p>
+      <section className="ap-sec ap-gray" id="levels">
+        <h2>Four levels. <span>Find the right fit.</span></h2>
+        <Levels />
+        <p className="ap-link"><Link href="/reading-approach">How we choose every word</Link></p>
       </section>
 
-      <section className="hm-sec hm-trust">
-        <div>
-          <h2>Made by a Minnesota family</h2>
-          <p>Our son needed a book he actually wanted to read, so we made him one. Now we make them for other kids too.</p>
-          <p><Link href="/about">Read our story</Link></p>
-        </div>
-        <figure>
-          <blockquote>&ldquo;She loves it. They&apos;re amazing. Thank you!!!&rdquo;</blockquote>
-          <figcaption>A dad in Minnesota, on his daughter&apos;s book</figcaption>
-        </figure>
-        <div>
-          <h2>If it&apos;s not right, we fix it</h2>
-          <p>A revision, a reprint, or a refund where that&apos;s the fair answer. Just reply to your order email.</p>
-          <p><Link href="/guarantee">Our love-it guarantee</Link></p>
+      <section className="ap-sec" id="formats">
+        <h2>Pick their book. <span>Every one is made to order.</span></h2>
+        <Shop plans={plans} digital={DIGITAL_COPY.priceCents / 100} />
+        <p className="ap-small ap-ship">{SHIPPING_NOTE}</p>
+      </section>
+
+      <section className="ap-sec ap-gray">
+        <div className="ap-trust">
+          <figure>
+            <blockquote>&ldquo;She loves it. They&apos;re amazing. Thank you!!!&rdquo;</blockquote>
+            <figcaption>A dad in Minnesota, on his daughter&apos;s book</figcaption>
+          </figure>
+          <div>
+            <h3>Made by a Minnesota family</h3>
+            <p>Our son needed a book he actually wanted to read, so we made him one.</p>
+            <Link href="/about">Read our story</Link>
+          </div>
+          <div>
+            <h3>If it&apos;s not right, we fix it</h3>
+            <p>A revision, a reprint, or a refund where that&apos;s the fair answer.</p>
+            <Link href="/guarantee">Our love-it guarantee</Link>
+          </div>
         </div>
       </section>
 
-      <section id="faq" className="hm-sec hm-tint">
-        <h2>Questions parents ask</h2>
+      <section className="ap-sec ap-faq" id="faq">
+        <h2>Questions? <span>Answers.</span></h2>
         <div className="faq-list">
           <details>
             <summary>How long until I get my book?</summary>
@@ -216,7 +146,7 @@ export default function Home() {
             </p>
           </details>
         </div>
-        <details className="hm-allfaq">
+        <details className="ap-more">
           <summary>More questions</summary>
           <div className="faq-list">
           <details>
@@ -296,11 +226,6 @@ export default function Home() {
           </details>
           </div>
         </details>
-      </section>
-
-      <section className="hm-end">
-        <h2>Ready to make them the hero?</h2>
-        <Link className="button hm-gold" href="/order">Create my book</Link>
       </section>
     </div>
   );
