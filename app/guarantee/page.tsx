@@ -71,8 +71,7 @@ export default function GuaranteePage() {
       <h2>&#128274; Your privacy matters.</h2>
       <p>
         The information you provide is used only to create your book. Any photos
-        you upload are permanently deleted after your first book has been
-        delivered. See our <Link href="/privacy">Privacy Policy</Link> for more.
+        you upload are deleted two weeks after your book arrives. See our <Link href="/privacy">Privacy Policy</Link> for more.
       </p>
     </div>
   );

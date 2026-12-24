@@ -3,7 +3,11 @@
 import { useEffect, useState, useRef } from "react";
 import { useSearchParams } from "next/navigation";
 import Image from "next/image";
-import { PRODUCTS, type ProductId } from "@/lib/products";
+import { FOR_SALE, type ProductId } from "@/lib/products";
+import type { Look } from "@/lib/photoLook";
+
+type LookKey = "hair" | "eyes" | "skin_tone" | "glasses" | "clothing" | "photo_note";
+const LOOK_KEYS: LookKey[] = ["hair", "eyes", "skin_tone", "glasses", "clothing", "photo_note"];
 
 type FormState = {
   product: ProductId;
@@ -23,6 +27,9 @@ type FormState = {
   look_notes: string;
   photos: string[];
   photo_note: string;
+  preview_first: boolean;
+  /** Words we filled in from the photo. A box is only refilled while it still holds these. */
+  from_photo: Partial<Record<LookKey, string>>;
   theme_photos: string[];
   theme_1: string;
   theme_2: string;
@@ -56,10 +63,10 @@ const US_STATES = [
 // (so part[0] stays "Level N"); don't remove that separator.
 const LEVEL_STRINGS = [
   "",
-  "Level 1 — Tiny Reader · brand-new reader · “Sam can run.”",
-  "Level 2 — Beginner Reader · very early reader · “Sam runs to the ball.”",
-  "Level 3 — Growing Reader · “Sam sees the big red ball.”",
-  "Level 4 — Confident Reader · “Sam kicks the ball down the hill.”",
+  "Level 1 — Tiny Reader · brand-new reader · “Pip is big.”",
+  "Level 2 — Beginner Reader · very early reader · “The sand hits the top.”",
+  "Level 3 — Growing Reader · “Maya gave the puck a soft tap.”",
+  "Level 4 — Confident Reader · “A silver flash caught her eye.”",
 ];
 const NOT_SURE_LEVEL = "Not sure — we'll match their age";
 
@@ -110,6 +117,8 @@ const initial: FormState = {
   look_notes: "",
   photos: [],
   photo_note: "",
+  preview_first: false,
+  from_photo: {},
   theme_photos: [],
   theme_1: "",
   theme_2: "",
@@ -130,16 +139,33 @@ const initial: FormState = {
 // closes the tab) keeps everything they typed. Cleared on the success page
 // (which uses the same literal key in ClearDraft.tsx).
 const DRAFT_KEY = "clr_order_draft_v1";
-const MAX_PHOTO_BYTES = 10 * 1024 * 1024; // 10 MB
+const MAX_PHOTO_BYTES = 30 * 1024 * 1024; // shrunk on the phone before it is sent
 
-const TOTAL_STEPS = 5;
-const STEP_TITLES = [
-  "Pick your book",
-  "Reader details",
-  "Their look",
-  "Story themes",
-  "Parent contact",
-];
+const TOTAL_STEPS = 4;
+const STEP_TITLES = ["Your book", "Your child", "Their story", "Send it to you"];
+
+/** Shrinks a photo in the browser so it uploads quickly on a phone. Falls back to the original. */
+async function shrink(file: File): Promise<Blob> {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise<HTMLImageElement>((ok, no) => {
+      const i = new window.Image();
+      i.onload = () => ok(i);
+      i.onerror = no;
+      i.src = url;
+    });
+    const k = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight));
+    const c = document.createElement("canvas");
+    c.width = Math.round(img.naturalWidth * k);
+    c.height = Math.round(img.naturalHeight * k);
+    c.getContext("2d")!.drawImage(img, 0, 0, c.width, c.height);
+    return (await new Promise<Blob | null>((ok) => c.toBlob(ok, "image/jpeg", 0.88))) || file;
+  } catch {
+    return file;
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
 
 export default function OrderForm() {
   const params = useSearchParams();
@@ -152,6 +178,11 @@ export default function OrderForm() {
   const [showReadAlongInfo, setShowReadAlongInfo] = useState(false);
   const [showReadCheck, setShowReadCheck] = useState(false);
   const [uploading, setUploading] = useState(false);
+  // Reading the photo: idle, waiting, done, or failed (they can still type).
+  const [reading, setReading] = useState<"idle" | "waiting" | "done" | "failed">("idle");
+  const [people, setPeople] = useState<Look[]>([]);
+  const [picked, setPicked] = useState<number | null>(null);
+  const readingUrl = useRef("");
   const fileInputRef = useRef<HTMLInputElement>(null);
   const themeFileInputRef = useRef<HTMLInputElement>(null);
 
@@ -173,7 +204,8 @@ export default function OrderForm() {
             ...draft,
             photos: Array.isArray(draft.photos) ? draft.photos : [],
             theme_photos: Array.isArray(draft.theme_photos) ? draft.theme_photos : [],
-            product: PRODUCTS.some((p) => p.id === draft.product) ? draft.product : s.product,
+            from_photo: draft.from_photo && typeof draft.from_photo === "object" ? draft.from_photo : {},
+            product: FOR_SALE.some((p) => p.id === draft.product) ? draft.product : s.product,
           }));
           // A restored draft with an explicit level counts as a manual pick.
           if (draft.reading_level && draft.reading_level !== NOT_SURE_LEVEL) manualLevelPick.current = true;
@@ -183,7 +215,7 @@ export default function OrderForm() {
       // Corrupt or unavailable storage — start fresh.
     }
     const plan = params.get("plan");
-    if (plan && PRODUCTS.some((p) => p.id === plan)) {
+    if (plan && FOR_SALE.some((p) => p.id === plan)) {
       setState((s) => ({ ...s, product: plan as ProductId }));
     }
     // SEO landing pages (/personalized-book-for/[name]) link here with ?child=.
@@ -206,7 +238,7 @@ export default function OrderForm() {
     }
   }, [state]);
 
-  const product = PRODUCTS.find((p) => p.id === state.product)!;
+  const product = FOR_SALE.find((p) => p.id === state.product)!;
   const isSubscription = product.cadence !== "one_time";
   const isDigital = product.id === "digital";
 
@@ -215,21 +247,51 @@ export default function OrderForm() {
   }
 
   async function uploadPhoto(file: File) {
-    const cloud = process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME;
-    const preset = process.env.NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET;
-    if (!cloud || !preset) {
-      throw new Error("Photo upload is not configured. Try again later.");
-    }
+    const small = await shrink(file);
+    if (small.size > 4 * 1024 * 1024) throw new Error("That photo is too large. Please try a smaller one, or a JPG.");
     const fd = new FormData();
-    fd.append("file", file);
-    fd.append("upload_preset", preset);
-    const res = await fetch(
-      `https://api.cloudinary.com/v1_1/${cloud}/image/upload`,
-      { method: "POST", body: fd },
-    );
-    if (!res.ok) throw new Error("Photo upload failed");
-    const data = await res.json();
-    return data.secure_url as string;
+    fd.append("file", small, "photo.jpg");
+    const res = await fetch("/api/photo", { method: "POST", body: fd });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data.url) throw new Error(data.error || "The photo didn't upload. Please try again.");
+    return data.url as string;
+  }
+
+  /** Fills the look boxes from the photo, but never over something the parent typed. */
+  function fillFrom(look: Look, several: boolean) {
+    setState((s) => {
+      const next = { ...s, from_photo: { ...s.from_photo } };
+      const words: Record<LookKey, string> = { ...look, photo_note: several ? look.where : "" };
+      for (const k of LOOK_KEYS) {
+        if (s[k].trim() && s[k] !== s.from_photo[k]) continue;
+        next[k] = words[k];
+        next.from_photo[k] = words[k];
+      }
+      return next;
+    });
+  }
+
+  async function readPhoto(url: string) {
+    readingUrl.current = url;
+    setReading("waiting");
+    setPeople([]);
+    setPicked(null);
+    try {
+      const res = await fetch("/api/photo/look", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ url }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (readingUrl.current !== url) return; // the photo was removed or replaced meanwhile
+      const found: Look[] = Array.isArray(data.people) ? data.people : [];
+      if (!res.ok || !found.length) return setReading("failed");
+      setPeople(found);
+      if (found.length === 1) fillFrom(found[0], false);
+      setReading("done");
+    } catch {
+      if (readingUrl.current === url) setReading("failed");
+    }
   }
 
   async function handleFiles(files: FileList | null, target: "photos" | "theme_photos" = "photos") {
@@ -241,10 +303,10 @@ export default function OrderForm() {
       const toUpload = Array.from(files).slice(0, remaining);
       for (const file of toUpload) {
         if (!file.type.startsWith("image/")) {
-          throw new Error(`"${file.name}" isn't an image — please upload a photo (JPG, PNG, HEIC).`);
+          throw new Error(`"${file.name}" isn't an image — please choose a photo.`);
         }
         if (file.size > MAX_PHOTO_BYTES) {
-          throw new Error(`"${file.name}" is over 10 MB — please use a smaller photo.`);
+          throw new Error(`"${file.name}" is too large. Please use a smaller photo.`);
         }
       }
       const urls: string[] = [];
@@ -253,6 +315,7 @@ export default function OrderForm() {
         urls.push(url);
       }
       setState((s) => ({ ...s, [target]: [...s[target], ...urls] }));
+      if (target === "photos" && !state.photos.length && urls[0]) void readPhoto(urls[0]);
     } catch (e: any) {
       setError(e?.message || "Photo upload failed.");
     } finally {
@@ -263,18 +326,36 @@ export default function OrderForm() {
   }
 
   function removePhoto(idx: number, target: "photos" | "theme_photos" = "photos") {
-    setState((s) => ({ ...s, [target]: s[target].filter((_, i) => i !== idx) }));
+    const gone = state[target][idx];
+    setState((s) => {
+      const next = { ...s, [target]: s[target].filter((_, i) => i !== idx) };
+      // Taking away the photo we read also takes away the words it gave us, unless they were edited.
+      if (target === "photos" && (gone === readingUrl.current || next.photos.length === 0)) {
+        for (const k of LOOK_KEYS) if (s.from_photo[k] && s[k] === s.from_photo[k]) next[k] = "";
+        next.from_photo = {};
+      }
+      return next;
+    });
+    if (target === "photos" && (gone === readingUrl.current || state.photos.length === 1)) {
+      readingUrl.current = "";
+      setReading("idle");
+      setPeople([]);
+      setPicked(null);
+    }
   }
 
   function validateStep(s: number): string | null {
     if (s === 2) {
       if (!state.child_name.trim()) return "Please add your child's first name.";
       if (!state.child_age.trim()) return "Please add an age.";
+      if (uploading) return "One moment, your photo is still uploading.";
+      if (people.length > 1 && picked === null && !state.photo_note.trim())
+        return `Please tap which one is ${state.child_name.trim()}.`;
     }
-    if (s === 4) {
+    if (s === 3) {
       if (!state.theme_1.trim()) return "Please add at least one theme.";
     }
-    if (s === 5) {
+    if (s === 4) {
       if (!state.parent_name.trim()) return "Please add your name.";
       if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(state.parent_email.trim()))
         return "Please add a valid email.";
@@ -289,6 +370,12 @@ export default function OrderForm() {
     return null;
   }
 
+  // Each step opens at the progress bar, not back up at the page heading.
+  function toForm() {
+    const top = document.querySelector(".order-layout")?.getBoundingClientRect().top ?? 0;
+    window.scrollTo({ top: Math.max(0, window.scrollY + top - 84), behavior: "smooth" });
+  }
+
   function next() {
     const err = validateStep(step);
     if (err) {
@@ -297,18 +384,18 @@ export default function OrderForm() {
     }
     setError(null);
     setStep((s) => Math.min(TOTAL_STEPS, s + 1));
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    toForm();
   }
 
   function back() {
     setError(null);
     setStep((s) => Math.max(1, s - 1));
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    toForm();
   }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    const err = validateStep(5);
+    const err = validateStep(4);
     if (err) {
       setError(err);
       return;
@@ -330,7 +417,8 @@ export default function OrderForm() {
       // The friends & family code is single-book only — never send it on a
       // subscription (the field is hidden then, but stale state could linger
       // if the shopper typed a code and then switched plans).
-      const payload = { ...state, shipping_address, friends_code: isSubscription ? "" : state.friends_code };
+      const { from_photo: _notSent, ...answers } = state;
+      const payload = { ...answers, shipping_address, friends_code: isSubscription ? "" : state.friends_code };
       const res = await fetch("/api/checkout", {
         method: "POST",
         headers: { "content-type": "application/json" },
@@ -367,7 +455,7 @@ export default function OrderForm() {
             <div className="card">
               <h3 className="legend">1. Pick your book</h3>
               <div className="format-grid">
-                {PRODUCTS.map((p) => (
+                {FOR_SALE.map((p) => (
                   <label
                     key={p.id}
                     className={`format-option${state.product === p.id ? " checked" : ""}`}
@@ -393,7 +481,7 @@ export default function OrderForm() {
 
           {step === 2 && (
             <div className="card">
-              <h3 className="legend">2. Reader details</h3>
+              <h3 className="legend">2. Your child</h3>
               <label>
                 Child&apos;s first name *
                 <input
@@ -409,11 +497,203 @@ export default function OrderForm() {
                 Age *
                 <input
                   type="text"
+                  inputMode="numeric"
                   value={state.child_age}
                   onChange={(e) => update("child_age", e.target.value)}
-                  placeholder=""
+                  placeholder="6"
                   aria-required="true"
                   required
+                />
+              </label>
+              <div className="photo-upload photo-first">
+                <p className="photo-upload-label">Start with a photo, and we&apos;ll fill in how they look</p>
+                <p className="photo-upload-hint">Optional, up to 3. A clear, recent photo of their face works best. AI reads the first one to describe their hair, eyes, skin tone and clothes. We delete photos two weeks after your book arrives.</p>
+                <div className="photo-thumbs">
+                  {state.photos.map((url, i) => (
+                    <div key={url} className="photo-thumb">
+                      <Image src={url} width={140} height={140} alt={`Reference photo ${i + 1}`} unoptimized />
+                      <button type="button" className="photo-remove" onClick={() => removePhoto(i)} aria-label={`Remove photo ${i + 1}`}>&times;</button>
+                    </div>
+                  ))}
+                  {state.photos.length < 3 && (
+                    <label className="photo-add">
+                      <input
+                        ref={fileInputRef}
+                        type="file"
+                        accept="image/*"
+                        multiple
+                        onChange={(e) => handleFiles(e.target.files)}
+                        style={{ display: "none" }}
+                        disabled={uploading}
+                      />
+                      <span aria-hidden="true">{uploading ? "..." : "+"}</span>
+                      <span className="photo-add-text">{uploading ? "Uploading..." : state.photos.length ? "Add another" : "Add a photo"}</span>
+                    </label>
+                  )}
+                </div>
+                {reading === "waiting" && (
+                  <p className="look-note waiting" role="status">Looking at the photo. This takes a few seconds, and you can keep going.</p>
+                )}
+                {reading === "failed" && (
+                  <p className="look-note waiting" role="status">We couldn&apos;t read this photo, but we&apos;ll still use it to draw. Please describe them below.</p>
+                )}
+                {reading === "done" && people.length > 1 && (
+                  <fieldset className="who-picker">
+                    <legend>Which one is {state.child_name.trim() || "your child"}?</legend>
+                    {people.map((p, i) => (
+                      <button key={i} type="button" aria-pressed={picked === i} onClick={() => { setPicked(i); fillFrom(p, true); setError(null); }}>
+                        {(p.where || p.clothing || `Person ${i + 1}`).replace(/^./, (c) => c.toUpperCase())}
+                      </button>
+                    ))}
+                  </fieldset>
+                )}
+                {reading === "done" && (people.length === 1 || picked !== null) && (
+                  <p className="look-note" role="status"><span aria-hidden="true">&#10003;</span> Filled in from your photo. Please check it below and change anything that isn&apos;t right.</p>
+                )}
+              </div>
+                {state.photos.length > 0 && reading !== "waiting" && people.length === 0 && (
+                  <label>
+                    Which one is {state.child_name.trim() || "your child"}? (only if the photo shows more than one person)
+                    <input value={state.photo_note} onChange={(e) => update("photo_note", e.target.value)} placeholder="Front left, blue shirt" maxLength={200} />
+                  </label>
+                )}
+              <label>
+                Hair
+                <input
+                  type="text"
+                  value={state.hair}
+                  onChange={(e) => update("hair", e.target.value)}
+                  placeholder="Short brown hair, curly blonde, etc."
+                />
+              </label>
+              <label>
+                Eyes
+                <input
+                  type="text"
+                  value={state.eyes}
+                  onChange={(e) => update("eyes", e.target.value)}
+                  placeholder="Blue, brown, hazel..."
+                />
+              </label>
+              <label>
+                Skin tone
+                <input
+                  type="text"
+                  value={state.skin_tone}
+                  onChange={(e) => update("skin_tone", e.target.value)}
+                  placeholder="Describe in your own words"
+                />
+              </label>
+              <label>
+                Glasses / accessories
+                <input
+                  type="text"
+                  value={state.glasses}
+                  onChange={(e) => update("glasses", e.target.value)}
+                  placeholder="Round glasses, bow in hair, favorite hat, freckles..."
+                />
+              </label>
+              <label>
+                Favorite outfit / clothing style
+                <input
+                  type="text"
+                  value={state.clothing}
+                  onChange={(e) => update("clothing", e.target.value)}
+                  placeholder="Yellow soccer jersey, pink dress, dinosaur shirt..."
+                />
+              </label>
+              <label>
+                Anything a photo doesn&apos;t show
+                <textarea
+                  value={state.look_notes}
+                  onChange={(e) => update("look_notes", e.target.value)}
+                  placeholder="A hearing aid, a wheelchair, freckles, missing front teeth, the stuffed animal that goes everywhere. Whatever makes them them."
+                />
+              </label>
+
+              <label>
+                Pronouns
+                <select value={state.pronouns} onChange={(e) => update("pronouns", e.target.value)}>
+                  <option value="">Choose one (optional)</option>
+                  <option value="he/him">he / him</option>
+                  <option value="she/her">she / her</option>
+                  <option value="they/them">they / them</option>
+                  {state.pronouns && !["he/him", "she/her", "they/them"].includes(state.pronouns) && <option>{state.pronouns}</option>}
+                </select>
+              </label>
+            </div>
+          )}
+
+          {step === 3 && (
+            <div className="card">
+              <h3 className="legend">3. Their story</h3>
+              <label>
+                Something they love *
+                <input
+                  type="text"
+                  value={state.theme_1}
+                  onChange={(e) => update("theme_1", e.target.value)}
+                  placeholder="Baseball, dinosaurs, grandma, dogs..."
+                  aria-required="true"
+                  required
+                />
+              </label>
+              <label>
+                Something else they love (optional)
+                <input
+                  type="text"
+                  value={state.theme_2}
+                  onChange={(e) => update("theme_2", e.target.value)}
+                />
+              </label>
+              <label>
+                One more (optional)
+                <input
+                  type="text"
+                  value={state.theme_3}
+                  onChange={(e) => update("theme_3", e.target.value)}
+                />
+              </label>
+              <button type="button" className="theme-ideas-link" onClick={() => setShowThemeIdeas(true)}>
+                Need ideas? See some examples &rarr;
+              </button>
+
+              <div className="photo-upload">
+                <p className="photo-upload-label">Photos of the things they love (optional, up to 3)</p>
+                <p className="photo-upload-hint">A real pet, stuffed animal, person or place? Add a photo and we can draw that one.</p>
+                <div className="photo-thumbs">
+                  {state.theme_photos.map((url, i) => (
+                    <div key={url} className="photo-thumb">
+                      <Image src={url} width={140} height={140} alt={`Theme reference photo ${i + 1}`} unoptimized />
+                      <button type="button" className="photo-remove" onClick={() => removePhoto(i, "theme_photos")} aria-label={`Remove theme photo ${i + 1}`}>&times;</button>
+                    </div>
+                  ))}
+                  {state.theme_photos.length < 3 && (
+                    <label className="photo-add">
+                      <input
+                        ref={themeFileInputRef}
+                        type="file"
+                        accept="image/*"
+                        multiple
+                        onChange={(e) => handleFiles(e.target.files, "theme_photos")}
+                        style={{ display: "none" }}
+                        disabled={uploading}
+                      />
+                      <span aria-hidden="true">{uploading ? "..." : "+"}</span>
+                      <span className="photo-add-text">{uploading ? "Uploading..." : "Add photo"}</span>
+                    </label>
+                  )}
+                </div>
+              </div>
+
+              <label>
+                Details that matter (optional)
+                <span className="hint">Names, favorite colors, jersey numbers. We&apos;ll keep the story to the things you listed above.</span>
+                <textarea
+                  value={state.special_details}
+                  onChange={(e) => update("special_details", e.target.value)}
+                  rows={4}
+                  placeholder={"Good examples:\n• Hockey theme → Favorite team: Minnesota Wild, jersey number: 55\n• Dog theme → Dog's name: Bella, loves tennis balls\n• Grandparent theme → Grandma's nickname is Nana, she uses a walker"}
                 />
               </label>
               <label>
@@ -497,199 +777,18 @@ export default function OrderForm() {
                   </span>
                 </span>
               </label>
-              <label>
-                Pronouns (optional)
-                <input
-                  type="text"
-                  value={state.pronouns}
-                  onChange={(e) => update("pronouns", e.target.value)}
-                  placeholder="he/him, she/her, they/them"
-                />
-              </label>
-            </div>
-          )}
-
-          {step === 3 && (
-            <div className="card">
-              <h3 className="legend">3. Their look</h3>
-              <label>
-                Hair
-                <input
-                  type="text"
-                  value={state.hair}
-                  onChange={(e) => update("hair", e.target.value)}
-                  placeholder="Short brown hair, curly blonde, etc."
-                />
-              </label>
-              <label>
-                Eyes
-                <input
-                  type="text"
-                  value={state.eyes}
-                  onChange={(e) => update("eyes", e.target.value)}
-                  placeholder="Blue, brown, hazel..."
-                />
-              </label>
-              <label>
-                Skin tone
-                <input
-                  type="text"
-                  value={state.skin_tone}
-                  onChange={(e) => update("skin_tone", e.target.value)}
-                  placeholder="Describe in your own words"
-                />
-              </label>
-              <label>
-                Glasses / accessories
-                <input
-                  type="text"
-                  value={state.glasses}
-                  onChange={(e) => update("glasses", e.target.value)}
-                  placeholder="Round glasses, bow in hair, favorite hat, freckles..."
-                />
-              </label>
-              <label>
-                Favorite outfit / clothing style
-                <input
-                  type="text"
-                  value={state.clothing}
-                  onChange={(e) => update("clothing", e.target.value)}
-                  placeholder="Yellow soccer jersey, pink dress, dinosaur shirt..."
-                />
-              </label>
-              <label>
-                Anything else about how they should look
-                <textarea
-                  value={state.look_notes}
-                  onChange={(e) => update("look_notes", e.target.value)}
-                  placeholder="Anything that helps us draw them. Examples: a hearing aid or cochlear implant, a wheelchair or walker, freckles or dimples, a favorite color shirt they wear all the time, a stuffed animal that goes everywhere with them, missing front teeth - whatever makes them them."
-                />
-              </label>
-
-              <div className="photo-upload">
-                <p className="photo-upload-label">Reference photos (optional, up to 3)</p>
-                <p className="photo-upload-hint">A photo of your child or their favorite things helps us bring the character to life. Deleted after your first book is delivered.</p>
-                <div className="photo-thumbs">
-                  {state.photos.map((url, i) => (
-                    <div key={url} className="photo-thumb">
-                      <Image src={url} width={140} height={140} alt={`Reference photo ${i + 1}`} unoptimized />
-                      <button type="button" className="photo-remove" onClick={() => removePhoto(i)} aria-label={`Remove photo ${i + 1}`}>&times;</button>
-                    </div>
-                  ))}
-                  {state.photos.length < 3 && (
-                    <label className="photo-add">
-                      <input
-                        ref={fileInputRef}
-                        type="file"
-                        accept="image/*"
-                        multiple
-                        onChange={(e) => handleFiles(e.target.files)}
-                        style={{ display: "none" }}
-                        disabled={uploading}
-                      />
-                      <span aria-hidden="true">{uploading ? "..." : "+"}</span>
-                      <span className="photo-add-text">{uploading ? "Uploading..." : "Add photo"}</span>
-                    </label>
-                  )}
-                </div>
-                {state.photos.length > 0 && (
-                  <label>
-                    Who&rsquo;s in the photo? (only needed if it shows more than one person)
-                    <input
-                      value={state.photo_note}
-                      onChange={(e) => update("photo_note", e.target.value)}
-                      placeholder={`e.g. "${state.child_name || "Reeva"} is the one in the middle — the other two are her friends"`}
-                      maxLength={200}
-                    />
-                  </label>
-                )}
-              </div>
             </div>
           )}
 
           {step === 4 && (
             <div className="card">
-              <h3 className="legend">4. Story themes</h3>
-              <label>
-                Theme 1 *
-                <input
-                  type="text"
-                  value={state.theme_1}
-                  onChange={(e) => update("theme_1", e.target.value)}
-                  placeholder="Baseball, dinosaurs, grandma, dogs..."
-                  aria-required="true"
-                  required
-                />
-              </label>
-              <label>
-                Theme 2
-                <input
-                  type="text"
-                  value={state.theme_2}
-                  onChange={(e) => update("theme_2", e.target.value)}
-                />
-              </label>
-              <label>
-                Theme 3
-                <input
-                  type="text"
-                  value={state.theme_3}
-                  onChange={(e) => update("theme_3", e.target.value)}
-                />
-              </label>
-              <button type="button" className="theme-ideas-link" onClick={() => setShowThemeIdeas(true)}>
-                Need ideas? &rarr; See custom theme inspiration
-              </button>
-
-              <div className="photo-upload">
-                <p className="photo-upload-label">Theme reference photos (optional, up to 3)</p>
-                <p className="photo-upload-hint">If one of your themes is a real pet, stuffed animal, person, or place, upload a photo so we can draw the actual one your child loves — not a generic version.</p>
-                <div className="photo-thumbs">
-                  {state.theme_photos.map((url, i) => (
-                    <div key={url} className="photo-thumb">
-                      <Image src={url} width={140} height={140} alt={`Theme reference photo ${i + 1}`} unoptimized />
-                      <button type="button" className="photo-remove" onClick={() => removePhoto(i, "theme_photos")} aria-label={`Remove theme photo ${i + 1}`}>&times;</button>
-                    </div>
-                  ))}
-                  {state.theme_photos.length < 3 && (
-                    <label className="photo-add">
-                      <input
-                        ref={themeFileInputRef}
-                        type="file"
-                        accept="image/*"
-                        multiple
-                        onChange={(e) => handleFiles(e.target.files, "theme_photos")}
-                        style={{ display: "none" }}
-                        disabled={uploading}
-                      />
-                      <span aria-hidden="true">{uploading ? "..." : "+"}</span>
-                      <span className="photo-add-text">{uploading ? "Uploading..." : "Add photo"}</span>
-                    </label>
-                  )}
-                </div>
-              </div>
-
-              <label>
-                Other Important Things to Note (Optional)
-                <span className="hint">Share any details that support the themes you selected above (favorite colors, jersey numbers, pet names, etc.). Please don&apos;t use this section to add additional themes&mdash;we&apos;ll focus the story on the themes you&apos;ve already chosen.</span>
-                <textarea
-                  value={state.special_details}
-                  onChange={(e) => update("special_details", e.target.value)}
-                  rows={5}
-                  placeholder={"Good examples:\n• Hockey theme → Favorite team: Minnesota Wild, jersey number: 55\n• Dog theme → Dog's name: Bella, loves tennis balls\n• Grandparent theme → Grandma's nickname is Nana, she uses a walker"}
-                />
-              </label>
-            </div>
-          )}
-
-          {step === 5 && (
-            <div className="card">
-              <h3 className="legend">5. Parent contact</h3>
+              <h3 className="legend">4. Where should we send it?</h3>
               <label>
                 Your name *
                 <input
                   type="text"
                   value={state.parent_name}
+                  autoComplete="name"
                   onChange={(e) => update("parent_name", e.target.value)}
                   aria-required="true"
                   required
@@ -700,6 +799,7 @@ export default function OrderForm() {
                 <input
                   type="email"
                   value={state.parent_email}
+                  autoComplete="email"
                   onChange={(e) => update("parent_email", e.target.value)}
                   aria-required="true"
                   required
@@ -716,6 +816,7 @@ export default function OrderForm() {
                     <input
                       type="text"
                       value={state.shipping_street}
+                      autoComplete="address-line1"
                       onChange={(e) => update("shipping_street", e.target.value)}
                       placeholder="123 Main St"
                       aria-required="true"
@@ -727,6 +828,7 @@ export default function OrderForm() {
                     <input
                       type="text"
                       value={state.shipping_street2}
+                      autoComplete="address-line2"
                       onChange={(e) => update("shipping_street2", e.target.value)}
                       placeholder="Apt 4B"
                     />
@@ -737,6 +839,7 @@ export default function OrderForm() {
                       <input
                         type="text"
                         value={state.shipping_city}
+                        autoComplete="address-level2"
                         onChange={(e) => update("shipping_city", e.target.value)}
                         aria-required="true"
                         required
@@ -746,6 +849,7 @@ export default function OrderForm() {
                       State *
                       <select
                         value={state.shipping_state}
+                        autoComplete="address-level1"
                         onChange={(e) => update("shipping_state", e.target.value)}
                         aria-required="true"
                         required
@@ -759,6 +863,8 @@ export default function OrderForm() {
                       <input
                         type="text"
                         value={state.shipping_zip}
+                        autoComplete="postal-code"
+                        inputMode="numeric"
                         onChange={(e) => update("shipping_zip", e.target.value)}
                         placeholder="55044"
                         aria-required="true"
@@ -771,11 +877,11 @@ export default function OrderForm() {
               )}
 
               <label>
-                Gift message <span className="hint">(optional &mdash; free, printed inside the front cover)</span>
+                Gift message <span className="hint">(optional &mdash; free, printed on the dedication page)</span>
                 <input
                   value={state.gift_message}
                   onChange={(e) => update("gift_message", e.target.value)}
-                  placeholder="To Reeva — love, Grandma. Read it a hundred times!"
+                  placeholder="For Mia. Love, Grandma"
                   maxLength={160}
                 />
               </label>
@@ -787,6 +893,16 @@ export default function OrderForm() {
                   onChange={(e) => update("other_notes", e.target.value)}
                   placeholder="Bilingual preferences, sensory notes, gift dates, pronunciation, etc."
                 />
+              </label>
+
+              <label className="check-row">
+                <input type="checkbox" checked={state.preview_first} onChange={(e) => update("preview_first", e.target.checked)} />
+                <span>
+                  Show me two finished pictures first <span style={{ fontWeight: 400, color: "var(--muted)" }}>(optional)</span>
+                  <span className="hint" style={{ fontWeight: 400 }}>
+                    We&apos;ll email you two pictures and wait for your answer before we make the rest. Your book will take longer.
+                  </span>
+                </span>
               </label>
 
               {!isSubscription && (
@@ -819,9 +935,8 @@ export default function OrderForm() {
                   aria-required="true"
                 />
                 <span>
-                  We have kids too, and privacy matters. The details you share are used
-                  only to make your child&apos;s book - nothing is shared publicly, and any
-                  photos you upload are deleted after your first book is delivered. I confirm
+                  We have kids too. We use what you share only to make this book. Nothing is
+                  shown publicly, and we delete your photos two weeks after the book arrives. I confirm
                   I have the right to use any photos I&apos;ve uploaded, including any photos of
                   children. *{" "}
                   <button
@@ -895,8 +1010,8 @@ export default function OrderForm() {
                 <h3 style={{ marginTop: 0 }}>How we use your photos</h3>
                 <p style={{ color: "var(--muted)" }}>Reference photos are optional. They help us make your book&apos;s characters look like your child and the things they love.</p>
                 <p><strong>Your rights.</strong> Only upload photos you have the right to use, including any photos of children. Please don&apos;t upload photos that belong to someone else or that could harm or mislead others.</p>
-                <p><strong>How we use them.</strong> We use your photos only to create your book — including using AI to help create the illustrations. We don&apos;t sell them, share them for advertising, or use them for marketing.</p>
-                <p><strong>How long we keep them.</strong> We delete uploaded photos after your first book is delivered.</p>
+                <p><strong>How we use them.</strong> We use your photos only to create your book — including using AI to describe how your child looks and to help create the illustrations. We don&apos;t sell them, share them for advertising, or use them for marketing.</p>
+                <p><strong>How long we keep them.</strong> We keep them until two weeks after your book arrives, in case something needs fixing. Then we delete them.</p>
                 <button type="button" className="button primary" onClick={() => setShowPhotoInfo(false)} style={{ marginTop: 8 }}>Got it</button>
               </div>
             </div>
@@ -940,7 +1055,7 @@ export default function OrderForm() {
           {(state.photos.length + state.theme_photos.length) > 0 && (
             <p className="summary-row"><strong>Photos:</strong> {state.photos.length + state.theme_photos.length} attached</p>
           )}
-          {!isDigital && <p className="summary-shipping"><span aria-hidden="true">&#10004;</span> Free US shipping · typical custom book production starts after checkout; use the order notes for gift deadlines.</p>}
+          {!isDigital && <p className="summary-shipping"><span aria-hidden="true">&#10004;</span> Free US shipping · 32 pages, made for one child. Need it by a certain date? Tell us in the notes.</p>}
         </div>
       </aside>
     </div>

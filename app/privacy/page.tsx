@@ -38,8 +38,8 @@ export default function Privacy() {
       <p>
         <strong>AI-assisted illustration.</strong> We use AI tools to help
         create your book&apos;s illustrations. The appearance details and any
-        reference photos you provide are processed by an AI illustration
-        service solely to draw your child&apos;s character and their favorite
+        reference photos you provide are processed by AI services solely to
+        fill in how your child looks on the order form and to draw your child&apos;s character and their favorite
         things for your book.
       </p>
       <h2>Children&apos;s information</h2>
@@ -50,8 +50,10 @@ export default function Privacy() {
       </p>
       <h2>Retention</h2>
       <p>
-        Uploaded photos are deleted after your first book is delivered. Order
-        records are kept for tax and customer-service purposes. Other
+        We keep the photos you upload until two weeks after your book arrives, in
+        case something needs fixing, and then we delete them. If you upload a
+        photo but don&apos;t finish your order, email us and we&apos;ll delete
+        it. Order records are kept for tax and customer-service purposes. Other
         personalization details can be deleted on request &mdash; email us and
         we&apos;ll remove them.
       </p>

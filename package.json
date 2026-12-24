@@ -11,6 +11,7 @@
     "start": "next start",
     "lint": "next lint",
     "test:reading": "node scripts/check-reading-rules.mjs",
+    "test:photos": "node scripts/check-photo-rule.mjs",
     "eval:stories": "node scripts/eval-stories.mjs"
   },
   "dependencies": {

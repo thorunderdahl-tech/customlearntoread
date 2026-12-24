@@ -1,19 +1,18 @@
 import { NextRequest, NextResponse } from "next/server";
 import { Resend } from "resend";
-import { listOrders, type AirtableOrder } from "@/lib/airtable";
+import { isTestOrder, listOrders, type AirtableOrder } from "@/lib/airtable";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
-// Morning owner digest — the "is the business running itself?" heartbeat.
-// Sent EVERY day even when empty: if it stops arriving, something upstream
-// (cron, Vercel, Airtable) is broken, which is itself the alert.
-//
-// Sections: needs attention (act today) · ready for review · generating now
-// (with stall detection) · new orders (24h) · delivered (24h) · unpaid carts.
+// Morning email for the people who run the shop: every paid book that isn't in a family's hands
+// yet, oldest first. It comes every day, even when nothing needs doing, so if it stops, something
+// is broken. It goes to DIGEST_EMAIL (one address or several, separated by commas), or to
+// OWNER_EMAIL when that isn't set.
 
-const STALL_MS = 3 * 60 * 60 * 1000; // Generating with no progress for 3h = the generate cron is probably failing
+const DAY = 24 * 60 * 60 * 1000;
+const ASK_IF_ARRIVED_AFTER = 10; // days after shipping
 
 function esc(s: string) {
   return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -24,7 +23,7 @@ function rows(orders: AirtableOrder[], note?: (o: AirtableOrder) => string): str
   const items = orders.map((o) => {
     const f = o.fields as Record<string, any>;
     const extra = note ? note(o) : "";
-    return `<li style="margin:4px 0"><strong>${esc(String(f["Child name"] || "?"))}</strong> — ${esc(String(f["Product"] || ""))}${extra ? ` <span style="color:#a15b2e">${esc(extra)}</span>` : ""}</li>`;
+    return `<li style="margin:4px 0"><a href="${esc(process.env.NEXT_PUBLIC_SITE_URL || "https://customlearntoread.com")}/admin?order=${o.id}" style="color:#2f2a24"><strong>${esc(String(f["Child name"] || "No name"))}</strong></a> — ${esc(String(f["Product"] || ""))}${extra ? ` <span style="color:#a15b2e">${esc(extra)}</span>` : ""}</li>`;
   });
   return `<ul style="margin:6px 0 0;padding-left:20px;color:#4a443c">${items.join("")}</ul>`;
 }
@@ -42,67 +41,51 @@ async function run(req: NextRequest) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
   const resendKey = process.env.RESEND_API_KEY;
-  const ownerEmail = process.env.OWNER_EMAIL;
-  if (!resendKey || !ownerEmail) {
-    return NextResponse.json({ error: "RESEND_API_KEY / OWNER_EMAIL not configured" }, { status: 500 });
+  const to = (process.env.DIGEST_EMAIL || process.env.OWNER_EMAIL || "").split(",").map((x) => x.trim()).filter(Boolean);
+  if (!resendKey || !to.length) {
+    return NextResponse.json({ error: "RESEND_API_KEY and DIGEST_EMAIL or OWNER_EMAIL must be set" }, { status: 500 });
   }
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://customlearntoread.com";
-
   const now = Date.now();
-  const dayAgo = now - 24 * 60 * 60 * 1000;
-  const orders = await listOrders();
-  const by = (s: string) => orders.filter((o) => (o.fields?.["Status"] as string) === s);
+  const status = (o: AirtableOrder) => String(o.fields?.["Status"] || "");
+  const days = (v: unknown) => Math.max(0, Math.floor((now - new Date(String(v)).getTime()) / DAY));
+  const ago = (n: number) => (n === 0 ? "today" : n === 1 ? "1 day" : `${n} days`);
+  const orders = (await listOrders()).filter((o) => !isTestOrder(o)).sort((a, b) => (a.createdTime < b.createdTime ? -1 : 1));
 
-  const attention = by("Needs attention");
-  const ready = by("Ready for review");
-  const generating = by("Generating");
-  const stalled = generating.filter((o) => {
-    try {
-      const st = JSON.parse(String(o.fields?.["Pipeline state"] || "{}"));
-      return st.updatedAt && now - new Date(st.updatedAt).getTime() > STALL_MS;
-    } catch { return false; }
-  });
-  const newPaid = orders.filter((o) => {
-    const s = (o.fields?.["Status"] as string) || "";
-    return ["Paid", "Generating", "Ready for review", "Needs attention"].includes(s) && new Date(o.createdTime).getTime() > dayAgo;
-  });
-  const delivered = orders.filter((o) => {
-    if ((o.fields?.["Status"] as string) !== "Delivered") return false;
-    const on = o.fields?.["Delivered on"]; // date the deliver route stamps
-    return on ? new Date(String(on)).getTime() > dayAgo - 12 * 60 * 60 * 1000 : false; // date-only field — pad half a day
-  });
-  const carts = orders.filter((o) => ["Pending payment", "Abandoned"].includes((o.fields?.["Status"] as string) || ""));
-  const spend24h = newPaid.reduce((a, o) => a + (Number(o.fields?.["AI images"]) || 0), 0);
+  const check = orders.filter((o) => ["Ready for review", "Needs attention"].includes(status(o)));
+  const toMake = orders.filter((o) => ["Paid", "Generating", "Designing"].includes(status(o)));
+  const printing = orders.filter((o) => status(o) === "Printing");
+  const shipped = orders.filter((o) => status(o) === "Shipped");
+  const askArrived = shipped.filter((o) => o.fields?.["Shipped on"] && days(o.fields["Shipped on"]) >= ASK_IF_ARRIVED_AFTER);
+  const onTheWay = shipped.filter((o) => !askArrived.includes(o));
+  const fresh = toMake.filter((o) => now - new Date(o.createdTime).getTime() < DAY);
+  const needYou = check.length + toMake.length + askArrived.length;
 
-  const actionCount = attention.length + ready.length + stalled.length;
-  const subject = actionCount
-    ? `CLR morning digest — ${ready.length} to review${attention.length ? `, ${attention.length} need attention` : ""}${stalled.length ? `, ${stalled.length} STALLED` : ""}`
-    : `CLR morning digest — all quiet (${newPaid.length} new order${newPaid.length === 1 ? "" : "s"})`;
-
-  const stateNote = (o: AirtableOrder) => {
-    try { return String(JSON.parse(String(o.fields?.["Pipeline state"] || "{}")).error || ""); } catch { return ""; }
-  };
+  const subject = needYou
+    ? `Books: ${needYou} need${needYou === 1 ? "s" : ""} you${fresh.length ? `, ${fresh.length} new` : ""}`
+    : "Books: nothing needs you today";
+  const ordered = (o: AirtableOrder) => `ordered ${ago(days(o.createdTime))}${days(o.createdTime) ? " ago" : ""}${o.fields?.["Preview first"] ? ", wants to see two pictures first" : ""}`;
+  const block = (title: string, list: AirtableOrder[], note: (o: AirtableOrder) => string) =>
+    list.length ? section(`${title} (${list.length})`, rows(list, note)) : "";
   const html = `<div style="font-family:Inter,system-ui,sans-serif;color:#2f2a24;max-width:600px">
-<h2 style="font-size:20px;margin:0 0 4px">Good morning — here's the shop</h2>
-<p style="color:#665d52;margin:0">${new Date().toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" })} · <a href="${esc(siteUrl)}/admin/review" style="color:#a15b2e">open the review queue</a></p>
-${stalled.length ? section(`⚠️ Stalled mid-generation (no progress in 3h — check the generate cron)`, rows(stalled, stateNote)) : ""}
-${section(`Needs attention (${attention.length})`, rows(attention, stateNote))}
-${section(`Ready for review (${ready.length})`, rows(ready))}
-${section(`Generating now (${generating.length})`, rows(generating))}
-${section(`New orders, last 24h (${newPaid.length})`, rows(newPaid))}
-${section(`Delivered, last 24h (${delivered.length})`, rows(delivered))}
-${section(`Open carts (${carts.length})`, carts.length ? `<p style="color:#8c8478;margin:4px 0 0">${carts.length} unpaid — recovery emails handle these automatically.</p>` : `<p style="color:#8c8478;margin:4px 0 0">None.</p>`)}
-<p style="color:#8c8478;font-size:12px;margin-top:24px">AI images across the last 24h's orders: ${spend24h}. This digest sends daily even when quiet — if it stops arriving, the crons are down.</p>
+<h2 style="font-size:20px;margin:0 0 4px">${needYou ? `${needYou} book${needYou === 1 ? "" : "s"} need${needYou === 1 ? "s" : ""} you` : "Nothing needs you today"}</h2>
+<p style="margin:0 0 6px"><a href="${esc(siteUrl)}/admin" style="color:#a15b2e">Open the order list</a></p>
+${block("Ready for you to check", check, ordered)}
+${block("Paid, not finished", toMake, ordered)}
+${block("Did it arrive?", askArrived, (o) => `shipped ${ago(days(o.fields?.["Shipped on"]))} ago`)}
+${block("At the printer", printing, ordered)}
+${block("On the way", onTheWay, (o) => (o.fields?.["Shipped on"] ? `shipped ${String(o.fields["Shipped on"])}` : "no ship date saved"))}
+<p style="color:#8c8478;font-size:12px;margin-top:24px">This email comes every morning. When a book arrives, mark it &ldquo;Delivered&rdquo; in the order list. The family's photos are deleted two weeks later. If you see an order here that is already finished, mark it &ldquo;Delivered&rdquo; and it will drop off.</p>
 </div>`;
 
-  const resend = new Resend(resendKey);
-  await resend.emails.send({
+  const { error } = await new Resend(resendKey).emails.send({
     from: process.env.FROM_EMAIL || "orders@customlearntoread.com",
-    to: ownerEmail,
+    to,
     subject,
     html,
   });
-  return NextResponse.json({ ok: true, attention: attention.length, ready: ready.length, generating: generating.length, stalled: stalled.length, newPaid: newPaid.length });
+  if (error) return NextResponse.json({ error: error.message }, { status: 502 });
+  return NextResponse.json({ ok: true, needYou, printing: printing.length, onTheWay: onTheWay.length });
 }
 
 export async function GET(req: NextRequest) {

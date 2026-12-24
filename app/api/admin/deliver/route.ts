@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { Resend } from "resend";
-import { updateOrderRecord } from "@/lib/airtable";
+import { getOrderRecord, updateOrderRecord } from "@/lib/airtable";
 import { signTag } from "@/lib/auth";
 
 export const runtime = "nodejs";
@@ -94,10 +94,12 @@ export async function POST(req: NextRequest) {
     let airtableOk = true;
     if (recordId) {
       try {
+        // A digital book has arrived once this email goes. A printed one hasn't: sending its
+        // digital copy must not mark it delivered, or the photo clock would start too early.
+        const product = String((await getOrderRecord(recordId))?.fields?.["Product"] || "");
         await updateOrderRecord(recordId, {
-          Status: "Delivered",
           "Book link": bookLink,
-          "Delivered on": new Date().toISOString().slice(0, 10),
+          ...(/digital/i.test(product) ? { Status: "Delivered", "Delivered on": new Date().toISOString().slice(0, 10) } : {}),
         });
       } catch (e) {
         console.error("deliver: airtable update failed", e);

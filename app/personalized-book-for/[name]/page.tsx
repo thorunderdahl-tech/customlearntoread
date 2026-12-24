@@ -1,7 +1,8 @@
+import Image from "next/image";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { PRODUCTS } from "@/lib/products";
+import { FOR_SALE } from "@/lib/products";
 import { POPULAR_NAMES, nameToSlug, slugToDisplayName } from "@/lib/names";
 
 const siteUrl =
@@ -38,7 +39,7 @@ export default function PersonalizedBookForName({ params }: { params: { name: st
   if (!name) notFound();
 
   const orderHref = `/order?child=${encodeURIComponent(name)}`;
-  const fromPrice = Math.min(...PRODUCTS.map((p) => p.priceCents)) / 100;
+  const fromPrice = Math.min(...FOR_SALE.map((p) => p.priceCents)) / 100;
 
   const jsonLd = {
     "@context": "https://schema.org",
@@ -50,7 +51,7 @@ export default function PersonalizedBookForName({ params }: { params: { name: st
       "@type": "AggregateOffer",
       priceCurrency: "USD",
       lowPrice: fromPrice.toFixed(2),
-      highPrice: (Math.max(...PRODUCTS.map((p) => p.priceCents)) / 100).toFixed(2),
+      highPrice: (Math.max(...FOR_SALE.map((p) => p.priceCents)) / 100).toFixed(2),
       availability: "https://schema.org/InStock",
     },
   };
@@ -91,12 +92,20 @@ export default function PersonalizedBookForName({ params }: { params: { name: st
               See how it works
             </Link>
           </div>
-          <ul className="hero-trust" aria-label="Why families love us">
-            <li><span aria-hidden="true">&#10084;</span> Loved by families</li>
+          <ul className="hero-trust" aria-label="What you get">
+            <li><span aria-hidden="true">&#128214;</span> 32 full-color pages</li>
             <li><span aria-hidden="true">&#128230;</span> Free US shipping</li>
             <li><span aria-hidden="true">&#8617;</span> Love-it guarantee</li>
           </ul>
           <p style={{ marginTop: 14, fontWeight: 700 }}>From ${fromPrice.toFixed(0)} · digital, paperback &amp; hardcover</p>
+        </div>
+        <div className="hero-books-wrap">
+          <div className="hero-books" aria-label="Sample book covers">
+            {[["pip", "Pip and the Hat"], ["maya", "Maya Skates Back"], ["bo", "Bo and the Sand Hill"]].map(([k, title], i) => (
+              <Image key={k} className={`hero-book hero-book-${i + 1}`} src={`/samples/${k}-cover.webp`} width={800} height={1236} sizes="(max-width: 900px) 30vw, 220px" alt={`Sample book cover: ${title}`} priority />
+            ))}
+          </div>
+          <p className="books-caption">Sample books. {name}&apos;s will star {name}.</p>
         </div>
       </section>
 

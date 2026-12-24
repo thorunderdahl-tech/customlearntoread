@@ -5,8 +5,8 @@ import Link from "next/link";
 
 const LINKS = [
   { href: "/#how", label: "How it works" },
+  { href: "/#inside", label: "What's inside" },
   { href: "/#formats", label: "Formats" },
-  { href: "/#subscription", label: "Book Club" },
   { href: "/reading-approach", label: "Our approach" },
   { href: "/about", label: "About" },
   { href: "/#faq", label: "FAQ" },

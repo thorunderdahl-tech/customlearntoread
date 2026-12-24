@@ -161,11 +161,10 @@ export function orderToAirtableFields(o: Record<string, any>): Fields {
     "Parent read-along": o.parent_read_along ? "Yes" : "",
     "Reference photos": photos.join("\n"),
     "Theme photos": themePhotos.join("\n"),
-    // Parent's casual "who's in the photo" hint. Sent ONLY when non-empty so
-    // orders without it can't fail on a missing column — but once a parent
-    // fills it, the "Photo subject" column MUST exist in Airtable (single line
-    // text) or order creation 422s. Add the column before deploying this.
+    // Which person in the photo is the child.
     ...(o.photo_note ? { "Photo subject": String(o.photo_note) } : {}),
+    // The family asked to see two finished pictures before we make the whole book.
+    ...(o.preview_first ? { "Preview first": "Yes" } : {}),
   };
 }
 
@@ -198,6 +197,7 @@ export function airtableFieldsToOrder(f: Record<string, any>): Record<string, an
     other_notes: f["Other notes"] || "",
     photos: lines(f["Reference photos"]),
     photo_note: f["Photo subject"] || "",
+    preview_first: f["Preview first"] === "Yes",
     theme_photos: lines(f["Theme photos"]),
   };
 }
@@ -218,6 +218,11 @@ export const FULFILLMENT_STATUSES = [
   "Delivered",
   "Cancelled",
 ] as const;
+
+/** Our own trial orders ("ZZTEST", "TEST ORDER"). They never count as work to do. */
+export function isTestOrder(o: { fields: Record<string, any> }): boolean {
+  return ["Parent name", "Child name", "Shipping address"].some((k) => /\bZZTEST|\bTEST ORDER\b/i.test(String(o.fields?.[k] || "")));
+}
 
 export interface AirtableOrder {
   id: string;

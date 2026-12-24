@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import { SKILLS_MATRIX } from "@/lib/reading/skillsMatrix";
 
@@ -82,7 +83,7 @@ export default function ReadingApproachPage() {
       <p style={{ fontStyle: "italic", color: "var(--muted)" }}>
         We don&apos;t claim proven outcomes. We build on structured-literacy
         principles and publish our method &mdash; the skills matrix below,
-        and the practiced-word list at the back of every book &mdash; so you
+        and the practice words at the back of every book &mdash; so you
         can judge it for yourself.
       </p>
 
@@ -139,6 +140,23 @@ export default function ReadingApproachPage() {
           first easy-reader chapter.
         </li>
       </ul>
+
+      <h2>The four pages at the back</h2>
+      <p>
+        After the story come four short practice pages. Each one uses words and lines from the
+        book your child just read, so nothing on them is new.
+      </p>
+      <ul>
+        <li><strong>Sound it out.</strong> Words from the story that share a sound or pattern, with a tip for the grown-up.</li>
+        <li><strong>Words by heart.</strong> The few words with an unexpected spelling, shown in their own sentence, with the tricky part pointed out.</li>
+        <li><strong>Read it again.</strong> Two lines to reread. Reading the same words again is how reading gets smoother.</li>
+        <li><strong>Talk it over.</strong> Questions about what happened and why, because understanding the story matters as much as saying the words.</li>
+      </ul>
+      <div className="back-pages">
+        {[["29", "Sound it out"], ["30", "Words by heart"], ["31", "Read it again"], ["32", "Talk it over"]].map(([n, title]) => (
+          <Image key={n} src={`/samples/maya-${n}.webp`} width={760} height={1175} sizes="(max-width: 700px) 44vw, 165px" alt={`Sample page: ${title}`} />
+        ))}
+      </div>
 
       <h2>What each level teaches</h2>
       <p>

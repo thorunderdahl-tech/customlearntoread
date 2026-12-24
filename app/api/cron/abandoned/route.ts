@@ -91,7 +91,7 @@ async function run(req: NextRequest) {
       await resend.emails.send({
         from: fromEmail,
         to: email,
-        reply_to: ownerEmail || undefined,
+        reply_to: (ownerEmail || "").split(",")[0].trim() || undefined,
         subject: `Finish ${(f["Child name"] as string) || "your child"}'s custom book — ${discountLabel} off inside`,
         html: recoveryEmail({
           childName: (f["Child name"] as string) || "",

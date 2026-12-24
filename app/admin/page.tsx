@@ -53,6 +53,24 @@ const ADMIN_CSS = `
   .admin-table th { text-align: left; padding: 12px 14px; color: var(--muted, #7a7164); font-size: 0.76rem; text-transform: uppercase; letter-spacing: 0.06em; border-bottom: 1px solid var(--line, #e7e0d4); white-space: nowrap; }
   .admin-table td { padding: 12px 14px; border-bottom: 1px solid #f1ece2; vertical-align: middle; }
   .admin-table tr:last-child td { border-bottom: 0; }
+  .admin-wrap .muted { background: none; }
+  .admin-btn-dark, .admin-btn-dark:hover, .admin-btn-dark:focus { background: #2f2a24; color: #fff; }
+  .ship-box { background: #faf6ee; border: 1px solid var(--line, #e7e0d4); border-radius: 14px; padding: 16px; margin: 0 0 20px; }
+  .ship-box p { margin: 0 0 12px; line-height: 1.5; }
+  .ship-box p:last-child { margin-bottom: 0; }
+  .ship-box label { display: block; font-weight: 700; font-size: 0.9rem; margin-bottom: 12px; }
+  .ship-box input { display: block; width: 100%; box-sizing: border-box; font: inherit; font-size: 16px; font-weight: 400; margin-top: 6px; padding: 11px 12px; border: 1px solid var(--line, #e7e0d4); border-radius: 10px; }
+  .ship-box .admin-btn { min-height: 46px; width: 100%; margin-bottom: 10px; }
+  @media (max-width: 760px) {
+    .admin-stats { display: none; }
+    .admin-table thead { display: none; }
+    .admin-table, .admin-table tbody, .admin-table tr, .admin-table td { display: block; }
+    .admin-table tr { padding: 14px; border-bottom: 1px solid var(--line, #e7e0d4); }
+    .admin-table td { padding: 3px 0; border: 0; white-space: normal !important; }
+    .admin-table td.child { font-size: 1.1rem; }
+    .admin-table td:last-child { display: flex; gap: 8px; margin-top: 8px; }
+    .admin-table td:last-child .admin-btn { flex: 1; text-align: center; min-height: 44px; display: grid; place-items: center; }
+  }
   .admin-table tr:hover td { background: #fdfaf4; }
   .admin-table .child { font-weight: 700; color: var(--ink, #2f2a24); }
   .admin-table .muted { color: var(--muted, #7a7164); }
