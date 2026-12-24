@@ -28,15 +28,15 @@ const LEVELS = [
 ];
 
 const INSIDE = [
-  { src: "maya-front", title: "Their name on the cover" },
-  { src: "maya-02", title: "Your message to them" },
-  { src: "maya-12", title: "26 pages of story" },
-  { src: "maya-23", title: "Big, clear words" },
-  { src: "maya-28", title: "An ending they'll want again" },
-  { src: "maya-29", title: "Practice: sound it out" },
-  { src: "maya-30", title: "Practice: tricky words" },
-  { src: "maya-31", title: "Practice: read it again" },
-  { src: "maya-32", title: "Practice: talk it over" },
+  { src: "maya-front-c", title: "Their name on the cover" },
+  { src: "maya-02-w", title: "Your message to them" },
+  { src: "maya-12-w", title: "26 pages of story" },
+  { src: "maya-23-w", title: "Big, clear words" },
+  { src: "maya-28-w", title: "An ending they'll want again" },
+  { src: "maya-29-w", title: "Practice: sound it out" },
+  { src: "maya-30-w", title: "Practice: tricky words" },
+  { src: "maya-31-w", title: "Practice: read it again" },
+  { src: "maya-32-w", title: "Practice: talk it over" },
 ];
 
 const LINES: Record<string, string> = {
@@ -68,7 +68,7 @@ export default function Home() {
         <div className="hm-shelf">
           <div className="hm-books">
             {[["pip", "Pip and the Hat, Level 1"], ["maya", "Maya Skates Back, Level 3"], ["bo", "Bo and the Sand Hill, Level 2"]].map(([b, alt]) => (
-              <Image key={b} src={`/samples/${b}-front-w.webp`} width={800} height={1236} sizes="(max-width: 900px) 34vw, 240px" alt={`Sample book: ${alt}`} priority />
+              <Image key={b} src={`/samples/${b}-front-c.webp`} width={800} height={1236} sizes="(max-width: 900px) 34vw, 240px" alt={`Sample book: ${alt}`} priority />
             ))}
           </div>
           <div className="hm-ledge" aria-hidden="true" />
@@ -94,7 +94,7 @@ export default function Home() {
             <p>A real story, written at their reading level. We check every page.</p></div>
           </li>
           <li>
-            <div className="hm-visual hm-cover"><Image src="/samples/maya-front-w.webp" width={800} height={1236} sizes="(max-width: 800px) 130px, 340px" alt="The finished book: Maya Skates Back" /></div>
+            <div className="hm-visual hm-cover"><Image src="/samples/maya-front-c.webp" width={800} height={1236} sizes="(max-width: 800px) 130px, 340px" alt="The finished book: Maya Skates Back" /></div>
             <div><h3>3. It comes in the mail</h3>
             <p>A real book with their name on the front. Theirs to keep.</p></div>
           </li>
@@ -108,7 +108,7 @@ export default function Home() {
         <ul className="hm-strip" tabIndex={0} aria-label="Sample pages. Scroll sideways to see more.">
           {INSIDE.map((p) => (
             <li key={p.src}>
-              <Image src={`/samples/${p.src}-w.webp`} {...PAGE_SIZE} sizes="260px" alt={`Sample page. ${p.title}`} />
+              <Image src={`/samples/${p.src}.webp`} {...PAGE_SIZE} sizes="260px" alt={`Sample page. ${p.title}`} />
               <p>{p.title}</p>
             </li>
           ))}
