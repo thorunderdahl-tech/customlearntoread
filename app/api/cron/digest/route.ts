@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { Resend } from "resend";
-import { listOrders, type AirtableOrder } from "@/lib/airtable";
+import { isTestOrder, listOrders, type AirtableOrder } from "@/lib/airtable";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -50,7 +50,7 @@ async function run(req: NextRequest) {
   const status = (o: AirtableOrder) => String(o.fields?.["Status"] || "");
   const days = (v: unknown) => Math.max(0, Math.floor((now - new Date(String(v)).getTime()) / DAY));
   const ago = (n: number) => (n === 0 ? "today" : n === 1 ? "1 day" : `${n} days`);
-  const orders = (await listOrders()).sort((a, b) => (a.createdTime < b.createdTime ? -1 : 1));
+  const orders = (await listOrders()).filter((o) => !isTestOrder(o)).sort((a, b) => (a.createdTime < b.createdTime ? -1 : 1));
 
   const check = orders.filter((o) => ["Ready for review", "Needs attention"].includes(status(o)));
   const toMake = orders.filter((o) => ["Paid", "Generating", "Designing"].includes(status(o)));

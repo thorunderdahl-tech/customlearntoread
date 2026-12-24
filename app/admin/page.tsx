@@ -53,6 +53,8 @@ const ADMIN_CSS = `
   .admin-table th { text-align: left; padding: 12px 14px; color: var(--muted, #7a7164); font-size: 0.76rem; text-transform: uppercase; letter-spacing: 0.06em; border-bottom: 1px solid var(--line, #e7e0d4); white-space: nowrap; }
   .admin-table td { padding: 12px 14px; border-bottom: 1px solid #f1ece2; vertical-align: middle; }
   .admin-table tr:last-child td { border-bottom: 0; }
+  .admin-wrap .muted { background: none; }
+  .admin-btn-dark, .admin-btn-dark:hover, .admin-btn-dark:focus { background: #2f2a24; color: #fff; }
   .ship-box { background: #faf6ee; border: 1px solid var(--line, #e7e0d4); border-radius: 14px; padding: 16px; margin: 0 0 20px; }
   .ship-box p { margin: 0 0 12px; line-height: 1.5; }
   .ship-box p:last-child { margin-bottom: 0; }

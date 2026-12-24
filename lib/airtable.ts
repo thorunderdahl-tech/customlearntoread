@@ -219,6 +219,11 @@ export const FULFILLMENT_STATUSES = [
   "Cancelled",
 ] as const;
 
+/** Our own trial orders ("ZZTEST", "TEST ORDER"). They never count as work to do. */
+export function isTestOrder(o: { fields: Record<string, any> }): boolean {
+  return ["Parent name", "Child name", "Shipping address"].some((k) => /\bZZTEST|\bTEST ORDER\b/i.test(String(o.fields?.[k] || "")));
+}
+
 export interface AirtableOrder {
   id: string;
   createdTime: string;

@@ -7,7 +7,7 @@ export const LOOK_PROMPT = `A parent uploaded this photo so an illustrator can d
 Return ONLY JSON: {"people":[{"where":"","hair":"","eyes":"","skin_tone":"","glasses":"","clothing":""}]}
 
 - One entry per person whose face is clearly visible, at most 5, children first. No people: {"people":[]}.
-- where: how to tell this person apart, by place in the photo and clothes, such as "front left, blue shirt". Not a name.
+- where: how to tell this person apart, by place in the photo (left and right as you look at it) and clothes, such as "front left, blue shirt". Not a name.
 - hair: color, length and texture, such as "light brown, short and wavy". If a hat covers it, describe only what shows.
 - eyes: color only. Leave "" if you can't tell.
 - skin_tone: a simple description, such as "fair with rosy cheeks", "light brown", "deep brown".

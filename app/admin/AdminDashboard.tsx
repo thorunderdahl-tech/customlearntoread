@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { FULFILLMENT_STATUSES, type AirtableOrder } from "@/lib/airtable";
+import { FULFILLMENT_STATUSES, isTestOrder, type AirtableOrder } from "@/lib/airtable";
 
 type Props = { initialOrders: AirtableOrder[]; loadError: string | null };
 
@@ -52,7 +52,7 @@ export default function AdminDashboard({ initialOrders, loadError }: Props) {
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     return orders.filter((o) => {
-      if (statusFilter === TO_DO ? DONE.has(field(o, "Status")) : statusFilter !== "All" && field(o, "Status") !== statusFilter) return false;
+      if (statusFilter === TO_DO ? DONE.has(field(o, "Status")) || isTestOrder(o) : statusFilter !== "All" && field(o, "Status") !== statusFilter) return false;
       if (!q) return true;
       const hay = [
         field(o, "Child name"),
