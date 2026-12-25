@@ -160,6 +160,7 @@ export default function AdminDashboard({ initialOrders, loadError, deskUrl }: Pr
       "Theme 1",
       "Theme 2",
       "Theme 3",
+      "Lesson",
       "Special details",
       "Shipping address",
       "Other notes",
@@ -530,6 +531,7 @@ function OrderModal({ order, onClose, onChange }: { order: AirtableOrder; onClos
             <Row k="Theme 2" v={field(order, "Theme 2")} />
             <Row k="Theme 3" v={field(order, "Theme 3")} />
           </div>
+          <Row k="Lesson" v={field(order, "Lesson")} />
           <Row k="Special details" v={field(order, "Special details")} />
         </div>
 

@@ -45,7 +45,7 @@ export default function Home() {
       <Loves />
 
       <section className="ap-sec ap-gray" id="inside">
-        <h2>Look inside. <span>32 pages, made for one kid.</span></h2>
+        <h2>Look inside. <span>To them, it&apos;s just a good story.</span></h2>
         <ul className="ap-shelf" tabIndex={0} aria-label="Sample pages. Scroll sideways to see more.">
           {INSIDE.map((p) => (
             <li key={p.src}>
@@ -60,13 +60,13 @@ export default function Home() {
         <h2>Order in minutes. <span>We do the rest.</span></h2>
         <ol className="ap-steps">
           <li><h3>Tell us about them</h3><p>Add a photo and what they love. Our form fills in how they look.</p></li>
-          <li><h3>We write and draw it</h3><p>A new story at their reading level. We check every page.</p></li>
+          <li><h3>We write and draw it</h3><p>A new story, in words they can sound out. We check every page.</p></li>
           <li><h3>It comes in the mail</h3><p>A real printed book, theirs to keep.</p></li>
         </ol>
       </section>
 
       <section className="ap-sec ap-gray" id="levels">
-        <h2>Four levels. <span>Find the right fit.</span></h2>
+        <h2>Four levels. <span>Easy enough to feel proud.</span></h2>
         <Levels />
         <p className="ap-link"><Link href="/reading-approach">How we choose every word</Link></p>
       </section>
@@ -149,6 +149,14 @@ export default function Home() {
         <details className="ap-more">
           <summary>More questions</summary>
           <div className="faq-list">
+          <details>
+            <summary>Can the story help with something, like sharing or tryouts?</summary>
+            <p>
+              Yes. Pick a lesson when you order, such as making friends, sharing, not getting
+              your way, meeting new people, a big change, or tryouts. It&apos;s optional and
+              free. The story shows it through what your child does, without preaching.
+            </p>
+          </details>
           <details>
             <summary>Is this decodable, or just &ldquo;leveled&rdquo;?</summary>
             <p>

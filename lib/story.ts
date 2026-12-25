@@ -19,6 +19,7 @@ export interface OrderInfo {
   lookNotes?: string;
   themes: string[];
   specialDetails?: string;
+  lesson?: string;
 }
 
 export interface StoryExtras {
@@ -41,6 +42,7 @@ export function orderInfoFromFields(f: Record<string, any>): OrderInfo {
     lookNotes: f["Look notes"] || "",
     themes: [f["Theme 1"], f["Theme 2"], f["Theme 3"]].filter(Boolean),
     specialDetails: f["Special details"] || "",
+    lesson: f["Lesson"] || "",
   };
 }
 
@@ -82,6 +84,7 @@ THE CHILD (the hero — appears on every page):
 THE BOOK:
 - Main topic: ${mainTopic}
 - Supporting characters/objects to weave in: ${supporting || "invent at most one simple friendly companion if it helps"}
+- Lesson the family asked for (show it through what the child does; never say a moral): ${o.lesson || "none"}
 - Special details from the parent (use them — they make the child feel seen): ${o.specialDetails || "none"}
 - Emotional goal of the story: ${extras.emotionalGoal || "pick the best fit: confidence, friendship, kindness, trying something new, teamwork, or courage"}
 ${extras.mustUseWords ? `- MUST-USE words (work each in naturally, more than once where possible): ${extras.mustUseWords}` : ""}${extras.avoidWords ? `\n- Words to AVOID entirely: ${extras.avoidWords}` : ""}

@@ -37,12 +37,15 @@
 .ap-sec > *:not(.ap-shelf):not(.ap-loves) { width: min(1104px, 100% - 40px); margin-inline: auto; }
 
 .ap-loves, .ap-shelf, .ap-steps { list-style: none; margin: 0; }
-.ap-loves { display: flex; gap: clamp(14px, 3vw, 44px); overflow-x: auto; scrollbar-width: none; padding: 30px max(20px, (100% - 1104px) / 2) 6px; }
-.ap-loves button { font: inherit; font-weight: 600; color: var(--ink); background: none; border: 0; cursor: pointer; padding: 0; width: clamp(112px, 15vw, 176px); display: grid; gap: 12px; justify-items: center; border-radius: 20px; }
+.ap-loves { display: flex; gap: clamp(14px, 1.2vw, 16px); overflow-x: auto; scrollbar-width: none; padding: 30px max(20px, (100% - 1104px) / 2) 6px; }
+.ap-loves button { font: inherit; font-weight: 600; color: var(--ink); background: none; border: 0; cursor: pointer; padding: 0; width: clamp(104px, 10.4vw, 128px); display: grid; gap: 12px; justify-items: center; border-radius: 20px; }
 .ap-loves img, .ap-loves i { width: 100%; height: auto; aspect-ratio: 1; border-radius: 50%; }
 .ap-loves img { background: var(--gray); mix-blend-mode: multiply; filter: brightness(.965); transition: transform .2s; }
 .ap-loves i { display: grid; place-items: center; background: #f6f6f7; font-style: normal; font-weight: 300; font-size: 3rem; color: var(--blue); }
 .ap-loves button:hover img { transform: scale(1.03); }
+
+.ap-lesson { margin-top: 26px !important; font-size: 1.06rem; }
+.ap-lesson b { color: var(--ink); font-weight: 650; }
 
 .ap-shelf { display: flex; gap: 18px; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none; padding: 30px max(20px, (100% - 1104px) / 2) 30px; scroll-padding-left: max(20px, (100% - 1104px) / 2); }
 .ap-shelf li { flex: 0 0 clamp(262px, 70vw, 312px); scroll-snap-align: start; background: #fff; border-radius: 22px; padding: 24px 24px 0; display: flex; flex-direction: column; overflow: hidden; }

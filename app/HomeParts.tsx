@@ -58,8 +58,8 @@ export function Hero() {
   return (
     <section className="ap-hero">
       <div className="ap-hero-copy">
-        <h1>Starring your child. Read by your child.</h1>
-        <p className="ap-sub">Personalized learn-to-read books, written at their reading level.</p>
+        <h1>A book about your child that sneaks in learning to read</h1>
+        <p className="ap-sub">They see themselves as the hero. You hear them sounding out real words.</p>
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -82,11 +82,14 @@ export function Hero() {
   );
 }
 
-const LOVES: [string, string, string][] = [
-  ["Hockey", "Hockey", "love-hockey"],
-  ["Trucks", "Trucks", "love-trucks"],
-  ["Horses", "Horses", "love-horses"],
-  ["Camping", "Camping", "love-camping"],
+const LOVES: [string, string][] = [
+  ["Dinosaurs", "love-dinosaurs"],
+  ["Princesses", "love-princesses"],
+  ["Sports", "love-hockey"],
+  ["Animals", "love-horses"],
+  ["Trucks", "love-trucks"],
+  ["Space", "love-space"],
+  ["Camping", "love-camping"],
 ];
 
 export function Loves() {
@@ -95,11 +98,11 @@ export function Loves() {
     <section className="ap-sec" id="loves">
       <h2>What do they love? <span>Start there.</span></h2>
       <ul className="ap-loves">
-        {LOVES.map(([label, love, src]) => (
-          <li key={label}>
+        {LOVES.map(([love, src]) => (
+          <li key={love}>
             <button type="button" onClick={() => start(go, { love })}>
               <Image src={`/samples/${src}.webp`} width={420} height={420} sizes="160px" alt="" />
-              {label}
+              {love}
             </button>
           </li>
         ))}
@@ -110,6 +113,7 @@ export function Loves() {
           </button>
         </li>
       </ul>
+      <p className="ap-lesson"><b>Want it to help with something?</b> Add a lesson, like sharing, making friends or tryouts. The story shows it. It never preaches.</p>
     </section>
   );
 }
