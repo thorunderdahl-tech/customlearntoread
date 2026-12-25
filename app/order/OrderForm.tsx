@@ -4,6 +4,7 @@ import { useEffect, useState, useRef } from "react";
 import { useSearchParams } from "next/navigation";
 import Image from "next/image";
 import { DIGITAL_COPY, FOR_SALE, SHIPS_WITHIN, type ProductId } from "@/lib/products";
+import { LESSONS, lessonText } from "@/lib/lessons";
 import type { Look } from "@/lib/photoLook";
 
 type LookKey = "hair" | "eyes" | "skin_tone" | "glasses" | "clothing" | "photo_note";
@@ -33,6 +34,8 @@ type FormState = {
   theme_photos: string[];
   loves: string;
   special_details: string;
+  lesson: string;
+  lesson_note: string;
   shipping_street: string;
   shipping_street2: string;
   shipping_city: string;
@@ -91,6 +94,8 @@ const initial: FormState = {
   theme_photos: [],
   loves: "",
   special_details: "",
+  lesson: "",
+  lesson_note: "",
   shipping_street: "",
   shipping_street2: "",
   shipping_city: "",
@@ -110,7 +115,7 @@ const MAX_PHOTO_BYTES = 30 * 1024 * 1024; // shrunk on the phone before it is se
 
 const TOTAL_STEPS = 2;
 const STEP_TITLES = ["Your child", "Your book"];
-const IDEAS = ["Dinosaurs", "Hockey", "Dogs", "Trucks", "Princesses", "Space", "Grandma", "Horses", "Soccer", "Cats"];
+const IDEAS = ["Dinosaurs", "Princesses", "Sports", "Animals", "Trucks", "Space", "Superheroes", "Camping", "Family", "Music", "Art", "Building"];
 
 /** "Hockey, dogs and Grandma" becomes up to three story themes. Anything past that rides along as a detail. */
 export function splitLoves(t: string): string[] {
@@ -391,10 +396,11 @@ export default function OrderForm() {
       // The friends & family code is single-book only — never send it on a
       // subscription (the field is hidden then, but stale state could linger
       // if the shopper typed a code and then switched plans).
-      const { from_photo: _notSent, loves, ...answers } = state;
+      const { from_photo: _notSent, loves, lesson, lesson_note, ...answers } = state;
       const themes = splitLoves(loves);
       const payload = {
         ...answers,
+        lesson: lessonText(lesson, lesson_note),
         parent_name: hasCode ? state.parent_name : "",
         theme_1: themes[0] || "", theme_2: themes[1] || "", theme_3: themes[2] || "",
         special_details: [themes.slice(3).length ? `Also loves: ${themes.slice(3).join(", ")}` : "", state.special_details].filter(Boolean).join("\n"),
@@ -558,14 +564,29 @@ export default function OrderForm() {
 
               <label>
                 What do they love?
-                <span className="hint">Up to three things. This is what the story is about.</span>
-                <input type="text" value={state.loves} onChange={(e) => update("loves", e.target.value)} placeholder="Dinosaurs, Grandma, our dog Bella" maxLength={200} required aria-required="true" />
+                <span className="hint">Up to three things. Details help, like a team or a pet&apos;s name.</span>
+                <input type="text" value={state.loves} onChange={(e) => update("loves", e.target.value)} placeholder="Dinosaurs, soccer, our dog Bella" maxLength={200} required aria-required="true" />
               </label>
               <div className="idea-chips" aria-label="Ideas to add">
-                {IDEAS.filter((x) => !state.loves.toLowerCase().includes(x.toLowerCase())).slice(0, 7).map((x) => (
+                {IDEAS.filter((x) => !state.loves.toLowerCase().includes(x.toLowerCase())).slice(0, 8).map((x) => (
                   <button key={x} type="button" onClick={() => update("loves", state.loves.trim() ? `${state.loves.trim().replace(/,$/, "")}, ${x.toLowerCase()}` : x)}>+ {x}</button>
                 ))}
               </div>
+
+              <label>
+                Add a lesson? <span className="hint">Optional. The story shows it. It never preaches.</span>
+                <select value={state.lesson} onChange={(e) => update("lesson", e.target.value)}>
+                  <option value="">No, just a fun story</option>
+                  {LESSONS.map(({ label }) => <option key={label}>{label}</option>)}
+                </select>
+              </label>
+              {state.lesson && (
+                <label>
+                  {state.lesson === "Something else" ? "What would you like it to be about?" : "Anything we should know?"}
+                  {state.lesson !== "Something else" && <span className="hint">Optional</span>}
+                  <input type="text" value={state.lesson_note} onChange={(e) => update("lesson_note", e.target.value)} placeholder={LESSONS.find((l) => l.label === state.lesson)?.ask} maxLength={140} />
+                </label>
+              )}
 
               <fieldset className="pick-row">
                 <legend>In the story, call them</legend>
@@ -863,6 +884,9 @@ export default function OrderForm() {
           )}
           {state.loves.trim() && (
             <p className="summary-row"><strong>Loves:</strong> {state.loves}</p>
+          )}
+          {lessonText(state.lesson, state.lesson_note) && (
+            <p className="summary-row"><strong>Lesson:</strong> {lessonText(state.lesson, state.lesson_note)}</p>
           )}
           {state.parent_read_along && (
             <p className="summary-row"><strong>Read-Along:</strong> Parent lines added</p>

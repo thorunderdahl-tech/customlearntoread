@@ -407,6 +407,14 @@ export default function Home() {
             </p>
           </details>
           <details>
+            <summary>Can the story help with something, like sharing or tryouts?</summary>
+            <p>
+              Yes. Pick a lesson when you order, such as making friends, sharing, not getting
+              your way, meeting new people, a big change, or tryouts. It&apos;s optional and
+              free. The story shows it through what your child does, without preaching.
+            </p>
+          </details>
+          <details>
             <summary>Is this decodable, or just &ldquo;leveled&rdquo;?</summary>
             <p>
               Decodable. Words are restricted to the phonics patterns taught

@@ -161,6 +161,7 @@ export function orderToAirtableFields(o: Record<string, any>): Fields {
     "Parent read-along": o.parent_read_along ? "Yes" : "",
     "Reference photos": photos.join("\n"),
     "Theme photos": themePhotos.join("\n"),
+    ...(o.lesson ? { Lesson: String(o.lesson).slice(0, 200) } : {}),
     // Which person in the photo is the child.
     ...(o.photo_note ? { "Photo subject": String(o.photo_note) } : {}),
     // The family asked to see two finished pictures before we make the whole book.
@@ -192,6 +193,7 @@ export function airtableFieldsToOrder(f: Record<string, any>): Record<string, an
     theme_2: f["Theme 2"] || "",
     theme_3: f["Theme 3"] || "",
     special_details: f["Special details"] || "",
+    lesson: f["Lesson"] || "",
     gift_message: f["Gift message"] || "",
     shipping_address: f["Shipping address"] || "",
     other_notes: f["Other notes"] || "",

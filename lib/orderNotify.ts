@@ -32,6 +32,7 @@ export function buildOrderEmail(meta: Record<string, string>, opts: { orderType:
     field("Theme 1", meta.theme_1),
     field("Theme 2", meta.theme_2),
     field("Theme 3", meta.theme_3),
+    field("Lesson", meta.lesson),
     field("Special details", meta.special_details),
     field("Shipping address", meta.shipping_address),
     field("Other notes", meta.other_notes),

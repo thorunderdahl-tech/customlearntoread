@@ -34,6 +34,7 @@ export function orderToCheckoutMetadata(
     theme_2: truncate(body.theme_2),
     theme_3: truncate(body.theme_3),
     special_details: truncate(body.special_details),
+    lesson: truncate(body.lesson),
     shipping_address: truncate(body.shipping_address),
     other_notes: truncate(body.other_notes),
   };
