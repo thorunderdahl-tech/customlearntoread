@@ -29,7 +29,7 @@ const outDir = fs.mkdtempSync(path.join(os.tmpdir(), "clr-rules-"));
 const tsc = path.join(root, "node_modules", ".bin", "tsc");
 try {
   execSync(
-    `"${tsc}" lib/leveling.ts lib/reading/phonics.ts --outDir "${outDir}" ` +
+    `"${tsc}" lib/leveling.ts lib/reading/phonics.ts lib/reading/soundTable.ts --outDir "${outDir}" ` +
       `--module commonjs --target es2020 --moduleResolution node --skipLibCheck`,
     { cwd: root, stdio: "pipe" },
   );
@@ -67,7 +67,7 @@ function expectReject(desc, lvlStr, draft, needle) {
 expectPass("L1 on-level book", "Level 1 — brand-new reader", book("tiny", [
   A(1,"See Reeva."),A(2,"See Hazel."),A(3,"See Aviva."),A(4,"Reeva can run."),A(5,"Hazel can run."),
   A(6,"Reeva can see."),A(7,"Run Reeva run!"),A(8,"See the ball."),A(9,"Reeva can go."),A(10,"Go Aviva go!"),
-  A(11,"Reeva can play."),A(12,"Play ball play!"),A(13,"Look Reeva look!"),A(14,"Look up now."),A(15,"Up Reeva up!"),A(16,"We can all play."),
+  A(11,"Reeva can play."),A(12,"Play ball play!"),A(13,"Look Reeva look!"),A(14,"Look up now."),A(15,"The ball is up."),A(16,"Reeva can play now."),
 ]));
 expectPass("L2 on-level book (incl. one 7-word stretch page)", "Level 2 — very early reader", book("beginner", [
   A(1,"Reeva has a red ball."),A(2,"Reeva can kick the ball."),A(3,"Hazel can kick it up."),A(4,"Aviva can kick it up."),
@@ -129,7 +129,7 @@ expectReject("L4 three sentences", "Level 4 — confident reader", book("confide
 const goodL1Pages = [
   A(1,"See Reeva."),A(2,"See Hazel."),A(3,"See Aviva."),A(4,"Reeva can run."),A(5,"Hazel can run."),
   A(6,"Reeva can see."),A(7,"Run Reeva run!"),A(8,"See the ball."),A(9,"Reeva can go."),A(10,"Go Aviva go!"),
-  A(11,"Reeva can play."),A(12,"Play ball play!"),A(13,"Look Reeva look!"),A(14,"Look up now."),A(15,"Up Reeva up!"),A(16,"We all play."),
+  A(11,"Reeva can play."),A(12,"Play ball play!"),A(13,"Look Reeva look!"),A(14,"Look up now."),A(15,"Up Reeva up!"),A(16,"Look Hazel look!"),
 ];
 expectReject("L1 hero name missing from pages", bad, book("tiny", goodL1Pages, { childName: "Zamir" }), "name appears");
 expectReject("L1 hard title word (storm)", bad, book("tiny", goodL1Pages, { title: "Reeva and the Storm" }), "title");
@@ -140,6 +140,17 @@ expectReject("L1 no repetition (every word unique)", bad, book("tiny", [
   A(7,"Bugs hop."),A(8,"Pigs dig."),A(9,"Hens peck."),A(10,"Reeva wins."),A(11,"Foxes hide."),A(12,"Ducks swim."),
   A(13,"Reeva digs."),A(14,"Bats hang."),A(15,"Reeva rests."),A(16,"Owls hoot."),
 ]), "pattern words");
+
+// ---- 3. words judged by SOUND, not just spelling (Dec 24, 2026) ----
+const { wordMaxLevel } = require(path.join(outDir, "reading", "phonics.js"));
+const says = (list, want) => list.split(" ").forEach((w) => {
+  const got = wordMaxLevel(w);
+  if (got === want) passed++; else failures.push(`"${w}" should be ${want ?? "learned by heart"}, got ${got}`);
+});
+says("of want was said put have give love come some father water both", null);
+says("cat ran", 1); says("hill boss jump", 3); says("ball call", 5); says("home jumped making", 6);
+says("cold find helmet green", 7); says("cheer fire party face page bird", 8); says("moon chew blue", 9);
+says("zubby", 7); // not in the dictionary, so judged by spelling
 
 // ---- report ----
 const total = passed + failures.length;

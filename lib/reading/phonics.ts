@@ -10,6 +10,8 @@
 // + magic-e), not a full linguistic decoder — high-frequency irregular words are
 // handled by the sight/heart-word lists in leveling.ts, not here.
 
+import { SOUND_TABLE } from "./soundTable";
+
 // Grapheme -> level first taught (min level across its phonemes). Split vowels
 // (a_e …) are handled specially by the magic-e rule below, at SPLIT_LEVEL.
 const GRAPHEME_LEVEL: Record<string, number> = {
@@ -27,10 +29,15 @@ const GRAPHEME_LEVEL: Record<string, number> = {
   ph: 10, kn: 10, wr: 10,
 };
 
-// KNOWN LIMITATION (pedagogy review D5, deferred): no suffix morphology.
-// -ing works by accident (i + ng graphemes); -ed has no rule, so "jumped"
-// mis-scores. Affects only the looser upper levels. A proper fix is a small
-// suffix-stripper (-ed/-ing/-er/-est) that scores the stem + a suffix level.
+// Dec 24, 2026: spelling rules alone called "of", "want" and "ball" sound-it-out words. Every word in the
+// pronouncing dictionary is now also checked by SOUND, and soundTable.ts lists the ones where the two disagree.
+// It also settles the old gap with endings (-ed, -ing, -er, -est).
+
+
+const BY_SOUND = new Map<string, number | null>();
+for (const [step, list] of Object.entries(SOUND_TABLE)) {
+  for (const w of list.split(" ")) BY_SOUND.set(w, Number(step) || null);
+}
 
 const SPLIT_LEVEL = 6; // silent-e long vowels (a_e, i_e, o_e, u_e, e_e)
 const BLEND2_LEVEL = 3; // two-consonant blends (st, tr, mp, nd)
@@ -139,9 +146,8 @@ export function hasBlend(word: string): boolean {
 
 /** Can a reader who has been taught graphemes up to `ceiling` decode this word? */
 export function phonicsDecodable(word: string, ceiling: number): boolean {
-  const req = requiredLevels(word);
-  if (req === null) return false;
-  return req.every((lv) => lv <= ceiling);
+  const lv = wordMaxLevel(word);
+  return lv !== null && lv <= ceiling;
 }
 
 // Human-readable phonics scope per level tier — kept in lockstep with
@@ -153,12 +159,12 @@ const TIERS: { level: number; allow: string; avoid: string }[] = [
   { level: 2, allow: "short i and short o", avoid: "" },
   { level: 3, allow: "short e and short u (all five short vowels), and blends of two single consonants (st, tr, mp, nd)", avoid: "" },
   { level: 4, allow: "consonant digraphs sh, ch, th, wh, ck", avoid: "digraphs (sh, ch, th)" },
-  { level: 5, allow: "the endings -ng and -ing, and three-consonant clusters (str, spl, scr)", avoid: "-ng endings and three-consonant clusters (strap, splash)" },
+  { level: 5, allow: "the endings -ng, -ing and -all (ball, call), and three-consonant clusters (str, spl, scr)", avoid: "-ng endings and three-consonant clusters (strap, splash)" },
   { level: 6, allow: "magic-e long vowels (a_e, i_e, o_e, u_e: cake, ride, home, cute)", avoid: "magic-e words (cake, ride)" },
-  { level: 7, allow: "vowel teams ai, ay, ee, ea, oa, ow and igh (rain, play, feet, boat, night), and y as a vowel at the end of words (fly, happy)", avoid: "vowel teams (rain, feet, boat) and words ending in vowel-y (fly, cry)" },
-  { level: 8, allow: "r-controlled vowels ar, or, er, ir, ur (car, fork, bird), and -tch (catch, match)", avoid: "r-controlled vowels (car, bird)" },
+  { level: 7, allow: "vowel teams ai, ay, ee, ea, oa, ow and igh (rain, play, feet, boat, night), y as a vowel at the end of words (fly, happy), and -old, -ind, -ild (cold, find, wild)", avoid: "vowel teams (rain, feet, boat) and words ending in vowel-y (fly, cry)" },
+  { level: 8, allow: "r-controlled vowels ar, or, er, ir, ur (car, fork, bird), -tch (catch, match), and soft c and g (face, page)", avoid: "r-controlled vowels (car, bird)" },
   { level: 9, allow: "diphthongs oi, oy, ou, ow, oo, aw, au (coin, out, moon, saw)", avoid: "diphthongs and oo/aw words (moon, out, saw)" },
-  { level: 10, allow: "longer multi-syllable words, soft c/g, and common prefixes/suffixes", avoid: "long multi-syllable words" },
+  { level: 10, allow: "longer multi-syllable words and common prefixes/suffixes", avoid: "long multi-syllable words" },
 ];
 
 /** A prompt-ready description of the letter-sounds allowed at a level, plus the
@@ -179,6 +185,13 @@ export function describePhonicsScope(ceiling: number | undefined, decodability: 
 /** Highest grapheme level needed to decode a word (null if undecodable). Handy
  * for diagnostics / "practices its own level" style checks. */
 export function wordMaxLevel(word: string): number | null {
+  const w = clean(word);
+  const heard = BY_SOUND.get(w);
+  return heard !== undefined ? heard : spellingLevel(w);
+}
+
+/** The same question judged by spelling alone. Used for words the dictionary doesn't have. */
+export function spellingLevel(word: string): number | null {
   const req = requiredLevels(word);
   if (req === null) return null;
   return req.length ? Math.max(...req) : 0;

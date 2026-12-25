@@ -157,11 +157,13 @@ const HEART_WORD_TABLE: [string, number, boolean][] = [
   ["we", 2, true], ["like", 2, false], ["go", 2, true], ["and", 2, false], ["you", 2, true], ["he", 2, true], ["she", 2, true], ["play", 2, false], ["down", 2, false], ["now", 2, false], ["no", 2, true], ["so", 2, true], ["be", 2, true], ["hi", 2, true],
   ["me", 3, true], ["was", 3, true], ["are", 3, true], ["for", 3, false], ["of", 3, true], ["they", 3, true], ["have", 3, true], ["out", 3, false], ["saw", 3, false],
   ["said", 4, true], ["do", 4, true], ["what", 4, true], ["come", 4, true], ["some", 4, true], ["put", 4, true], ["want", 4, true], ["how", 4, false],
-  ["here", 5, false], ["there", 5, true], ["where", 5, true], ["one", 5, true], ["two", 5, true], ["good", 5, false], ["too", 5, false], ["school", 5, false],
+  ["here", 5, false], ["there", 5, true], ["where", 5, true], ["one", 4, true], ["two", 4, true], ["good", 5, false], ["too", 5, false], ["school", 5, false],
   ["your", 6, true], ["our", 6, true], ["from", 6, false], ["or", 6, false], ["by", 6, true],
   ["could", 7, true], ["would", 7, true], ["should", 7, true], ["been", 7, false], ["who", 7, true],
   ["many", 8, true], ["any", 8, true], ["again", 8, true], ["once", 8, true], ["their", 8, true],
   ["because", 9, true], ["people", 9, true], ["other", 9, true], ["only", 9, false], ["through", 9, true],
+  // Added Dec 24, 2026: everyday words the old spelling check waved through, so nobody noticed they are learned by heart.
+  ["has", 1, false], ["his", 2, false], ["as", 2, false], ["him", 2, false], ["off", 3, false], ["yes", 3, false], ["all", 4, true], ["her", 4, false], ["ball", 4, true], ["oh", 4, true], ["into", 4, true], ["call", 5, true], ["old", 5, true], ["find", 5, true], ["were", 5, true], ["called", 6, true], ["little", 6, true], ["full", 6, true], ["pull", 6, true], ["push", 6, true], ["over", 6, true], ["after", 6, false], ["under", 6, false], ["told", 7, true], ["both", 7, true], ["very", 7, true], ["before", 7, true], ["never", 7, true], ["water", 7, true], ["even", 8, true],
   ["thought", 10, true], ["enough", 10, true], ["does", 10, true], ["done", 10, true], ["another", 10, true],
 ];
 const HEART_LEVEL = new Map<string, number>(HEART_WORD_TABLE.map(([w, l]) => [w, l]));
