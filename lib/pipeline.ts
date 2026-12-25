@@ -18,6 +18,7 @@
 // Art is stored in Vercel Blob under candidates/{recordId}/.
 
 import { put } from "@vercel/blob";
+import { imageBytes } from "@/lib/photoStore";
 import sharp from "sharp";
 import { updateOrderRecord, listOrders, type AirtableOrder } from "./airtable";
 import { llmText, parseJsonBlock, llmConfigured } from "./llm";
@@ -94,9 +95,7 @@ async function fetchAsJpegB64(url: string, width: number, cache: Map<string, str
   const key = `${url}@${width}`;
   const hit = cache.get(key);
   if (hit) return hit;
-  const res = await fetch(url);
-  if (!res.ok) throw new Error(`ref fetch failed (${res.status}): ${url.slice(0, 80)}`);
-  const buf = Buffer.from(await res.arrayBuffer());
+  const buf = await imageBytes(url);
   const out = await sharp(buf).resize({ width, withoutEnlargement: true }).jpeg({ quality: 82 }).toBuffer();
   const b64 = out.toString("base64");
   cache.set(key, b64);

@@ -5,6 +5,12 @@ function field(label: string, value?: string) {
   if (!value || !value.trim()) return "";
   return `<tr><td style="padding:6px 12px;font-weight:700;background:#f3eadb;border:1px solid #eadccb;vertical-align:top">${label}</td><td style="padding:6px 12px;border:1px solid #eadccb;white-space:pre-wrap">${escapeHtml(value)}</td></tr>`;
 }
+/** Links only, never the picture: photos are private, and an email can be forwarded. Each link asks for the admin sign-in. */
+function photoRow(label: string, value?: string) {
+  const links = (value || "").split(/\s+/).filter((u) => /^https?:\/\//.test(u));
+  if (!links.length) return "";
+  return `<tr><td style="padding:6px 12px;font-weight:700;background:#f3eadb;border:1px solid #eadccb;vertical-align:top">${label}</td><td style="padding:6px 12px;border:1px solid #eadccb">${links.map((u, i) => `<a href="${escapeHtml(u)}" target="_blank" rel="noopener" style="display:inline-block;margin:0 12px 0 0">Photo ${i + 1}</a>`).join("")}<br><span style="color:#8c8478;font-size:12px">Private. Opens after you sign in to admin.</span></td></tr>`;
+}
 export function escapeHtml(s: string) {
   return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 }
@@ -39,8 +45,8 @@ export function buildOrderEmail(meta: Record<string, string>, opts: { orderType:
     field("Gift message", meta.gift_message),
     field("Which one is the child", meta.photo_note),
     field("Wants to see two pictures first", meta.preview_first),
-    (meta.photos || "").trim() ? `<tr><td style="padding:6px 12px;font-weight:700;background:#f3eadb;border:1px solid #eadccb;vertical-align:top">Child reference photos</td><td style="padding:6px 12px;border:1px solid #eadccb">${meta.photos.split(/\s+/).filter(Boolean).map((u: string) => `<a href="${escapeHtml(u)}" target="_blank" rel="noopener" style="display:inline-block;margin:4px 6px 0 0"><img src="${escapeHtml(u)}" alt="Child reference photo" style="max-width:140px;max-height:140px;border-radius:8px;border:1px solid #eadccb" /></a>`).join("")}</td></tr>` : "",
-    (meta.theme_photos || "").trim() ? `<tr><td style="padding:6px 12px;font-weight:700;background:#f3eadb;border:1px solid #eadccb;vertical-align:top">Theme reference photos</td><td style="padding:6px 12px;border:1px solid #eadccb">${meta.theme_photos.split(/\s+/).filter(Boolean).map((u: string) => `<a href="${escapeHtml(u)}" target="_blank" rel="noopener" style="display:inline-block;margin:4px 6px 0 0"><img src="${escapeHtml(u)}" alt="Theme reference photo" style="max-width:140px;max-height:140px;border-radius:8px;border:1px solid #eadccb" /></a>`).join("")}</td></tr>` : "",
+    photoRow("Child reference photos", meta.photos),
+    photoRow("Theme reference photos", meta.theme_photos),
   ].filter(Boolean).join("");
   return `<div style="font-family:Inter,system-ui,sans-serif;max-width:680px"><h2 style="font-size:22px;margin:0 0 12px">New order - ${escapeHtml(meta.product_name || "Custom book")}</h2><p style="color:#46536a;margin:0 0 18px">${opts.stripeId ? "Paid through Stripe." : "Placed with a free code. Nothing was charged."}</p><table style="border-collapse:collapse;width:100%;font-size:14px">${rows}</table></div>`;
 }

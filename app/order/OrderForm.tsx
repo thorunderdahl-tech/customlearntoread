@@ -7,6 +7,7 @@ import { DIGITAL_COPY, EXTRA_CHARACTER, FOR_SALE, MAX_EXTRA_PEOPLE, READ_ALONG, 
 import { cameFrom } from "@/lib/cameFrom";
 import { LESSONS, lessonText } from "@/lib/lessons";
 import type { Look } from "@/lib/photoLook";
+import { parsePhotoRef } from "@/lib/photos";
 
 type LookKey = "hair" | "eyes" | "skin_tone" | "glasses" | "clothing" | "photo_note";
 const LOOK_KEYS: LookKey[] = ["hair", "eyes", "skin_tone", "glasses", "clothing", "photo_note"];
@@ -194,8 +195,8 @@ export default function OrderForm() {
           setState((s) => ({
             ...s,
             ...draft,
-            photos: Array.isArray(draft.photos) ? draft.photos : [],
-            theme_photos: Array.isArray(draft.theme_photos) ? draft.theme_photos : [],
+            photos: Array.isArray(draft.photos) ? draft.photos.filter(parsePhotoRef) : [],
+            theme_photos: Array.isArray(draft.theme_photos) ? draft.theme_photos.filter(parsePhotoRef) : [],
             extra_people: Array.isArray(draft.extra_people) ? draft.extra_people : [],
             from_photo: draft.from_photo && typeof draft.from_photo === "object" ? draft.from_photo : {},
             product: FOR_SALE.some((p) => p.id === draft.product) ? draft.product : s.product,
@@ -928,6 +929,7 @@ export default function OrderForm() {
                 <p style={{ color: "var(--muted)" }}>Reference photos are optional. They help us make your book&apos;s characters look like your child and the things they love.</p>
                 <p><strong>Your rights.</strong> Only upload photos you have the right to use, including any photos of children. Please don&apos;t upload photos that belong to someone else or that could harm or mislead others.</p>
                 <p><strong>How we use them.</strong> We use your photos only to create your book — including using AI to describe how your child looks and to help create the illustrations. We don&apos;t sell them, share them for advertising, or use them for marketing.</p>
+                <p><strong>Who can see them.</strong> They sit in private storage. A link to one opens only in the browser you used to send it, and for us when we&apos;re signed in.</p>
                 <p><strong>How long we keep them.</strong> We keep them until two weeks after your book arrives, in case something needs fixing. Then we delete them.</p>
                 <button type="button" className="button primary" onClick={() => setShowPhotoInfo(false)} style={{ marginTop: 8 }}>Got it</button>
               </div>

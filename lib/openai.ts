@@ -52,6 +52,8 @@ async function respond(opts: {
     // visible text, so pad the caller's budget rather than starving the reply.
     max_output_tokens: (opts.maxTokens ?? 3000) + 2048,
   };
+  // By default OpenAI keeps each request for later calls. Ours can hold a family's photo, so ask it not to.
+  if (opts.imagesB64?.length) body.store = false;
   if (opts.system) body.instructions = opts.system;
   const res = await fetch(`${BASE}/responses`, {
     method: "POST",
