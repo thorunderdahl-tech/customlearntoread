@@ -786,7 +786,7 @@ export default function OrderForm() {
               <details className="more">
                 <summary>Gift message or notes (optional)</summary>
                 <label>
-                  Gift message <span className="hint">Free. Printed at the front of the book.</span>
+                  Gift message <span className="hint">Free. Printed inside, on the dedication page.</span>
                   <input value={state.gift_message} onChange={(e) => update("gift_message", e.target.value)} placeholder="For Mia. Love, Grandma" maxLength={160} />
                 </label>
                 <label>
