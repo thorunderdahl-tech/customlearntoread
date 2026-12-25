@@ -438,6 +438,11 @@ export function checkStory(draft: StoryDraft, level: Level): CheckResult {
   if (!draft.title) problems.push("Missing title.");
   if (!draft.coverArtPrompt) problems.push("Missing cover illustration direction.");
 
+  // Every book ends with some finality: the last page closes the story.
+  const lastPage = draft.pages?.length ? draft.pages.reduce((a, b) => (b.n > a.n ? b : a)) : null;
+  if (lastPage && /(\?|…|\.\.\.)["”'’]*$/.test(lastPage.text.trim()))
+    problems.push(`Page ${lastPage.n}: the book ends on a question or trails off. The last page must feel finished: settle the trouble and close with a line that sounds like an ending.`);
+
   // Four-questions spine: every book must answer who / what / why / how so the
   // story has a goal and a reason, not just "things happen."
   const fq = draft.fourQuestions;

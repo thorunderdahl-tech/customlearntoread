@@ -116,6 +116,7 @@ expectReject("L1 too many 4-word pages (>30%)", bad, book("tiny", [A(1,"Reeva ca
 expectReject("L1 undecodable word", bad, book("tiny", [A(1,"See the cloud.")]), "decode");
 expectReject("L1 comma", bad, book("tiny", [A(1,"Run, Reeva.")]), "comma");
 expectReject("L1 dialogue", bad, book("tiny", [A(1,'"Go!" Reeva.')]), "dialogue");
+expectReject("Any level: the last page ends on a question", "Level 2 — very early reader", book("beginner", [A(1,"Reeva can run."),A(2,"Is it a big cat?")]), "must feel finished");
 expectReject("L2 word above ceiling (where)", "Level 2 — very early reader", book("beginner", [A(1,"Reeva can see where.")]), "decode");
 expectReject("L2 sentence too long (8 words)", "Level 2 — very early reader", book("beginner", [A(1,"Reeva can run and kick the big ball.")]), "level allows 3-6");
 expectReject("L2 too many 7-word pages (>30%)", "Level 2 — very early reader", book("beginner", [A(1,"Reeva can run and kick the ball."),A(2,"Hazel can run and kick the ball."),A(3,"Reeva naps.")]), "too many long pages");
