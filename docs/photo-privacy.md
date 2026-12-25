@@ -7,12 +7,11 @@ Every photo a family sends, and every child's photo added in admin, goes into it
 - **No public fallback:** if the private store or the signing secret is missing, uploads are refused before the file is read, and orders still work without a photo.
 - **Deletion:** unchanged. Two weeks after the book arrives (`/api/cron/tidy`).
 
-## Connecting the store (once)
-Vercel > project `customlearntoread-z3hs` > Storage > Create > Blob, access **Private**. Connect it to the project with the prefix `PHOTOS`. Don't replace the existing `BLOB_...` settings.
+## The two stores (Vercel, project `customlearntoread-z3hs`)
+- `cltr-customer-photos-private`: the live site only.
+- `cltr-photos-test-private`: previews only, so trial uploads never land beside real photos.
 
-The code accepts `PHOTOS_READ_WRITE_TOKEN`, `PHOTOS_BLOB_READ_WRITE_TOKEN`, `PHOTOS_STORE_ID` or `PHOTOS_BLOB_STORE_ID`.
-
-Connect Preview to a separate test store, so trial uploads never land beside real ones.
+Both are connected with the prefix `PHOTOS`, which sets `PHOTOS_STORE_ID`. The site signs in with Vercel's short-lived token, so no long-lived key is stored. If one is ever needed, the code also accepts `PHOTOS_READ_WRITE_TOKEN`. Leave the `BLOB_...` settings alone: they belong to the public store.
 
 ## Older photos
 While any are still public, `/admin` shows a card: "Move them" copies each one to private storage, checks the copy and updates its orders. "Delete the public copies" is a separate tap. Photos at Cloudinary are copied too, but have to be deleted in Cloudinary, and its unsigned upload preset turned off there.
