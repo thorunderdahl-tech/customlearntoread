@@ -60,7 +60,13 @@ export async function updatePlan(ids: string[], change: { status?: string; words
   if (change.words !== undefined) fields.Words = change.words;
   if (change.headline !== undefined) fields.Headline = change.headline;
   if (change.date !== undefined) fields.Date = change.date;
+  const site = (process.env.NEXT_PUBLIC_SITE_URL || "https://customlearntoread.com").replace(/\/$/, "");
+  // A yes also saves the finished picture's address, so whatever posts it can pick it up.
+  const known = change.status === "Approved" ? new Map((await listPlan()).map((i) => [i.id, i])) : null;
   for (const id of ids) {
+    const item = known?.get(id);
+    if (item?.kind === "Post" && item.headline) fields["Picture link"] = site + (await cardPath(change.headline ?? item.headline, item.picture));
+    else delete fields["Picture link"];
     const res = await fetch(`${API}/${base}/Marketing/${id}`, { method: "PATCH", headers, body: JSON.stringify({ fields }) });
     if (!res.ok) throw new Error(`Airtable wouldn't save that (${res.status}).`);
   }
