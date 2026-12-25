@@ -131,9 +131,9 @@ export async function POST(req: NextRequest) {
     // page. Checked server-side only; the order is labeled in the Add-ons
     // column so it can never be mistaken for revenue. The same two emails go out
     // as for a paid order, so a trial order shows exactly what a family gets.
-    const enteredCode = String(body.friends_code || "").replace(/[\s-]/g, "").toUpperCase();
+    const enteredCode = String(body.friends_code || "").replace(/[^a-z0-9]/gi, "").toUpperCase();
     if (enteredCode) {
-      const friendsCode = (process.env.FRIENDS_CODE || "").replace(/[\s-]/g, "").toUpperCase();
+      const friendsCode = (process.env.FRIENDS_CODE || "").replace(/[^a-z0-9]/gi, "").toUpperCase();
       if (!friendsCode || enteredCode !== friendsCode) {
         return NextResponse.json(
           { error: "That friends & family code isn't valid — double-check it, or clear the field to pay by card." },
