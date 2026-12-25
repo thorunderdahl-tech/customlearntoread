@@ -159,7 +159,7 @@ export const productByName = (name: string): Product | undefined =>
 // Optional extras offered on the final order step. Priced inline at checkout via
 // Stripe `price_data`, so no extra Stripe Price IDs are needed. All add-ons are
 // one-time charges and only appear for one-time orders (not the monthly club).
-export type AddOnId = "digital_copy" | "extra_character" | "practice_cards" | "rush";
+export type AddOnId = "digital_copy" | "read_along" | "extra_character" | "practice_cards" | "rush";
 
 export type AddOn = {
   id: AddOnId;
@@ -187,10 +187,10 @@ export const ADDONS: AddOn[] = [
   },
   {
     id: "extra_character",
-    name: "Add a loved one to the story",
-    blurb: "Write a grandparent, the gift-giver, a sibling, friend, or pet into the story as a special guest — they appear on a few pages, and in every book you order. (A gift message is always free.)",
-    priceCents: 1200,
-    priceLabel: "+$12",
+    name: "Another person in the story",
+    blurb: "A grandparent, brother, sister or friend, drawn to look like them. They're in every book you order. After you pay, reply to your order email with their name and how they look.",
+    priceCents: 1500,
+    priceLabel: "+$15",
   },
   {
     id: "practice_cards",
@@ -209,9 +209,34 @@ export const ADDONS: AddOn[] = [
   },
 ];
 
-/** The one add-on offered before payment, and the words that mark it on an order. */
+/** Extras offered on the order form, before payment. The names mark them on an order. */
+export const READ_ALONG = { id: "read_along" as const, name: "Grown-up read-aloud line", priceCents: 1200 };
+export const EXTRA_CHARACTER = ADDONS.find((a) => a.id === "extra_character")!;
+export const MAX_EXTRA_PEOPLE = 2; // your child, plus a second and a third character
 export const DIGITAL_COPY = ADDONS.find((a) => a.id === "digital_copy")!;
-export const digitalCopyLineItem = () => ({ quantity: 1, price_data: { currency: "usd", unit_amount: DIGITAL_COPY.priceCents, product_data: { name: DIGITAL_COPY.name } } });
+
+export type Extras = { digitalCopy?: boolean; readAlong?: boolean; people?: number };
+/** Turns the ticked extras into what the family pays, what Stripe charges and what the order says. One place, so they agree. */
+export function priceExtras(x: Extras) {
+  const people = Math.max(0, Math.min(MAX_EXTRA_PEOPLE, Math.floor(Number(x.people) || 0)));
+  const rows = [
+    ...(x.digitalCopy ? [{ name: DIGITAL_COPY.name, cents: DIGITAL_COPY.priceCents, quantity: 1 }] : []),
+    ...(x.readAlong ? [{ name: READ_ALONG.name, cents: READ_ALONG.priceCents, quantity: 1 }] : []),
+    ...(people ? [{ name: EXTRA_CHARACTER.name, cents: EXTRA_CHARACTER.priceCents, quantity: people }] : []),
+  ];
+  return {
+    rows,
+    cents: rows.reduce((t, r) => t + r.cents * r.quantity, 0),
+    label: rows.map((r) => (r.quantity > 1 ? `${r.name} x${r.quantity}` : r.name)).join(", "),
+    lineItems: rows.map((r) => ({ quantity: r.quantity, price_data: { currency: "usd", unit_amount: r.cents, product_data: { name: r.name } } })),
+  };
+}
+/** Reads the extras back from the "Add-ons" words saved on an order. */
+export function extrasFrom(addOns: unknown): Extras {
+  const t = String(addOns || "");
+  const m = t.match(new RegExp(`${EXTRA_CHARACTER.name}(?: x(\\d))?`));
+  return { digitalCopy: t.includes(DIGITAL_COPY.name), readAlong: t.includes(READ_ALONG.name), people: m ? Number(m[1] || 1) : 0 };
+}
 export const hasDigitalCopy = (addOns: unknown): boolean => String(addOns || "").includes(DIGITAL_COPY.name);
 
 export const addOnById = (id: string): AddOn | undefined =>

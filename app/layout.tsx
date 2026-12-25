@@ -2,6 +2,7 @@ import MobileCta from "./components/MobileCta";
 import type { Metadata } from "next";
 import { Analytics } from "@vercel/analytics/next";
 import FooterSignup from "./components/FooterSignup";
+import CameFrom from "./components/CameFrom";
 import SiteHeader from "./components/SiteHeader";
 import "./globals.css";
 
@@ -41,6 +42,7 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body>
+        <CameFrom />
         <SiteHeader />
         <main>{children}</main>
         <MobileCta />

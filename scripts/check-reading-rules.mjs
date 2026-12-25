@@ -152,6 +152,14 @@ says("cat ran", 1); says("hill boss jump", 3); says("ball call", 5); says("home 
 says("cold find helmet green", 7); says("cheer fire party face page bird", 8); says("moon chew blue", 9);
 says("zubby", 7); // not in the dictionary, so judged by spelling
 
+// The sample lines on the /for/<topic> pages have to be true to their level.
+const topicSrc = fs.readFileSync(path.join(root, "lib/topics.ts"), "utf8");
+for (const [, key, line] of topicSrc.matchAll(/\b(one|three): "([^"]+)"/g)) {
+  const r = resolveLevel(key === "one" ? "Level 1 — brand-new reader" : "Level 3 — growing reader");
+  const hard = line.toLowerCase().match(/[a-z']+/g).filter((w) => w !== "sam" && !require(path.join(outDir, "leveling.js")).wordFitsLevel(w, r.rules || r));
+  if (hard.length) failures.push(`Topic page line "${line}" has words above its level: ${hard.join(", ")}`); else passed++;
+}
+
 // ---- report ----
 const total = passed + failures.length;
 if (failures.length === 0) {

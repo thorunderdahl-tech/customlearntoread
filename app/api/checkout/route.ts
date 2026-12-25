@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getStripe } from "@/lib/stripe";
-import { bookLineItem, DIGITAL_COPY, digitalCopyLineItem, isForSale, productById } from "@/lib/products";
+import { bookLineItem, isForSale, productById, MAX_EXTRA_PEOPLE, priceExtras } from "@/lib/products";
+import { enteredCode, isFreeCode } from "@/lib/freeCode";
 import { isCustomerPhoto } from "@/lib/photos";
 import {
   createOrderRecord,
@@ -61,6 +62,11 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    // A second and third character: at least a name each, at most two.
+    const people: { name: string; look: string }[] = (Array.isArray(body.extra_people) ? body.extra_people : [])
+      .map((p: any) => ({ name: String(p?.name || "").trim().slice(0, 60), look: String(p?.look || "").trim().slice(0, 160) }))
+      .filter((p: { name: string }) => p.name).slice(0, MAX_EXTRA_PEOPLE);
+
     // Content moderation: nothing offensive can reach a printed, permanent book.
     // Screen every free-text field the customer can type (and the gift message).
     const screen = screenFields({
@@ -77,7 +83,7 @@ export async function POST(req: NextRequest) {
       lesson: body.lesson,
       other_notes: body.other_notes,
       gift_message: body.gift_message,
-      loved_one: body.loved_one,
+      extra_people: people.map((p) => `${p.name} ${p.look}`).join(" "),
       theme_1: body.theme_1,
       theme_2: body.theme_2,
       theme_3: body.theme_3,
@@ -114,10 +120,14 @@ export async function POST(req: NextRequest) {
       });
     }
 
-    // Add-ons are decided here from the ticked box, never from text the browser sends.
-    const digitalCopy = body.digital_copy === true && !isSubscription && !isDigital;
-    body.add_ons = digitalCopy ? DIGITAL_COPY.name : "";
-    if (digitalCopy) lineItems.push(digitalCopyLineItem());
+    // Extras are decided here from what was ticked, never from text or prices the browser sends.
+    const oneTime = !isSubscription && !isDigital;
+    const digitalCopy = body.digital_copy === true && oneTime;
+    const extras = priceExtras(oneTime ? { digitalCopy, readAlong: !!body.parent_read_along, people: people.length } : {});
+    body.add_ons = extras.label;
+    lineItems.push(...extras.lineItems);
+    // Who they are goes first in the details, so it is never the part that gets cut off.
+    body.special_details = [...people.map((p) => `Also in the story: ${p.name}${p.look ? ` (${p.look})` : ""}`), body.special_details].filter(Boolean).join("\n");
 
     // Only accept links to photos in our own storage (these get embedded
     // as <img> in the owner email and stored in Airtable), and cap at 3 each.
@@ -131,10 +141,8 @@ export async function POST(req: NextRequest) {
     // page. Checked server-side only; the order is labeled in the Add-ons
     // column so it can never be mistaken for revenue. The same two emails go out
     // as for a paid order, so a trial order shows exactly what a family gets.
-    const enteredCode = String(body.friends_code || "").replace(/[^a-z0-9]/gi, "").toUpperCase();
-    if (enteredCode) {
-      const friendsCode = (process.env.FRIENDS_CODE || "").replace(/[^a-z0-9]/gi, "").toUpperCase();
-      if (!friendsCode || enteredCode !== friendsCode) {
+    if (enteredCode(body.friends_code)) {
+      if (!isFreeCode(body.friends_code)) {
         return NextResponse.json(
           { error: "That friends & family code isn't valid — double-check it, or clear the field to pay by card." },
           { status: 400 },
@@ -196,6 +204,7 @@ export async function POST(req: NextRequest) {
       theme_3: truncate(body.theme_3),
       special_details: truncate(body.special_details),
       lesson: truncate(body.lesson),
+      came_from: truncate(body.came_from).replace(/[^a-z0-9-]/g, "").slice(0, 60),
       gift_message: truncate(body.gift_message),
       shipping_address: truncate(body.shipping_address),
       other_notes: truncate(body.other_notes),
@@ -206,14 +215,14 @@ export async function POST(req: NextRequest) {
     if (body.photo_note) {
       metadata.photo_note = truncate(body.photo_note);
     }
-    if (digitalCopy) metadata.add_ons = DIGITAL_COPY.name;
+    if (extras.label) metadata.add_ons = extras.label;
     if (body.preview_first) {
       metadata.preview_first = "Yes";
     }
     if (themePhotos.length > 0) {
       metadata.theme_photos = truncate(themePhotos.join(" "));
     }
-    // Optional, free content option (opt-in). Carried as metadata only — no line item.
+    // Carried as its own field too: the book maker reads it. The charge is in the extras above.
     if (body.parent_read_along) {
       metadata.parent_read_along = "Yes";
     }

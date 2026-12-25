@@ -205,7 +205,7 @@ function ceilingFor(r: LevelRules): number {
  * phonics.ts) OR it is a level-appropriate heart / high-frequency word (see
  * HEART_WORD_TABLE). Phonics-first: decodability is the primary gate, heart words
  * are the small, deliberate exception — no whole-word Dolch sight list. */
-function wordFitsLevel(w: string, r: LevelRules): boolean {
+export function wordFitsLevel(w: string, r: LevelRules): boolean {
   const mode = r.decodability;
   if (mode === "none") return true;
   const ceiling = ceilingFor(r);

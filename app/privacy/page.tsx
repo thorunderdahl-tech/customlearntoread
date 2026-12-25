@@ -28,6 +28,11 @@ export default function Privacy() {
         we never use your child&apos;s details or photos for marketing or
         advertising.
       </p>
+      <p>
+        If you reach us from an ad or a post, your browser remembers which one
+        for 60 days. If you order, we save its name with the order so we know
+        what is working.
+      </p>
       <h2>Service providers</h2>
       <p>
         Like most small businesses, we rely on a few trusted service providers

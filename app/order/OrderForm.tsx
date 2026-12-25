@@ -3,7 +3,8 @@
 import { useEffect, useState, useRef } from "react";
 import { useSearchParams } from "next/navigation";
 import Image from "next/image";
-import { DIGITAL_COPY, FOR_SALE, SHIPS_WITHIN, type ProductId } from "@/lib/products";
+import { DIGITAL_COPY, EXTRA_CHARACTER, FOR_SALE, MAX_EXTRA_PEOPLE, READ_ALONG, SHIPS_WITHIN, priceExtras, type ProductId } from "@/lib/products";
+import { cameFrom } from "@/lib/cameFrom";
 import { LESSONS, lessonText } from "@/lib/lessons";
 import type { Look } from "@/lib/photoLook";
 
@@ -29,6 +30,8 @@ type FormState = {
   photo_note: string;
   preview_first: boolean;
   digital_copy: boolean;
+  /** A second and third character, each paid for. */
+  extra_people: { name: string; look: string }[];
   /** Words we filled in from the photo. A box is only refilled while it still holds these. */
   from_photo: Partial<Record<LookKey, string>>;
   theme_photos: string[];
@@ -70,6 +73,13 @@ const LEVEL_STRINGS = [
   "Level 4 — Confident Reader · “June used it to make a batch of tiny pancakes.”",
 ];
 const NOT_SURE_LEVEL = "Not sure — we'll match their age";
+const LEVEL_PICKS = [
+  { value: LEVEL_STRINGS[1], label: "Level 1: just starting to read", line: "Pip is big." },
+  { value: LEVEL_STRINGS[2], label: "Level 2: reads a few easy words", line: "Up with the sand!" },
+  { value: LEVEL_STRINGS[3], label: "Level 3: reads short sentences", line: "Maya gave the puck a soft tap." },
+  { value: LEVEL_STRINGS[4], label: "Level 4: reads easy books alone", line: "June used it to make a batch of tiny pancakes." },
+  { value: NOT_SURE_LEVEL, label: "I'm not sure. Match their age", line: "" },
+];
 
 const initial: FormState = {
   product: "paperback_set",
@@ -77,7 +87,7 @@ const initial: FormState = {
   parent_email: "",
   child_name: "",
   child_age: "",
-  reading_level: NOT_SURE_LEVEL,
+  reading_level: "",
   parent_read_along: false,
   pronouns: "",
   hair: "",
@@ -90,6 +100,7 @@ const initial: FormState = {
   photo_note: "",
   preview_first: false,
   digital_copy: false,
+  extra_people: [],
   from_photo: {},
   theme_photos: [],
   loves: "",
@@ -157,35 +168,38 @@ export default function OrderForm() {
   const [uploading, setUploading] = useState(false);
   // Reading the photo: idle, waiting, done, or failed (they can still type).
   const [reading, setReading] = useState<"idle" | "waiting" | "done" | "failed">("idle");
-  const [people, setPeople] = useState<Look[]>([]);
+  const [codeOk, setCodeOk] = useState(false);
+  const [errorAt, setErrorAt] = useState("");
+  const [holding, setHolding] = useState(false);
+  const [codeOpen, setCodeOpen] = useState(false);
+  const [codeNote, setCodeNote] = useState("");
+  const [faces, setPeople] = useState<Look[]>([]);
   const [picked, setPicked] = useState<number | null>(null);
   const readingUrl = useRef("");
   const fileInputRef = useRef<HTMLInputElement>(null);
   const themeFileInputRef = useRef<HTMLInputElement>(null);
 
   const draftLoadedRef = useRef(false);
-  // True once the parent explicitly picks a level in the dropdown — the optional
-  // level-helper question must never overwrite an explicit choice.
-  const manualLevelPick = useRef(false);
 
   // On mount: restore any saved draft, then let an explicit ?plan= override
   // the product choice. Runs once.
   useEffect(() => {
+    let savedCode = "";
     try {
       const raw = sessionStorage.getItem(DRAFT_KEY);
       if (raw) {
         const draft = JSON.parse(raw);
         if (draft && typeof draft === "object") {
+          savedCode = String(draft.friends_code || "");
           setState((s) => ({
             ...s,
             ...draft,
             photos: Array.isArray(draft.photos) ? draft.photos : [],
             theme_photos: Array.isArray(draft.theme_photos) ? draft.theme_photos : [],
+            extra_people: Array.isArray(draft.extra_people) ? draft.extra_people : [],
             from_photo: draft.from_photo && typeof draft.from_photo === "object" ? draft.from_photo : {},
             product: FOR_SALE.some((p) => p.id === draft.product) ? draft.product : s.product,
           }));
-          // A restored draft with an explicit level counts as a manual pick.
-          if (draft.reading_level && draft.reading_level !== NOT_SURE_LEVEL) manualLevelPick.current = true;
         }
       }
     } catch {
@@ -201,6 +215,12 @@ export default function OrderForm() {
     if (child && child.trim()) {
       setState((s) => (s.child_name.trim() ? s : { ...s, child_name: child.trim() }));
     }
+    // Topic pages (/for/hockey) link here with ?loves=.
+    const lovesParam = (params.get("loves") || "").trim().slice(0, 60);
+    if (lovesParam) setState((s) => (s.loves.trim() ? s : { ...s, loves: lovesParam }));
+    // A link can carry the free code: /order?code=...
+    const linkCode = (params.get("code") || "").trim().slice(0, 40) || savedCode;
+    if (linkCode) void tryCode(linkCode);
     draftLoadedRef.current = true;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -219,8 +239,29 @@ export default function OrderForm() {
   const isSubscription = product.cadence !== "one_time";
   const isDigital = product.id === "digital";
   const withCopy = state.digital_copy && !isSubscription && !isDigital;
+  const people = state.extra_people.filter((p) => p.name.trim());
+  const extras = priceExtras(isSubscription || isDigital ? {} : { digitalCopy: withCopy, readAlong: state.parent_read_along, people: people.length });
+  const total = (product.priceCents + extras.cents) / 100;
+  const tag = (cents: number) => (hasCode ? "Free" : `$${cents / 100}`);
+  const setPerson = (i: number, change: Partial<{ name: string; look: string }>) =>
+    update("extra_people", state.extra_people.map((p, n) => (n === i ? { ...p, ...change } : p)));
+  const levelPick = LEVEL_PICKS.find((l) => l.value === state.reading_level);
+
+  /** Asks the site whether a free code is good, so the family knows before filling anything in. */
+  async function tryCode(code: string) {
+    if (!code.trim()) return setCodeNote("Type your code first.");
+    setCodeNote("Checking...");
+    try {
+      const res = await fetch("/api/code", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ code }) });
+      const d = await res.json().catch(() => ({}));
+      if (!res.ok || !d.ok) { setCodeOk(false); return setCodeNote(d.error || "That code didn't work. Check it and try again."); }
+      setCodeOk(true); setCodeNote(""); setError(null); setErrorAt("");
+      setState((s) => ({ ...s, friends_code: code.trim(), product: s.product.includes("set") && !s.friends_code ? "paperback_single" : s.product }));
+    } catch { setCodeNote("We couldn't check that code. Please try again."); }
+  }
 
   function update<K extends keyof FormState>(key: K, value: FormState[K]) {
+    if (error) { setError(null); setErrorAt(""); } // they're fixing it
     setState((s) => ({ ...s, [key]: value }));
   }
 
@@ -274,7 +315,7 @@ export default function OrderForm() {
 
   async function handleFiles(files: FileList | null, target: "photos" | "theme_photos" = "photos") {
     if (!files || files.length === 0) return;
-    setError(null);
+    setError(null); setErrorAt("");
     setUploading(true);
     try {
       const remaining = 3 - state[target].length;
@@ -322,31 +363,45 @@ export default function OrderForm() {
     }
   }
 
-  const hasCode = !!state.friends_code.trim() && !isSubscription;
+  const hasCode = codeOk && !isSubscription;
   const looks = [state.hair, state.eyes, state.skin_tone, state.glasses, state.clothing].filter((x) => x.trim());
 
-  function validateStep(s: number): string | null {
+  /** What still needs fixing on a step: the words to show, and which question to show them beside. */
+  function validateStep(s: number): [string, string] | null {
     const child = state.child_name.trim();
     if (s === 1) {
-      if (uploading) return "One moment, your photo is still uploading.";
-      if (!child) return "Please add your child's first name.";
-      if (!/\d/.test(state.child_age)) return "Please add their age.";
-      if (people.length > 1 && picked === null && !state.photo_note.trim()) return `Please tap which one is ${child}.`;
+      if (!child) return ["Please add your child's first name.", "name"];
+      if (!/\d/.test(state.child_age)) return ["Please add their age.", "name"];
+      if (!state.reading_level) return [`Please pick ${child}'s reading level.`, "level"];
+      if (uploading) return ["One moment, your photo is still uploading.", "photo"];
+      if (faces.length > 1 && picked === null && !state.photo_note.trim())
+        return [`There's more than one person in your photo. Tap the one that is ${child}, so we draw the right person.`, "photo"];
       if (!state.photos.length && !state.hair.trim() && !state.look_notes.trim())
-        return `Please add a photo of ${child}, or tell us how they look.`;
-      if (!splitLoves(state.loves).length) return `Please add something ${child} loves.`;
+        return [`Please add a photo of ${child}, or tell us how they look.`, "photo"];
+      if (!splitLoves(state.loves).length) return [`Please add something ${child} loves.`, "loves"];
+      if (state.extra_people.some((p) => !p.name.trim())) return ["Please name the extra character, or tap Remove.", "extras"];
     }
     if (s === 2) {
-      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(state.parent_email.trim())) return "Please add your email.";
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(state.parent_email.trim())) return ["Please add your email.", "email"];
       if (hasCode && !isDigital) {
-        if (!state.parent_name.trim()) return "Please add your name.";
+        if (!state.parent_name.trim()) return ["Please add your name.", "address"];
         if (!state.shipping_street.trim() || !state.shipping_city.trim() || !state.shipping_state.trim() || !/^\d{5}/.test(state.shipping_zip.trim()))
-          return "Please finish the mailing address.";
+          return ["Please finish the mailing address.", "address"];
       }
-      if (!state.consent) return "Please check the box about your photos and details.";
+      if (!state.consent) return ["Please check the box that says we can use your photos and details.", "agree"];
     }
     return null;
   }
+
+  /** Goes to the step with the problem, and shows it right beside the question. */
+  function showProblem(onStep: number, [message, at]: [string, string]) {
+    setStep(onStep);
+    setError(message);
+    setErrorAt(at);
+    setTimeout(() => document.querySelector(".notice.error")?.scrollIntoView({ block: "center", behavior: "smooth" }), 60);
+  }
+  /** The error message, drawn beside question `at`. */
+  const problem = (at: string) => (error && errorAt === at ? <div className="notice error" role="alert">{error}</div> : null);
 
   // Each step opens at the progress bar, not back up at the page heading.
   function toForm() {
@@ -356,30 +411,36 @@ export default function OrderForm() {
 
   function next() {
     const err = validateStep(step);
-    if (err) {
-      setError(err);
-      return;
-    }
-    setError(null);
+    if (err) return showProblem(step, err);
+    // Still reading the photo: wait, then carry on by itself. It may need to ask which person is the child.
+    if (step === 1 && reading === "waiting") return setHolding(true);
+    setError(null); setErrorAt("");
     setStep((s) => Math.min(TOTAL_STEPS, s + 1));
     toForm();
   }
 
   function back() {
-    setError(null);
+    setError(null); setErrorAt("");
     setStep((s) => Math.max(1, s - 1));
     toForm();
   }
 
+  useEffect(() => {
+    if (!holding || reading === "waiting") return;
+    setHolding(false);
+    next();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [holding, reading]);
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    const err = validateStep(1) || validateStep(2);
-    if (err) {
-      setError(err);
-      return;
+    for (const n of [1, 2]) {
+      const err = validateStep(n);
+      if (err) return showProblem(n, err);
     }
+    setErrorAt("");
     setSubmitting(true);
-    setError(null);
+    setError(null); setErrorAt("");
     try {
       // Paying by card, Stripe asks for the name and address, and can fill them in with Apple Pay or Google Pay.
       const shipping_address = isDigital || !hasCode
@@ -401,10 +462,11 @@ export default function OrderForm() {
       const payload = {
         ...answers,
         lesson: lessonText(lesson, lesson_note),
+        came_from: cameFrom(),
         parent_name: hasCode ? state.parent_name : "",
         theme_1: themes[0] || "", theme_2: themes[1] || "", theme_3: themes[2] || "",
         special_details: [themes.slice(3).length ? `Also loves: ${themes.slice(3).join(", ")}` : "", state.special_details].filter(Boolean).join("\n"),
-        digital_copy: withCopy, shipping_address, friends_code: isSubscription ? "" : state.friends_code };
+        digital_copy: withCopy, extra_people: people, shipping_address, friends_code: hasCode ? state.friends_code : "" };
       const res = await fetch("/api/checkout", {
         method: "POST",
         headers: { "content-type": "application/json" },
@@ -426,6 +488,20 @@ export default function OrderForm() {
         <p className="step-count">Step {step} of {TOTAL_STEPS}: {STEP_TITLES[step - 1]}</p>
 
         <form onSubmit={handleSubmit} className="intake-form" noValidate>
+          {hasCode ? (
+            <p className="code-ok" role="status"><span><strong>Your code works. This book is free.</strong> No payment needed.</span>
+              <button type="button" className="linkish" onClick={() => { setCodeOk(false); setCodeOpen(false); update("friends_code", ""); }}>Remove</button></p>
+          ) : codeOpen ? (
+            <div className="code-box">
+              <label>Your code
+                <input value={state.friends_code} onChange={(e) => { update("friends_code", e.target.value); setCodeNote(""); }} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void tryCode(state.friends_code); } }} maxLength={40} autoComplete="off" autoCapitalize="characters" autoFocus />
+              </label>
+              <button type="button" className="button secondary" onClick={() => void tryCode(state.friends_code)}>Use code</button>
+              {codeNote && <p role="status">{codeNote}</p>}
+            </div>
+          ) : (
+            <p className="code-ask">Have a code for a free book? <button type="button" className="linkish" onClick={() => setCodeOpen(true)}>Enter it here</button></p>
+          )}
           {step === 1 && (
             <div className="card">
               <h3 className="legend">Tell us about your child</h3>
@@ -439,7 +515,17 @@ export default function OrderForm() {
                   <input type="text" inputMode="numeric" value={state.child_age} onChange={(e) => update("child_age", e.target.value)} maxLength={12} required aria-required="true" />
                 </label>
               </div>
+              {problem("name")}
+              <label>
+                Reading level
+                <select value={state.reading_level} onChange={(e) => update("reading_level", e.target.value)} required aria-required="true">
+                  <option value="">Pick one</option>
+                  {LEVEL_PICKS.map((l) => <option key={l.value} value={l.value}>{l.label}</option>)}
+                </select>
+                {levelPick?.line && <span className="hint">A page at this level: &ldquo;{levelPick.line}&rdquo;</span>}
+              </label>
 
+              {problem("level")}
               <div className="photo-upload photo-first">
                 <div className="photo-thumbs">
                   {state.photos.map((url, i) => (
@@ -470,22 +556,24 @@ export default function OrderForm() {
                 {reading === "failed" && (
                   <p className="look-note waiting" role="status">We couldn&apos;t read this photo, but we&apos;ll still use it to draw. Please describe them below.</p>
                 )}
-                {reading === "done" && people.length > 1 && (
+                {reading === "done" && faces.length > 1 && (
                   <fieldset className="who-picker">
-                    <legend>Which one is {state.child_name.trim() || "your child"}?</legend>
-                    {people.map((p, i) => (
-                      <button key={i} type="button" aria-pressed={picked === i} onClick={() => { setPicked(i); fillFrom(p, true); setError(null); }}>
+                    <legend>In your photo, which one is {state.child_name.trim() || "your child"}?</legend>
+                    {problem("photo") || <p className="hint">We see {faces.length} people. Tap the right one, so we draw the right person.</p>}
+                    {faces.map((p, i) => (
+                      <button key={i} type="button" aria-pressed={picked === i} onClick={() => { setPicked(i); fillFrom(p, true); setError(null); setErrorAt(""); }}>
                         {(p.where || p.clothing || `Person ${i + 1}`).replace(/^./, (c) => c.toUpperCase())}
                       </button>
                     ))}
                   </fieldset>
                 )}
-                {state.photos.length > 0 && reading !== "waiting" && people.length === 0 && (
+                {state.photos.length > 0 && reading !== "waiting" && faces.length === 0 && (
                   <label>
-                    Which one is {state.child_name.trim() || "your child"}? (only if the photo shows more than one person)
+                    In your photo, which one is {state.child_name.trim() || "your child"}? (only if it shows more than one person)
                     <input value={state.photo_note} onChange={(e) => update("photo_note", e.target.value)} placeholder="Front left, blue shirt" maxLength={200} />
                   </label>
                 )}
+                {!(reading === "done" && faces.length > 1) && problem("photo")}
                 {looks.length > 0 && !editLook && (
                   <div className="look-note" role="status">
                     <span aria-hidden="true">&#10003;</span>
@@ -573,6 +661,7 @@ export default function OrderForm() {
                 ))}
               </div>
 
+              {problem("loves")}
               <label>
                 Add a lesson? <span className="hint">Optional. The story shows it. It never preaches.</span>
                 <select value={state.lesson} onChange={(e) => update("lesson", e.target.value)}>
@@ -598,19 +687,12 @@ export default function OrderForm() {
               <details className="more">
                 <summary>Add more details (optional)</summary>
                 <label>
-                  Reading level
-                  <select value={state.reading_level} onChange={(e) => { manualLevelPick.current = e.target.value !== NOT_SURE_LEVEL; update("reading_level", e.target.value); }}>
-                    <option>{NOT_SURE_LEVEL}</option>
-                    {LEVEL_STRINGS.slice(1).map((x) => <option key={x}>{x}</option>)}
-                  </select>
-                </label>
-                <label>
                   Names and details that matter
                   <textarea value={state.special_details} onChange={(e) => update("special_details", e.target.value)} rows={3} placeholder={"Our dog Bella is brown and loves tennis balls. His jersey number is 55. He calls his grandma Nana."} />
                 </label>
               <div className="photo-upload">
                 <p className="photo-upload-label">Photos of the things they love (optional, up to 3)</p>
-                <p className="photo-upload-hint">A real pet, stuffed animal, person or place? Add a photo and we can draw that one.</p>
+                <p className="photo-upload-hint">A real pet, stuffed animal or place? Add a photo and we can draw that one.</p>
                 <div className="photo-thumbs">
                   {state.theme_photos.map((url, i) => (
                     <div key={url} className="photo-thumb">
@@ -635,15 +717,40 @@ export default function OrderForm() {
                   )}
                 </div>
               </div>
-
-                <label className="check-row">
-                  <input type="checkbox" checked={state.parent_read_along} onChange={(e) => update("parent_read_along", e.target.checked)} />
-                  <span>
-                    Add a second line on each page for a grown-up to read aloud.{" "}
-                    <button type="button" className="linkish" onClick={(e) => { e.preventDefault(); e.stopPropagation(); setShowReadAlongInfo(true); }}>How it works</button>
-                  </span>
-                </label>
               </details>
+
+              {!isSubscription && !isDigital && (
+                <fieldset className="extras">
+                  <legend>Extras (optional)</legend>
+                  {problem("extras")}
+                  {state.extra_people.map((p, i) => (
+                    <div key={i} className="extra-person">
+                      <p><strong>{i === 0 ? "Second" : "Third"} character, {tag(EXTRA_CHARACTER.priceCents)}</strong>
+                        <button type="button" className="linkish" onClick={() => setState((s) => ({ ...s, extra_people: s.extra_people.filter((_, n) => n !== i) }))}>Remove</button></p>
+                      <label>Who are they?<input type="text" value={p.name} onChange={(e) => setPerson(i, { name: e.target.value })} placeholder="Grandpa Joe" maxLength={60} /></label>
+                      <label>How do they look?<input type="text" value={p.look} onChange={(e) => setPerson(i, { look: e.target.value })} placeholder="Gray beard, round glasses, red cap" maxLength={160} /></label>
+                    </div>
+                  ))}
+                  {state.extra_people.length < MAX_EXTRA_PEOPLE && (
+                    <button type="button" className="extra-add" onClick={() => setState((s) => ({ ...s, extra_people: [...s.extra_people, { name: "", look: "" }] }))}>
+                      <span>+ Add {state.extra_people.length ? "a third character" : "someone they love to the story"}</span><strong>{tag(EXTRA_CHARACTER.priceCents)}</strong>
+                    </button>
+                  )}
+                  <label className="check-row extra-row">
+                    <input type="checkbox" checked={state.parent_read_along} onChange={(e) => update("parent_read_along", e.target.checked)} />
+                    <span>
+                      A second line on each page for a grown-up to read aloud{" "}
+                      <button type="button" className="linkish" onClick={(e) => { e.preventDefault(); e.stopPropagation(); setShowReadAlongInfo(true); }}>How it works</button>
+                    </span>
+                    <strong>{tag(READ_ALONG.priceCents)}</strong>
+                  </label>
+                  <label className="check-row extra-row">
+                    <input type="checkbox" checked={state.digital_copy} onChange={(e) => update("digital_copy", e.target.checked)} />
+                    <span>A digital copy to read on a phone or tablet</span>
+                    <strong>{tag(DIGITAL_COPY.priceCents)}</strong>
+                  </label>
+                </fieldset>
+              )}
             </div>
           )}
 
@@ -655,7 +762,7 @@ export default function OrderForm() {
                   <label key={p.id} className={`format-row${state.product === p.id ? " checked" : ""}`}>
                     <input type="radio" name="product" value={p.id} checked={state.product === p.id} onChange={() => update("product", p.id)} />
                     <span className="name">{p.name}{p.bestValue && <em>Best value</em>}</span>
-                    <strong>{p.priceLabel}</strong>
+                    <strong>{hasCode ? "Free" : p.priceLabel}</strong>
                   </label>
                 ))}
               </div>
@@ -664,7 +771,7 @@ export default function OrderForm() {
                 <label className="check-row addon-row">
                   <input type="checkbox" checked={state.digital_copy} onChange={(e) => update("digital_copy", e.target.checked)} />
                   <span>
-                    <strong>Add a digital copy for ${DIGITAL_COPY.priceCents / 100}</strong>
+                    <strong>Add a digital copy{hasCode ? ", free" : ` for ${tag(DIGITAL_COPY.priceCents)}`}</strong>
                     <span className="hint" style={{ fontWeight: 400 }}>{DIGITAL_COPY.blurb}</span>
                   </span>
                 </label>
@@ -675,8 +782,9 @@ export default function OrderForm() {
                 <input type="email" value={state.parent_email} autoComplete="email" inputMode="email" onChange={(e) => update("parent_email", e.target.value)} required aria-required="true" />
               </label>
 
+              {problem("email")}
               <details className="more">
-                <summary>Gift message, notes or a code (optional)</summary>
+                <summary>Gift message or notes (optional)</summary>
                 <label>
                   Gift message <span className="hint">Free. Printed at the front of the book.</span>
                   <input value={state.gift_message} onChange={(e) => update("gift_message", e.target.value)} placeholder="For Mia. Love, Grandma" maxLength={160} />
@@ -692,16 +800,11 @@ export default function OrderForm() {
                     <span className="hint" style={{ fontWeight: 400 }}>We&apos;ll wait for your answer before we make the rest, so the book takes longer.</span>
                   </span>
                 </label>
-                {!isSubscription && (
-                  <label>
-                    Friends &amp; family code
-                    <input value={state.friends_code} onChange={(e) => update("friends_code", e.target.value)} maxLength={40} autoComplete="off" autoCapitalize="characters" />
-                  </label>
-                )}
               </details>
 
               {hasCode && !isDigital && (
                 <div className="code-address">
+                  {problem("address")}
                   <p><strong>Where should we mail it?</strong></p>
                   <label>
                     Your name
@@ -771,40 +874,21 @@ export default function OrderForm() {
                 </div>
               )}
 
-              <label
-                style={{
-                  flexDirection: "row",
-                  display: "flex",
-                  alignItems: "flex-start",
-                  gap: 10,
-                  fontWeight: 500,
-                }}
-              >
-                <input
-                  type="checkbox"
-                  checked={state.consent}
-                  onChange={(e) => update("consent", e.target.checked)}
-                  style={{ width: "auto", marginTop: 4 }}
-                  aria-required="true"
-                />
-                <span>
-                  We have kids too. We use what you share only to make this book. Nothing is
-                  shown publicly, and we delete your photos two weeks after the book arrives. I confirm
-                  I have the right to use any photos I&apos;ve uploaded, including any photos of
-                  children.{" "}
-                  <button
-                    type="button"
-                    className="photo-info-link"
-                    onClick={(e) => { e.preventDefault(); e.stopPropagation(); setShowPhotoInfo(true); }}
-                  >
-                    How we use your photos &rarr;
-                  </button>
-                </span>
-              </label>
+              {problem("agree")}
+              <div className="agree">
+                <label className="check-row">
+                  <input type="checkbox" checked={state.consent} onChange={(e) => update("consent", e.target.checked)} aria-required="true" />
+                  <span><strong>Yes, use my photos and details to make this book.</strong> I have the right to share them, including any photos of children.</span>
+                </label>
+                <p className="hint">
+                  We have kids too. We use what you share only for this book, show nothing publicly, and delete your photos two weeks after it arrives.{" "}
+                  <button type="button" className="linkish" onClick={() => setShowPhotoInfo(true)}>How we use your photos</button>
+                </p>
+              </div>
             </div>
           )}
 
-          {error && <div className="notice error" role="alert">{error}</div>}
+          {error && !errorAt && <div className="notice error" role="alert">{error}</div>}
 
           <div className="step-nav">
             {step > 1 && (
@@ -813,19 +897,19 @@ export default function OrderForm() {
               </button>
             )}
             {step < TOTAL_STEPS && (
-              <button type="button" className="button primary" onClick={next}>
-                Continue &rarr;
+              <button type="button" className="button primary" onClick={next} disabled={holding}>
+                {holding ? "Looking at your photo..." : <>Continue &rarr;</>}
               </button>
             )}
             {step === TOTAL_STEPS && (
               <button type="submit" className="button primary" disabled={submitting}>
                 {submitting
-                  ? !isSubscription && state.friends_code.trim() ? "Placing your order..." : "Redirecting to checkout..."
-                  : !isSubscription && state.friends_code.trim()
+                  ? hasCode ? "Placing your order..." : "Redirecting to checkout..."
+                  : hasCode
                     ? "Place my free order"
                     : isSubscription
                       ? "Subscribe & checkout"
-                      : `Continue to payment, $${(product.priceCents + (withCopy ? DIGITAL_COPY.priceCents : 0)) / 100}`}
+                      : `Continue to payment, $${total}`}
               </button>
             )}
           </div>
@@ -870,11 +954,11 @@ export default function OrderForm() {
           <p className="summary-eyebrow">Your order</p>
           <h3 className="summary-product">{product.name}</h3>
           <p className="summary-price">
-            {withCopy ? `$${(product.priceCents + DIGITAL_COPY.priceCents) / 100}` : product.priceLabel}
+            {hasCode ? "Free" : extras.cents ? `$${total}` : product.priceLabel}
           </p>
-          {withCopy && <p className="summary-billed">{product.priceLabel} + ${DIGITAL_COPY.priceCents / 100} digital copy</p>}
+          {extras.rows.map((r) => <p key={r.name} className="summary-billed">+ {hasCode ? "" : `$${(r.cents * r.quantity) / 100} `}{r.name.toLowerCase()}{r.quantity > 1 && ` x${r.quantity}`}</p>)}
           {product.cadence !== "one_time" && <p className="summary-billed">First season $89, then $69 each season · cancel any time</p>}
-          {product.perBookLabel && <p className="summary-per">{product.perBookLabel}</p>}
+          {product.perBookLabel && !hasCode && <p className="summary-per">{product.perBookLabel}</p>}
           <hr />
           {state.child_name && (
             <p className="summary-row"><strong>For:</strong> {state.child_name}{state.child_age && `, age ${state.child_age}`}</p>
@@ -887,9 +971,6 @@ export default function OrderForm() {
           )}
           {lessonText(state.lesson, state.lesson_note) && (
             <p className="summary-row"><strong>Lesson:</strong> {lessonText(state.lesson, state.lesson_note)}</p>
-          )}
-          {state.parent_read_along && (
-            <p className="summary-row"><strong>Read-Along:</strong> Parent lines added</p>
           )}
           {(state.photos.length + state.theme_photos.length) > 0 && (
             <p className="summary-row"><strong>Photos:</strong> {state.photos.length + state.theme_photos.length} attached</p>

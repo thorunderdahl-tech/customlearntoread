@@ -334,7 +334,7 @@ export default function Home() {
             Want to build vocabulary while they learn to sound out words? Add an
             optional grown-up read-aloud line to every page &mdash; richer language
             for you to read together, while your child reads their own simple line.
-            Choose it when you order.{" "}
+            Add it when you order for $12.{" "}
             <Link href="/reading-approach">How it works &rarr;</Link>
           </p>
         </div>
@@ -516,7 +516,7 @@ export default function Home() {
             <summary>What are Parent Read-Along Lines?</summary>
             <p>
               An optional feature you can turn on when you order &mdash; it&apos;s
-              off by default and free. Each page gets a second line, smaller and in
+              off by default. It adds $12 to your order. Each page gets a second line, smaller and in
               italics, for a grown-up to read aloud, with richer words and a fuller
               story. Your child still reads their own simple line at their level.
               It&apos;s a gentle way to support reading comprehension while they
