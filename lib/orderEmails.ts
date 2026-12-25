@@ -17,11 +17,19 @@ export function emailDrafts(f: Fields): EmailDraft[] {
   const book = several ? "books" : "book";
   const track = get(f, "Tracking link");
   const bye = "Thank you,\nThor and Lydia\nCustom Learn to Read";
+  const looksFirst = get(f, "Preview first") === "Yes";
+  const steps = [
+    `We write the story and check every word against ${own} reading level.`,
+    ...(looksFirst
+      ? [`We draw two pictures and email them to you, like you asked. Reply and tell us if they look like ${child}.`, "Once you say yes, we draw the rest and check every page."]
+      : [`We draw ${child} into it and check every page.`]),
+    "We print it and mail it to you.",
+  ];
   const out: EmailDraft[] = [
     {
       kind: "received", label: "We got your order", when: "Sent by itself after payment",
       subject: `We're making ${own} ${book}`,
-      body: `${hi}\n\nThank you! We have everything we need to start ${own} ${book}.\n\nHere's what happens next:\n\n1. We write the story and check every word against ${own} reading level.\n2. We draw ${child} into it and check every page.\n3. We print it and mail it to you.\n\n${SHIPPING_NOTE}${get(f, "Preview first") === "Yes" ? "\n\nYou asked to see two pictures first. We'll email them to you and wait for your answer before we make the rest." : ""}\n\nWe'll email you when it ships. If you need to change anything, just reply to this email.\n\nWe keep your photos until two weeks after ${own} ${book} arrive${several ? "" : "s"}, then we delete them.\n\n${bye}`,
+      body: `${hi}\n\nThank you! We have everything we need to start ${own} ${book}.\n\nHere's what happens next:\n\n${steps.map((x, n) => `${n + 1}. ${x}`).join("\n")}\n\n${SHIPPING_NOTE}${looksFirst ? " Time spent waiting for your answer adds to that." : ""}\n\nWe'll email you when it ships. If you need to change anything, just reply to this email.\n\nWe keep your photos until two weeks after ${own} ${book} arrive${several ? "" : "s"}, then we delete them.\n\n${bye}`,
     },
     {
       kind: "photo", label: "Ask for a better photo", when: "When we can't see their face well",
