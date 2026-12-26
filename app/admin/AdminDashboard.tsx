@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { FULFILLMENT_STATUSES, isTestOrder, type AirtableOrder } from "@/lib/airtable";
 import { emailDrafts } from "@/lib/orderEmails";
 import { hasDigitalCopy } from "@/lib/products";
+import OldPhotos from "./OldPhotos";
 
 type Props = { initialOrders: AirtableOrder[]; loadError: string | null; deskUrl?: string };
 
@@ -191,6 +192,7 @@ export default function AdminDashboard({ initialOrders, loadError, deskUrl }: Pr
         </div>
         <div style={{ display: "flex", gap: 8 }}>
           {deskUrl && <a className="admin-btn admin-btn-dark" href={deskUrl} target="_blank" rel="noreferrer">Approve books</a>}
+          <a className="admin-btn" href="/admin/marketing">Marketing</a>
           <button className="admin-btn" onClick={() => window.location.reload()}>
             Refresh
           </button>
@@ -199,6 +201,7 @@ export default function AdminDashboard({ initialOrders, loadError, deskUrl }: Pr
 
       {loadError && <div className="admin-error">{loadError}</div>}
       {rowError && <div className="admin-error">{rowError}</div>}
+      <OldPhotos />
 
       {statusFilter === TO_DO && (
         <div className="todo-list">

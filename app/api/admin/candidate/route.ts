@@ -1,4 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
+import { parsePhotoRef } from "@/lib/photos";
+import { readPhoto } from "@/lib/photoStore";
 
 export const runtime = "nodejs";
 
@@ -8,10 +10,15 @@ export const runtime = "nodejs";
 // Only blob storage URLs are allowed — this must never become an open proxy.
 export async function GET(req: NextRequest) {
   const src = req.nextUrl.searchParams.get("src") || "";
+  const ref = parsePhotoRef(src); // a customer photo, in private storage
+  if (ref) {
+    const bytes = await readPhoto(ref).catch(() => null);
+    if (!bytes) return NextResponse.json({ error: "Photo not found" }, { status: 404 });
+    return new NextResponse(new Uint8Array(bytes), { headers: { "content-type": "image/jpeg", "cache-control": "private, no-store" } });
+  }
   let host = "";
   try { host = new URL(src).hostname; } catch { /* invalid URL */ }
-  // Blob = pipeline art + supplied references; Cloudinary = the photos parents
-  // upload on the order form (the "Reference photos" column).
+  // Blob = pipeline art + character sheets; Cloudinary = photos on older orders that haven't been moved yet.
   // Airtable attachments = files dropped on the order's "Art Files for Reference".
   if (!/\.blob\.vercel-storage\.com$/.test(host) && host !== "res.cloudinary.com" && !/\.airtableusercontent\.com$/.test(host)) {
     return NextResponse.json({ error: "Only blob storage, order-photo and Airtable attachment URLs are allowed" }, { status: 400 });

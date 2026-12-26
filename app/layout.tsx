@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Analytics } from "@vercel/analytics/next";
 import FooterSignup from "./components/FooterSignup";
+import CameFrom from "./components/CameFrom";
 import SiteHeader from "./components/SiteHeader";
 import localFont from "next/font/local";
 import "./globals.css";
@@ -45,6 +46,7 @@ export default function RootLayout({
   return (
     <html lang="en" className={`${body.variable} ${book.variable}`}>
       <body>
+        <CameFrom />
         <SiteHeader />
         <main>{children}</main>
         <footer className="site-footer">

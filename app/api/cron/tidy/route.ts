@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { del, list } from "@vercel/blob";
 import { listOrders, updateOrderRecord } from "@/lib/airtable";
-import { PHOTO_PREFIX, photosDue } from "@/lib/photos";
+import { isPublicPhotoPath, photoKey, PHOTO_PREFIX, photosDue } from "@/lib/photos";
+import { deletePhotos, photosReady, storedPhotos } from "@/lib/photoStore";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -29,30 +30,34 @@ export async function GET(req: NextRequest) {
     theme: o.fields?.["Theme photos"],
     photos: [...links(o.fields?.["Reference photos"]), ...links(o.fields?.["Theme photos"])],
   }));
-  // The admin tool keeps its own copy of a child's photo under refs/ and shares it across the
-  // books in a set, so copies follow the same rule: every book that uses one must have arrived.
+  // One photo can be shared across the books in a set, so every book that uses it must have arrived.
+  const priv = photosReady() ? await storedPhotos() : [];
+  // Photos from before private storage, until they're moved (see /api/admin/photos).
   const stored: string[] = [];
   for (const prefix of [PHOTO_PREFIX, "refs/"]) {
     let cursor: string | undefined;
     do {
       const page = await list({ prefix, cursor, limit: 1000 });
-      stored.push(...page.blobs.filter((b) => prefix === PHOTO_PREFIX || /\/photo-\d+\.jpg$/.test(b.pathname)).map((b) => b.url));
+      stored.push(...page.blobs.filter((b) => isPublicPhotoPath(b.pathname)).map((b) => b.url));
       cursor = page.hasMore ? page.cursor : undefined;
     } while (cursor);
   }
-  const due = photosDue(stored, facts, Date.now());
+  const now = Date.now();
+  const duePrivate = photosDue(priv, facts, now), duePublic = photosDue(stored, facts, now);
+  const due = [...duePrivate, ...duePublic];
 
   if (!dry && due.length) {
-    await del(due);
+    await deletePhotos(duePrivate);
+    if (duePublic.length) await del(duePublic);
     const gone = new Set(due);
-    for (const o of facts.filter((f) => f.photos.some((p) => gone.has(p)))) {
+    for (const o of facts.filter((f) => f.photos.some((p) => gone.has(photoKey(p))))) {
       try {
-        const left = (v: unknown) => links(v).filter((u) => !gone.has(u)).join("\n");
+        const left = (v: unknown) => links(v).filter((u) => !gone.has(photoKey(u))).join("\n");
         await updateOrderRecord(o.id, { "Reference photos": left(o.child), "Theme photos": left(o.theme), "Photos deleted on": new Date().toISOString().slice(0, 10) });
       } catch (e: any) {
         console.error("tidy: could not note the deletion on", o.id, e?.message || e);
       }
     }
   }
-  return NextResponse.json({ ok: true, dry, stored: stored.length, deleted: dry ? 0 : due.length, due: due.length });
+  return NextResponse.json({ ok: true, dry, stored: priv.length + stored.length, stillPublic: stored.length, deleted: dry ? 0 : due.length, due: due.length });
 }

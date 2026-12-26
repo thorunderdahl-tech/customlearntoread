@@ -1,4 +1,5 @@
 import type { MetadataRoute } from "next";
+import { TOPICS } from "@/lib/topics";
 import { POPULAR_NAMES, nameToSlug } from "@/lib/names";
 
 const siteUrl =
@@ -19,6 +20,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: `${siteUrl}/about`, lastModified: now, priority: 0.7, changeFrequency: "monthly" },
     { url: `${siteUrl}/privacy`, lastModified: now, priority: 0.3, changeFrequency: "yearly" },
     { url: `${siteUrl}/terms`, lastModified: now, priority: 0.3, changeFrequency: "yearly" },
+    ...TOPICS.map((t) => ({ url: `${siteUrl}/for/${t.slug}`, lastModified: now, priority: 0.8, changeFrequency: "monthly" as const })),
     ...namePages,
   ];
 }

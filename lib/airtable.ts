@@ -161,6 +161,7 @@ export function orderToAirtableFields(o: Record<string, any>): Fields {
     "Parent read-along": o.parent_read_along ? "Yes" : "",
     "Reference photos": photos.join("\n"),
     "Theme photos": themePhotos.join("\n"),
+    ...(o.came_from ? { "Came from": String(o.came_from).slice(0, 60) } : {}),
     ...(o.lesson ? { Lesson: String(o.lesson).slice(0, 200) } : {}),
     // Which person in the photo is the child.
     ...(o.photo_note ? { "Photo subject": String(o.photo_note) } : {}),

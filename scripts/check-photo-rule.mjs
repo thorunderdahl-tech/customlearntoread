@@ -13,8 +13,7 @@ async function load(file) {
   writeFileSync(out, code.replace(/"@\/lib\/(\w+)"/g, (_, n) => `"./lib_${n}_ts.mjs"`));
   return import(pathToFileURL(out).href);
 }
-process.env.BLOB_READ_WRITE_TOKEN = "vercel_blob_rw_AbC123_secret";
-const { photosDue, isStoredPhoto } = await load("lib/photos.ts");
+const { photosDue, parsePhotoRef, photoLink, photoPath, photoKey, isPublicPhoto } = await load("lib/photos.ts");
 const { cleanPeople } = await load("lib/photoLook.ts");
 const { trackingLink } = await load("lib/shipped.ts");
 await load("lib/products.ts");
@@ -36,9 +35,17 @@ assert.equal(due(), 0, "no order at all");
 assert.equal(due(order({ createdTime: "2026-07-01T00:00:00Z" })), 0, "ordered before the rule");
 assert.equal(due(order({}), order({ status: "Abandoned" })), 1, "an unpaid copy of the same order doesn't hold it");
 
-const host = "https://abc123.public.blob.vercel-storage.com";
-assert.ok(isStoredPhoto(`${host}/customer-photos/3f-9a.jpg`));
-for (const bad of [`${host}/books/x.jpg`, "https://evil.public.blob.vercel-storage.com/customer-photos/a.jpg", `${host}/customer-photos/../books/a.jpg`, "http://169.254.169.254/", null]) assert.ok(!isStoredPhoto(bad), String(bad));
+// Links: private ones name a file, never a place to fetch from. Old public ones are recognized so they can be moved.
+const ref = { owner: "3f2a1b4c-0000-4000-8000-123456789abc", id: "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee" };
+assert.deepEqual(parsePhotoRef(photoLink(ref)), ref);
+assert.deepEqual(parsePhotoRef(photoLink(ref, "https://customlearntoread.com/")), ref);
+assert.equal(photoKey(photoLink(ref, "https://customlearntoread.com")), photoPath(ref));
+for (const bad of [null, 7, "", "/api/photo/look", `/api/photo/${ref.owner}/../${ref.id}`, `/api/photo/a/b/${ref.id}`, `${photoLink(ref)}?x=1`, `${photoLink(ref)}\n`, `javascript:/api/photo/${ref.owner}/${ref.id}`, "https://abc.public.blob.vercel-storage.com/customer-photos/a.jpg"]) assert.equal(parsePhotoRef(bad), null, String(bad));
+assert.equal(photosDue([photoPath(ref)], [order({ photos: [photoLink(ref, "https://customlearntoread.com")] })], now).length, 1, "a private photo is matched to its order");
+assert.equal(photosDue([photoPath(ref)], [order({ photos: [photoLink(ref, "https://customlearntoread.com")], deliveredOn: on(5) })], now).length, 0, "and kept until two weeks after it arrives");
+const old = "https://abc123.public.blob.vercel-storage.com";
+for (const yes of [`${old}/customer-photos/3f-9a.jpg`, `${old}/refs/recAAAAAAAAAAAAAA/photo-17.jpg`, "https://res.cloudinary.com/x/image/upload/a.jpg"]) assert.ok(isPublicPhoto(yes), yes);
+for (const no of [`${old}/books/x.pdf`, `${old}/refs/recAAAAAAAAAAAAAA/sheet-17.jpg`, `${old}/candidates/r/p1.png`, photoLink(ref, "https://customlearntoread.com"), null]) assert.ok(!isPublicPhoto(no), String(no));
 
 assert.deepEqual(cleanPeople("sorry"), []);
 assert.deepEqual(cleanPeople('{"people":[]}'), []);
