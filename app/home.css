@@ -28,21 +28,20 @@
 .ap-hero-art { display: grid; justify-items: center; gap: 22px; text-align: center; }
 .ap-cover { position: relative; width: min(100%, 390px); border-radius: 3px 10px 10px 3px; overflow: hidden; box-shadow: 0 30px 50px -22px #1b1d2259, 0 4px 14px #1b1d221a, 0 0 0 1px #1b1d220d; }
 .ap-cover::after { content: ""; position: absolute; inset: 0 auto 0 0; width: 4.5%; background: linear-gradient(90deg, #0000 30%, #1b1d2212 62%, #0000); }
-.ap-cover img { width: 100%; height: auto; }
-.ap-cover svg { position: absolute; inset: 0; width: 100%; height: 100%; }
-.ap-cover text { font-family: var(--font-book), sans-serif; stroke-width: 3; stroke-linejoin: round; paint-order: stroke; }
+.ap-pick { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 24px; max-width: 520px; }
+.ap-pick button { flex: none; font: inherit; font-weight: 600; font-size: .98rem; color: var(--ink); background: var(--gray); border: 0; border-radius: 99px; min-height: 44px; padding: 0 16px; cursor: pointer; }
+.ap-pick button[aria-pressed="true"] { background: var(--blue); color: #fff; }
 
 .ap-sec { padding: clamp(52px, 7vw, 100px) 0; }
 .ap-gray { background: var(--gray); }
 .ap-sec > *:not(.ap-shelf):not(.ap-loves) { width: min(1104px, 100% - 40px); margin-inline: auto; }
 
 .ap-loves, .ap-shelf, .ap-steps { list-style: none; margin: 0; }
-.ap-loves { display: flex; gap: clamp(14px, 1.2vw, 16px); overflow-x: auto; scrollbar-width: none; padding: 30px max(20px, (100% - 1104px) / 2) 6px; }
-.ap-loves button { font: inherit; font-weight: 600; color: var(--ink); background: none; border: 0; cursor: pointer; padding: 0; width: clamp(104px, 10.4vw, 128px); display: grid; gap: 12px; justify-items: center; border-radius: 20px; }
-.ap-loves img, .ap-loves i { width: 100%; height: auto; aspect-ratio: 1; border-radius: 50%; }
-.ap-loves img { background: var(--gray); mix-blend-mode: multiply; filter: brightness(.965); transition: transform .2s; }
-.ap-loves i { display: grid; place-items: center; background: #f6f6f7; font-style: normal; font-weight: 300; font-size: 3rem; color: var(--blue); }
-.ap-loves button:hover img { transform: scale(1.03); }
+.ap-loves { display: flex; gap: clamp(14px, 1.2vw, 16px); overflow-x: auto; scrollbar-width: none; padding: 30px max(20px, (100% - 1104px) / 2) 22px; }
+.ap-loves button { font: inherit; font-weight: 600; color: var(--ink); background: none; border: 0; cursor: pointer; padding: 0; width: clamp(138px, 13vw, 164px); display: grid; gap: 14px; justify-items: center; }
+.ap-loves .name-cover, .ap-loves i { border-radius: 2px 7px 7px 2px; overflow: hidden; box-shadow: 0 12px 22px -12px #1b1d2259, 0 0 0 1px #1b1d2214; transition: transform .2s; }
+.ap-loves i { width: 100%; aspect-ratio: 900 / 1391; display: grid; place-items: center; background: #f6f6f7; font-style: normal; font-weight: 300; font-size: 3rem; color: var(--blue); }
+.ap-loves button:hover .name-cover { transform: translateY(-4px); }
 
 .ap-lesson { margin-top: 26px !important; font-size: 1.06rem; }
 .ap-lesson b { color: var(--ink); font-weight: 650; }
@@ -121,6 +120,8 @@
   .ap-hero-copy > .ap-small { order: 4; margin-top: -12px; }
   .ap-cover { width: 52vw; max-width: 236px; }
   .ap-field { margin: 0 auto; }
+  .ap-hero form { min-width: 0; }
+  .ap-pick { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; max-width: none; margin: 0 -20px 18px; padding: 0 20px; }
   .ap-field .ap-btn { padding: 0 18px; font-size: 1rem; }
   .ap-steps { grid-template-columns: 1fr; gap: 22px; }
   .ap-level { grid-template-columns: 1fr; justify-items: center; text-align: center; }

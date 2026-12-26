@@ -29,7 +29,7 @@ export function emailDrafts(f: Fields): EmailDraft[] {
     {
       kind: "received", label: "We got your order", when: "Sent by itself after payment",
       subject: `We're making ${own} ${book}`,
-      body: `${hi}\n\nThank you! We have everything we need to start ${own} ${book}.\n\nHere's what happens next:\n\n${steps.map((x, n) => `${n + 1}. ${x}`).join("\n")}\n\n${SHIPPING_NOTE}${looksFirst ? " Time spent waiting for your answer adds to that." : ""}\n\nWe'll email you when it ships. If you need to change anything, just reply to this email.\n\nWe keep your photos until two weeks after ${own} ${book} arrive${several ? "" : "s"}, then we delete them.\n\n${bye}`,
+      body: `${hi}\n\nThank you! We have everything we need to start ${own} ${book}.\n\nHere's what happens next:\n\n${steps.map((x, n) => `${n + 1}. ${x}`).join("\n")}\n\n${SHIPPING_NOTE}${looksFirst ? " Time spent waiting for your answer adds to that." : ""}\n\nIs it a gift? Print a free card with ${child === "your child" ? "their" : `${child}'s`} name on it, so you have something to hand over now: https://customlearntoread.com/gift-card\n\nWe'll email you when it ships. If you need to change anything, just reply to this email.\n\nWe keep your photos until two weeks after ${own} ${book} arrive${several ? "" : "s"}, then we delete them.\n\n${bye}`,
     },
     {
       kind: "photo", label: "Ask for better photos", when: "When we can't see their face well",

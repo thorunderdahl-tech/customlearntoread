@@ -1,7 +1,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { DIGITAL_COPY, FOR_SALE, SHIPPING_NOTE } from "@/lib/products";
-import { Hero, Levels, Loves, Shop, type Plan } from "./HomeParts";
+import { Levels, NameAndLoves, Shop, type Plan } from "./HomeParts";
 import "./home.css";
 
 const productSchema = {
@@ -41,8 +41,7 @@ export default function Home() {
     <div className="ap">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(productSchema) }} />
 
-      <Hero />
-      <Loves />
+      <NameAndLoves />
 
       <section className="ap-sec ap-gray" id="inside">
         <h2>Look inside. <span>To them, it&apos;s just a good story.</span></h2>
@@ -111,6 +110,13 @@ export default function Home() {
             <p>
               We use them only to make your book. We keep them until two weeks after it arrives,
               in case something needs fixing, and then we delete them.
+            </p>
+          </details>
+          <details>
+            <summary>It&apos;s a gift. Will I have something to hand over?</summary>
+            <p>
+              Yes. Print our free <Link href="/gift-card">gift card</Link> with their name on it and
+              give them that while we make the book.
             </p>
           </details>
           <details>

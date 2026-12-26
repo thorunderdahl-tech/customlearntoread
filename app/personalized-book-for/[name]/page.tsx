@@ -1,8 +1,9 @@
-import Image from "next/image";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { FOR_SALE, SHIPPING_NOTE } from "@/lib/products";
+import { LandingHero } from "../../HomeParts";
+import "../../home.css";
 import { POPULAR_NAMES, nameToSlug, slugToDisplayName } from "@/lib/names";
 
 const siteUrl =
@@ -75,46 +76,14 @@ export default function PersonalizedBookForName({ params }: { params: { name: st
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
 
-      <section className="hero" id="top">
-        <div className="hero-copy">
-          <p className="eyebrow">Personalized beginning-reader book</p>
-          <h1>A book where {name} is the hero.</h1>
-          <p className="subhead">
-            Give {name} a learn-to-read book they&apos;ll actually want to read —
-            made with their name, their look, and the things {name} loves, and
-            written at the reading level they&apos;re ready for.
-          </p>
-          <div className="cta-row">
-            <Link className="button primary" href={orderHref}>
-              Create {name}&apos;s book
-            </Link>
-            <Link className="button secondary" href="/#how">
-              See how it works
-            </Link>
-          </div>
-          <ul className="hero-trust" aria-label="What you get">
-            <li><span aria-hidden="true">&#128214;</span> 32 full-color pages</li>
-            <li><span aria-hidden="true">&#128230;</span> Free US shipping</li>
-            <li><span aria-hidden="true">&#8617;</span> Love-it guarantee</li>
-          </ul>
-          <p style={{ marginTop: 14, fontWeight: 700 }}>From ${fromPrice.toFixed(0)} · paperback &amp; hardcover</p>
-        </div>
-        <div className="hero-books-wrap">
-          <div className="hero-books" aria-label="Sample book covers">
-            {[["pip", "Pip and the Hat"], ["maya", "Maya Skates Back"], ["bo", "Bo and the Sand Hill"]].map(([k, title], i) => (
-              <Image key={k} className={`hero-book hero-book-${i + 1}`} src={`/art/${k}-front-c.webp`} width={800} height={1236} sizes="(max-width: 900px) 30vw, 220px" alt={`Sample book cover: ${title}`} priority />
-            ))}
-          </div>
-          <p className="books-caption">Sample books. {name}&apos;s will star {name}.</p>
-        </div>
-      </section>
-
-      <ul className="cred-row" aria-label="What makes us different">
-        <li><span aria-hidden="true">&#10022;</span> {name} by name &amp; likeness</li>
-        <li><span aria-hidden="true">&#10022;</span> Original story &amp; art</li>
-        <li><span aria-hidden="true">&#10022;</span> Written at {name}&apos;s level</li>
-        <li><span aria-hidden="true">&#10022;</span> Privacy-first with kids&apos; details</li>
-      </ul>
+      <div className="ap" id="top">
+        <LandingHero
+          title={`A book where ${name} is the hero`}
+          sub={`${name}'s name, ${name}'s look and the things ${name} loves, in words ${name} can sound out.`}
+          foot={`From $${fromPrice.toFixed(0)}. 32 color pages. Free US shipping.`}
+          coverKey="dinosaurs" child={name} choose
+        />
+      </div>
 
       <section className="promise">
         <p className="eyebrow">More than a name on the cover</p>

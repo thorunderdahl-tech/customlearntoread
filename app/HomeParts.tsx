@@ -1,8 +1,10 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
+import { COVERS, cleanName, coverByKey, type CoverArt } from "@/lib/covers";
+import NameCover from "./NameCover";
 
 const PAGE = { width: 760, height: 1175 };
 
@@ -16,105 +18,88 @@ function start(go: (to: string) => void, picked: { child?: string; love?: string
   go("/order");
 }
 
-const clean = (s: string) => s.replace(/[^\p{L}\p{M}' -]/gu, "").replace(/^\s+/, "").slice(0, 14);
-
-/** The sample cover with any name on it, in the same lettering as the printed books. */
-function Cover({ name }: { name: string }) {
-  const text = useRef<SVGTextElement>(null);
-  const [size, setSize] = useState(232);
-  useEffect(() => {
-    let on = true;
-    const fit = () => {
-      const el = text.current;
-      if (!on || !el) return;
-      el.setAttribute("font-size", "100");
-      const w = el.getComputedTextLength();
-      const next = Math.min(232, w ? (572 / w) * 100 : 232);
-      el.setAttribute("font-size", String(next));
-      setSize(next);
-    };
-    fit();
-    document.fonts?.ready.then(fit);
-    return () => { on = false; };
-  }, [name]);
-  return (
-    <div className="ap-cover">
-      <Image src="/art/hockey-blank.webp" width={900} height={1391} priority sizes="(max-width: 800px) 62vw, 400px" alt="" />
-      <svg viewBox="0 0 900 1391" role="img" aria-label={`Sample cover: ${name} Skates Back`}>
-        <text ref={text} x="352" y={118 + size * 0.62} fontSize={size} textAnchor="middle" fill="#1f62ae" stroke="#184f8f">{name}</text>
-        <text x="450" y={size * 0.3 + 356} fontSize="126" textAnchor="middle">
-          <tspan fill="#cf3f32" stroke="#a9332a">Skates </tspan>
-          <tspan fill="#f6c021" stroke="#b98a08">Back</tspan>
-        </text>
-      </svg>
-    </div>
-  );
-}
-
-export function Hero() {
+/** The top of a landing page: type a name, pick what they love, and see both on a cover. */
+export function Hero({ title, sub, foot, cover, name, onName, onCover }: {
+  title: string; sub: string; foot: string; cover: CoverArt; name: string; onName: (s: string) => void; onCover?: (key: string) => void;
+}) {
   const go = useRouter().push;
-  const [name, setName] = useState("");
-  const shown = clean(name).trim();
+  const [chose, setChose] = useState(!onCover);
+  const shown = name.trim();
   return (
     <section className="ap-hero">
       <div className="ap-hero-copy">
-        <h1>A book about your child that sneaks in learning to read</h1>
-        <p className="ap-sub">They see themselves as the hero. You hear them sounding out real words.</p>
+        <h1>{title}</h1>
+        <p className="ap-sub">{sub}</p>
         <form
           onSubmit={(e) => {
             e.preventDefault();
-            start(go, { child: shown });
+            start(go, { child: shown, love: chose ? cover.loves : undefined });
           }}
         >
+          {onCover && (
+            <div className="ap-pick" role="group" aria-label="What do they love?">
+              {COVERS.map((c) => (
+                <button key={c.key} type="button" aria-pressed={chose && c.key === cover.key} onClick={() => { setChose(true); onCover(c.key); }}>{c.label}</button>
+              ))}
+            </div>
+          )}
           <label htmlFor="ap-name">See their name on the cover</label>
           <div className="ap-field">
-            <input id="ap-name" value={name} onChange={(e) => setName(clean(e.target.value))} placeholder="First name" autoComplete="off" autoCapitalize="words" enterKeyHint="go" />
+            <input id="ap-name" value={name} onChange={(e) => onName(cleanName(e.target.value))} placeholder="First name" autoComplete="off" autoCapitalize="words" enterKeyHint="go" />
             <button className="ap-btn" type="submit">{shown ? "Make this book" : "Create a book"}</button>
           </div>
         </form>
-        <p className="ap-small">From $49. Free US shipping.</p>
+        <p className="ap-small">{foot}</p>
       </div>
       <div className="ap-hero-art">
-        <Cover name={shown || "Maya"} />
+        <div className="ap-cover"><NameCover cover={cover} name={name} priority sizes="(max-width: 800px) 52vw, 400px" /></div>
         <p className="ap-small">Sample art. Your book shows your child and what they love.</p>
       </div>
     </section>
   );
 }
 
-const LOVES: [string, string][] = [
-  ["Dinosaurs", "love-dinosaurs"],
-  ["Princesses", "love-princesses"],
-  ["Sports", "love-hockey"],
-  ["Animals", "love-horses"],
-  ["Trucks", "love-trucks"],
-  ["Space", "love-space"],
-  ["Camping", "love-camping"],
-];
+/** Topic and name pages: the same top as the home page, opened on one cover or one name. */
+export function LandingHero({ coverKey, child = "", choose = false, ...rest }: { title: string; sub: string; foot: string; coverKey: string; child?: string; choose?: boolean }) {
+  const [name, setName] = useState(child);
+  const [key, setKey] = useState(coverKey);
+  return <Hero {...rest} cover={coverByKey(key)!} name={name} onName={setName} onCover={choose ? setKey : undefined} />;
+}
 
-export function Loves() {
+/** The home page's first two screens share the name, so typing it once puts it on every cover. */
+export function NameAndLoves() {
   const go = useRouter().push;
+  const [name, setName] = useState("");
+  const [key, setKey] = useState("dinosaurs");
   return (
-    <section className="ap-sec" id="loves">
-      <h2>What do they love? <span>Start there.</span></h2>
-      <ul className="ap-loves">
-        {LOVES.map(([love, src]) => (
-          <li key={love}>
-            <button type="button" onClick={() => start(go, { love })}>
-              <Image src={`/art/${src}.webp`} width={420} height={420} sizes="160px" alt="" />
-              {love}
+    <>
+      <Hero
+        title="A book about your child that sneaks in learning to read"
+        sub="They see themselves as the hero. You hear them sounding out real words."
+        foot="From $49. Free US shipping."
+        cover={coverByKey(key)!} name={name} onName={setName} onCover={setKey}
+      />
+      <section className="ap-sec" id="loves">
+        <h2>What do they love? <span>Start there.</span></h2>
+        <ul className="ap-loves" aria-label="Sample covers. Scroll sideways to see more.">
+          {COVERS.map((c) => (
+            <li key={c.key}>
+              <button type="button" onClick={() => start(go, { child: name.trim(), love: c.loves })}>
+                <NameCover cover={c} name={name} sizes="180px" />
+                {c.label}
+              </button>
+            </li>
+          ))}
+          <li>
+            <button type="button" onClick={() => start(go, { child: name.trim() })}>
+              <i aria-hidden="true">+</i>
+              Anything else
             </button>
           </li>
-        ))}
-        <li>
-          <button type="button" onClick={() => start(go, {})}>
-            <i aria-hidden="true">+</i>
-            Anything else
-          </button>
-        </li>
-      </ul>
-      <p className="ap-lesson"><b>Want it to help with something?</b> Add a lesson, like sharing, making friends or tryouts. The story shows it. It never preaches.</p>
-    </section>
+        </ul>
+        <p className="ap-lesson"><b>Want it to help with something?</b> Add a lesson, like sharing, making friends or tryouts. The story shows it. It never preaches.</p>
+      </section>
+    </>
   );
 }
 

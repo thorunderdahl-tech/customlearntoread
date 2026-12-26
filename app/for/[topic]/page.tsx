@@ -1,8 +1,9 @@
-import Image from "next/image";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { FOR_SALE, SHIPPING_NOTE } from "@/lib/products";
+import { LandingHero } from "../../HomeParts";
+import "../../home.css";
 import { TOPICS, cleanPlace, topicBySlug } from "@/lib/topics";
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://customlearntoread.com";
@@ -33,22 +34,9 @@ export default function TopicPage({ params, searchParams }: Props) {
   ];
   return (
     <>
-      <section className="hero" id="top">
-        <div className="hero-copy">
-          <p className="eyebrow">Made for one kid: yours</p>
-          <h1>{headline}</h1>
-          <p className="subhead">{t.lead}</p>
-          <div className="cta-row">
-            <Link className="button primary" href={order}>Make their book</Link>
-            <Link className="button secondary" href="/#how">See how it works</Link>
-          </div>
-          <p style={{ marginTop: 16, fontWeight: 700 }}>From ${from.toFixed(0)}. 32 color pages. Free US shipping.</p>
-        </div>
-        <div style={{ display: "flex", justifyContent: "center" }}>
-          <Image src={t.picture.src} width={t.picture.w} height={t.picture.h} alt={t.picture.alt} priority sizes="(max-width: 900px) 70vw, 380px"
-            style={{ width: "min(70vw, 360px)", height: "auto", mixBlendMode: t.picture.h > t.picture.w ? "normal" : "multiply", borderRadius: t.picture.h > t.picture.w ? 10 : 0, boxShadow: t.picture.h > t.picture.w ? "0 16px 40px rgba(0,0,0,.22)" : "none" }} />
-        </div>
-      </section>
+      <div className="ap" id="top">
+        <LandingHero title={headline} sub={t.lead} foot={`From $${from.toFixed(0)}. 32 color pages. Free US shipping.`} coverKey={t.cover} />
+      </div>
 
       <section className="promise">
         <h2>Words they can really read</h2>

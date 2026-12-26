@@ -45,6 +45,11 @@ export default function SuccessPage({
           with a short note inside explaining how to read it together.
         </p>
       )}
+      <h2>Is it a gift?</h2>
+      <p>
+        Print a card with their name on it, so you have something to hand over while we make the book.
+      </p>
+      <p><a className="button secondary" href="/gift-card">Make the gift card</a></p>
       <h2>What happens next</h2>
       <p>
         {SHIPPING_NOTE}{" "}

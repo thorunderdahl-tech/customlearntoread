@@ -4,6 +4,8 @@ import { useEffect, useState, useRef } from "react";
 import { useSearchParams } from "next/navigation";
 import Image from "next/image";
 import { DIGITAL_COPY, EXTRA_CHARACTER, FOR_SALE, MAX_EXTRA_PEOPLE, READ_ALONG, SHIPS_WITHIN, priceExtras, type ProductId } from "@/lib/products";
+import NameCover from "../NameCover";
+import { cleanName, coverFor } from "@/lib/covers";
 import { cameFrom } from "@/lib/cameFrom";
 import { LESSONS, lessonText } from "@/lib/lessons";
 import type { Look } from "@/lib/photoLook";
@@ -254,6 +256,7 @@ export default function OrderForm() {
   const product = FOR_SALE.find((p) => p.id === state.product)!;
   const isSubscription = product.cadence !== "one_time";
   const isDigital = product.id === "digital";
+  const sample = coverFor(state.loves);
   const withCopy = state.digital_copy && !isSubscription && !isDigital;
   const people = state.extra_people.filter((p) => p.name.trim());
   const extras = priceExtras(isSubscription || isDigital ? {} : { digitalCopy: withCopy, readAlong: state.parent_read_along, people: people.length });
@@ -490,6 +493,12 @@ export default function OrderForm() {
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Something went wrong");
+      try {
+        // The gift card on the next page opens with their name on it. Stays in this browser tab.
+        sessionStorage.setItem("clr_gift", JSON.stringify({ child: cleanName(state.child_name), cover: sample?.key || "" }));
+      } catch {
+        // No storage: they can type the name there.
+      }
       if (data.url) window.location.href = data.url;
       else throw new Error("No checkout URL returned");
     } catch (err: any) {
@@ -781,6 +790,12 @@ export default function OrderForm() {
             </div>
           )}
 
+          {step === 2 && sample && (
+            <div className="step-cover">
+              <NameCover cover={sample} name={cleanName(state.child_name)} sizes="110px" />
+              <p><strong>Almost done.</strong> <span>Sample cover. We&apos;ll draw {state.child_name.trim() || "your child"} on the real one.</span></p>
+            </div>
+          )}
           {step === 2 && (
             <div className="card">
               <h3 className="legend">Pick {state.child_name.trim() ? `${state.child_name.trim()}'s` : "your"} book</h3>
@@ -943,6 +958,11 @@ export default function OrderForm() {
 
           {step === TOTAL_STEPS && (
             <>
+              <ul className="pay-promise">
+                <li>We check every page before it prints.</li>
+                <li>You get one free round of changes.</li>
+                <li>Your photos stay private. We delete them two weeks after your book arrives.</li>
+              </ul>
               <p className="pay-note">{hasCode ? "Nothing to pay with your code." : "Next, Stripe takes your payment and mailing address safely. Apple Pay works too."}</p>
             </>
           )}
