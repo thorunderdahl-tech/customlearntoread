@@ -83,7 +83,7 @@ const LEVEL_PICKS = [
 ];
 
 const initial: FormState = {
-  product: "paperback_set",
+  product: "paperback_single",
   parent_name: "",
   parent_email: "",
   child_name: "",
