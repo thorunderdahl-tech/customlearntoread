@@ -3,7 +3,7 @@ import Link from "next/link";
 import { SKILLS_MATRIX } from "@/lib/reading/skillsMatrix";
 
 export const metadata = {
-  title: "Our reading approach | CustomLearnToRead",
+  title: "Our reading approach",
   description:
     "How our books support early reading — decoding and comprehension — and how the optional Parent Read-Along Lines work.",
 };

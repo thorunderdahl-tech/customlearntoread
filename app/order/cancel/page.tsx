@@ -1,5 +1,5 @@
 export const metadata = {
-  title: "Checkout canceled | CustomLearnToRead",
+  title: "Checkout canceled",
 };
 
 export default function CancelPage() {

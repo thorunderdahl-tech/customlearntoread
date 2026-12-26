@@ -1,4 +1,4 @@
-export const metadata = { title: "Privacy Policy | CustomLearnToRead" };
+export const metadata = { title: "Privacy Policy" };
 
 export default function Privacy() {
   return (

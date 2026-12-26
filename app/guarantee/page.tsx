@@ -1,7 +1,7 @@
 import Link from "next/link";
 
 export const metadata = {
-  title: "Our Guarantee & Returns | CustomLearnToRead",
+  title: "Our Guarantee & Returns",
   description:
     "Our happiness promise and return policy for personalized, made-to-order books.",
 };

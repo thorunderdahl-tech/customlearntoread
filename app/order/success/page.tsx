@@ -3,7 +3,7 @@ import ClearDraft from "./ClearDraft";
 import UpsellOffers from "./UpsellOffers";
 
 export const metadata = {
-  title: "Order received | CustomLearnToRead",
+  title: "Order received",
 };
 
 export default function SuccessPage({

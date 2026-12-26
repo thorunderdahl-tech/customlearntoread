@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import OrderForm from "./OrderForm";
 
 export const metadata = {
-  title: "Start your custom book | CustomLearnToRead",
+  title: "Start your custom book",
 };
 
 export default function OrderPage() {

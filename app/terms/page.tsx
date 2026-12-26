@@ -1,6 +1,6 @@
 import { SHIPPING_NOTE } from "@/lib/products";
 
-export const metadata = { title: "Terms of Service | CustomLearnToRead" };
+export const metadata = { title: "Terms of Service" };
 
 export default function Terms() {
   return (
