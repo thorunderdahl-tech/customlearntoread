@@ -14,7 +14,7 @@ export function generateMetadata({ params }: Props): Metadata {
   const title = `${t.label} Book for Kids Learning to Read, Starring Your Child`;
   const description = `A made-for-them ${t.label.toLowerCase()} story with your child's name and look, written at the reading level you pick. 32 color pages, free US shipping.`;
   const url = `${siteUrl}/for/${t.slug}`;
-  return { title, description, alternates: { canonical: url }, openGraph: { title, description, url, type: "website", images: [{ url: "/og-covers.png", width: 1200, height: 630 }] } };
+  return { title, description, alternates: { canonical: url }, openGraph: { title, description, url, type: "website", images: [{ url: "/og-books.png", width: 1200, height: 630 }] } };
 }
 
 export default function TopicPage({ params, searchParams }: Props) {

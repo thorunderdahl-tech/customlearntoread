@@ -39,7 +39,7 @@ function Cover({ name }: { name: string }) {
   }, [name]);
   return (
     <div className="ap-cover">
-      <Image src="/samples/hockey-blank.webp" width={900} height={1391} priority sizes="(max-width: 800px) 62vw, 400px" alt="" />
+      <Image src="/art/hockey-blank.webp" width={900} height={1391} priority sizes="(max-width: 800px) 62vw, 400px" alt="" />
       <svg viewBox="0 0 900 1391" role="img" aria-label={`Sample cover: ${name} Skates Back`}>
         <text ref={text} x="352" y={118 + size * 0.62} fontSize={size} textAnchor="middle" fill="#1f62ae" stroke="#184f8f">{name}</text>
         <text x="450" y={size * 0.3 + 356} fontSize="126" textAnchor="middle">
@@ -101,7 +101,7 @@ export function Loves() {
         {LOVES.map(([love, src]) => (
           <li key={love}>
             <button type="button" onClick={() => start(go, { love })}>
-              <Image src={`/samples/${src}.webp`} width={420} height={420} sizes="160px" alt="" />
+              <Image src={`/art/${src}.webp`} width={420} height={420} sizes="160px" alt="" />
               {love}
             </button>
           </li>
@@ -136,7 +136,7 @@ export function Levels() {
         ))}
       </div>
       <div className="ap-level" aria-live="polite">
-        <Image key={l.page} src={`/samples/${l.page}.webp`} {...PAGE} sizes="(max-width: 800px) 70vw, 340px" alt={`A Level ${l.n} page: ${l.line}`} />
+        <Image key={l.page} src={`/art/${l.page}.webp`} {...PAGE} sizes="(max-width: 800px) 70vw, 340px" alt={`A Level ${l.n} page: ${l.line}`} />
         <div>
           <h3>{l.who}</h3>
           <p>{l.words}</p>
@@ -159,7 +159,7 @@ export function Shop({ plans, digital }: { plans: Record<string, Plan>; digital:
     <div className="ap-shop">
       <div className={`ap-shop-art${three ? " three" : ""}`} aria-hidden="true">
         {(three ? ["pip", "maya", "bo"] : ["maya"]).map((b) => (
-          <Image key={b} src={`/samples/${b}-front-c.webp`} width={800} height={1236} sizes="(max-width: 800px) 44vw, 260px" alt="" />
+          <Image key={b} src={`/art/${b}-front-c.webp`} width={800} height={1236} sizes="(max-width: 800px) 44vw, 260px" alt="" />
         ))}
       </div>
       <div className="ap-shop-pick">

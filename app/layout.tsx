@@ -27,14 +27,14 @@ export const metadata: Metadata = {
       "Personalized learn-to-read books your child will actually want to read - more than a name swap.",
     type: "website",
     url: siteUrl,
-    images: [{ url: "/og-covers.png", width: 1200, height: 630, alt: "CustomLearnToRead sample book covers" }],
+    images: [{ url: "/og-books.png", width: 1200, height: 630, alt: "CustomLearnToRead sample book covers" }],
   },
   twitter: {
     card: "summary_large_image",
     title: "CustomLearnToRead",
     description:
       "Personalized learn-to-read books your child will actually want to read.",
-    images: ["/og-covers.png"],
+    images: ["/og-books.png"],
   },
 };
 

@@ -24,7 +24,7 @@ export async function GET(req: NextRequest) {
 
   const root = process.cwd();
   const font = await fs.readFile(path.join(root, "assets/fonts/ChelseaMarket-Regular.ttf"));
-  const file = path.join(root, "public/samples", cover ? `${picture}-front-c.webp` : `art-${picture}.webp`);
+  const file = path.join(root, "public/art", cover ? `${picture}-front-c.webp` : `art-${picture}.webp`);
   const art = `data:image/jpeg;base64,${(await sharp(file).resize({ width: 800 }).flatten({ background: "#fff" }).jpeg({ quality: 92 }).toBuffer()).toString("base64")}`;
   const words = headline.split(/\s+/);
   const size = headline.length <= 22 ? 138 : headline.length <= 36 ? 116 : headline.length <= 52 ? 98 : 82;

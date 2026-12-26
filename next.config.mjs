@@ -2,7 +2,7 @@
 const nextConfig = {
   reactStrictMode: true,
   // The picture maker for posts reads these from disk, so they have to travel with it.
-  experimental: { outputFileTracingIncludes: { "/api/social/card": ["./assets/fonts/*.ttf", "./public/samples/*.webp"] } },
+  experimental: { outputFileTracingIncludes: { "/api/social/card": ["./assets/fonts/*.ttf", "./public/art/*.webp"] } },
 };
 
 export default nextConfig;

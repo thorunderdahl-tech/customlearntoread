@@ -50,7 +50,7 @@ export default function Home() {
           {INSIDE.map((p) => (
             <li key={p.src}>
               <p><b>{p.title}</b> {p.text}</p>
-              <Image src={`/samples/${p.src}.webp`} {...PAGE_SIZE} sizes="260px" alt={`Sample page: ${p.title} ${p.text}`} />
+              <Image src={`/art/${p.src}.webp`} {...PAGE_SIZE} sizes="260px" alt={`Sample page: ${p.title} ${p.text}`} />
             </li>
           ))}
         </ul>

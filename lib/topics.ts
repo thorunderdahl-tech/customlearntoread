@@ -4,8 +4,8 @@ export interface Topic {
   slug: string; label: string; loves: string; fan: string; picture: { src: string; w: number; h: number; alt: string };
   lead: string; ideas: string[]; one: string; three: string;
 }
-const cover = (k: string, title: string) => ({ src: `/samples/${k}-front-c.webp`, w: 800, h: 1236, alt: `Sample book cover: ${title}` });
-const art = (k: string, alt: string) => ({ src: `/samples/art-${k}.webp`, w: 840, h: 840, alt });
+const cover = (k: string, title: string) => ({ src: `/art/${k}-front-c.webp`, w: 800, h: 1236, alt: `Sample book cover: ${title}` });
+const art = (k: string, alt: string) => ({ src: `/art/art-${k}.webp`, w: 840, h: 840, alt });
 
 export const TOPICS: Topic[] = [
   { slug: "hockey", label: "Hockey", loves: "Hockey", fan: "hockey fan", picture: cover("maya", "Maya Skates Back"),

@@ -154,7 +154,7 @@ export default function ReadingApproachPage() {
       </ul>
       <div className="back-pages">
         {[["29", "Sound it out"], ["30", "Words by heart"], ["31", "Read it again"], ["32", "Talk it over"]].map(([n, title]) => (
-          <Image key={n} src={`/samples/maya-${n}-w.webp`} width={760} height={1175} sizes="(max-width: 700px) 44vw, 165px" alt={`Sample page: ${title}`} />
+          <Image key={n} src={`/art/maya-${n}-w.webp`} width={760} height={1175} sizes="(max-width: 700px) 44vw, 165px" alt={`Sample page: ${title}`} />
         ))}
       </div>
 
