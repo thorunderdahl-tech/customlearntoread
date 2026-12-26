@@ -140,7 +140,7 @@ export function Levels() {
         <div>
           <h3>{l.who}</h3>
           <p>{l.words}</p>
-          <p>Not sure? Skip it when you order. We&apos;ll match their age.</p>
+          <p>Not sure? Pick the easier one. Early wins matter most.</p>
         </div>
       </div>
     </div>
