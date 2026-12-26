@@ -21,8 +21,8 @@ export default function SiteHeader() {
         <span className="logo-mark" aria-hidden="true">
           <svg viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg">
             <path d="M4 8 L15 6.5 L15 25.5 L4 27 Z" fill="currentColor" opacity="0.92" />
-            <path d="M28 8 L17 6.5 L17 25.5 L28 27 Z" fill="currentColor" opacity="0.62" />
-            <path d="M20.5 3.5 l1 2.6 l2.6 1 l-2.6 1 l-1 2.6 l-1-2.6 l-2.6-1 l2.6-1 Z" fill="#f7d58b" />
+            <path d="M28 8 L17 6.5 L17 25.5 L28 27 Z" fill="currentColor" opacity="0.55" />
+            <path d="M20.5 3.5 l1 2.6 l2.6 1 l-2.6 1 l-1 2.6 l-1-2.6 l-2.6-1 l2.6-1 Z" fill="#f6c021" />
           </svg>
         </span>
         <span>CustomLearnToRead</span>

@@ -39,59 +39,21 @@ export default function UpsellOffers({ productId, orderId, hasCopy = false }: { 
   }
 
   return (
-    <div style={{ border: "1px solid #f0e7d8", background: "#fffaf2", borderRadius: 14, padding: "20px 22px", margin: "8px 0 28px", textAlign: "left" }}>
-      <p className="eyebrow" style={{ margin: 0 }}>Before you go</p>
-      <h2 style={{ margin: "4px 0 4px" }}>Make it even more special</h2>
-      <p style={{ marginTop: 0, color: "#6b6257" }}>Add these to this order in one tap — no need to re-enter anything.</p>
-
-      <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-        {addons.map((a) => {
-          const on = sel.includes(a.id);
-          if (a.comingSoon) {
-            return (
-              <div key={a.id} style={{ display: "flex", gap: 10, alignItems: "flex-start", border: "1px dashed #e6dcc9", borderRadius: 10, padding: "10px 12px", background: "#fdfaf4", opacity: 0.85 }}>
-                <span style={{ flex: 1 }}>
-                  <span style={{ display: "flex", justifyContent: "space-between", gap: 8, fontWeight: 700, color: "#6b6257" }}>
-                    <span>{a.name}</span>
-                    <span style={{ color: "#8c8478", whiteSpace: "nowrap", textTransform: "uppercase", fontSize: ".75rem", letterSpacing: ".06em" }}>{a.priceLabel}</span>
-                  </span>
-                  <span style={{ display: "block", color: "#6b6257", fontSize: ".9rem", marginTop: 2 }}>{a.blurb}</span>
-                </span>
-              </div>
-            );
-          }
-          return (
-            <div key={a.id}>
-              <label style={{ display: "flex", gap: 10, alignItems: "flex-start", cursor: "pointer", border: `1px solid ${on ? "#f5b78d" : "#f0e7d8"}`, borderRadius: 10, padding: "10px 12px", background: on ? "#fff4e9" : "#fff" }}>
-                <input type="checkbox" checked={on} onChange={() => toggle(a.id)} style={{ marginTop: 4, width: "auto" }} />
-                <span style={{ flex: 1 }}>
-                  <span style={{ display: "flex", justifyContent: "space-between", gap: 8, fontWeight: 700 }}>
-                    <span>{a.name}</span>
-                    <span style={{ color: "#b96e3c", whiteSpace: "nowrap" }}>{a.priceLabel}</span>
-                  </span>
-                  <span style={{ display: "block", color: "#6b6257", fontSize: ".9rem", marginTop: 2 }}>{a.blurb}</span>
-                </span>
-              </label>
-            </div>
-          );
-        })}
-      </div>
-
-      {error && <p style={{ color: "#8c2f25", marginTop: 12 }}>{error}</p>}
-
-      <div style={{ marginTop: 16 }}>
-        <button
-          type="button"
-          className="button primary"
-          onClick={addToOrder}
-          disabled={busy || chosen.length === 0}
-        >
-          {busy ? "Redirecting…" : chosen.length ? `Add to my order · $${(total / 100).toFixed(2)}` : "Select an add-on"}
-        </button>
-        <p style={{ fontSize: ".85rem", color: "#6b6257", marginTop: 10 }}>
-          No thanks — your book is already confirmed. These are optional extras.
-        </p>
-      </div>
+    <div className="more-offers">
+      <h2>Make it even more special</h2>
+      <p>Add these to this order in one tap. No need to re-enter anything.</p>
+      {addons.map((a) => {
+        const on = sel.includes(a.id);
+        const words = <span><b>{a.name}<i>{a.priceLabel}</i></b><small>{a.blurb}</small></span>;
+        return a.comingSoon
+          ? <div key={a.id} className="offer later">{words}</div>
+          : <label key={a.id} className={`offer${on ? " on" : ""}`}><input type="checkbox" checked={on} onChange={() => toggle(a.id)} />{words}</label>;
+      })}
+      {error && <div className="notice error" role="alert">{error}</div>}
+      <button type="button" className="button primary" style={{ marginTop: 6 }} onClick={addToOrder} disabled={busy || chosen.length === 0}>
+        {busy ? "Redirecting…" : chosen.length ? `Add to my order, $${total / 100}` : "Pick an extra"}
+      </button>
+      <p style={{ fontSize: ".92rem", margin: "10px 0 0" }}>No thanks? Your book is already confirmed. These are optional.</p>
     </div>
   );
 }

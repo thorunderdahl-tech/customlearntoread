@@ -22,7 +22,7 @@ export default function PersonalizedBooksIndex() {
         <p>
           Pick a name to see a personalized learn-to-read book made for them — or
           just{" "}
-          <Link href="/order" style={{ borderBottom: "2px solid var(--peach)" }}>
+          <Link href="/order" style={{ borderBottom: "2px solid var(--blue)" }}>
             start your child&apos;s book
           </Link>{" "}
           with any name. Every story is written at your child&apos;s reading level,

@@ -10,14 +10,14 @@ export default function GuaranteePage() {
   return (
     <div className="center-narrow">
       <p className="eyebrow">Our promise</p>
-      <h1>The love-it guarantee.</h1>
+      <h1>The love-it guarantee</h1>
       <p>
         Every book is made from scratch for one child &mdash; so if anything
         isn&apos;t right, we&apos;ll make it right. Here&apos;s exactly what that
         means.
       </p>
 
-      <h2>&#9989; If we make a mistake, we&apos;ll fix it.</h2>
+      <h2>If we make a mistake, we&apos;ll fix it</h2>
       <p>
         If your book arrives with a printing defect, shipping damage, or an error
         on our end (like a misspelled name, incorrect personalization, or a
@@ -29,7 +29,7 @@ export default function GuaranteePage() {
         and we&apos;ll replace your book at no cost.
       </p>
 
-      <h2>&#10084;&#65039; If it doesn&apos;t feel quite right, reach out.</h2>
+      <h2>If it doesn&apos;t feel quite right, reach out</h2>
       <p>
         Because every child is different, sometimes a story or reading level
         isn&apos;t exactly what you expected. If you contact us within 30 days,
@@ -60,7 +60,7 @@ export default function GuaranteePage() {
         counts as your round.
       </p>
 
-      <h2>&#128214; Why personalized books can&apos;t be returned.</h2>
+      <h2>Why personalized books can&apos;t be returned</h2>
       <p>
         Every book is created exclusively for one child using their name,
         appearance, interests, and other personalized details. Because of that,
@@ -69,7 +69,7 @@ export default function GuaranteePage() {
       </p>
       <p>But if the mistake is ours, we&apos;ll always make it right.</p>
 
-      <h2>&#127912; Every book is truly one of a kind.</h2>
+      <h2>Every book is truly one of a kind</h2>
       <p>
         Every illustration is custom created. Small artistic differences &mdash;
         such as slight color variations or an artist&apos;s interpretation of your
@@ -77,7 +77,7 @@ export default function GuaranteePage() {
         aren&apos;t considered defects.
       </p>
 
-      <h2>&#128274; Your privacy matters.</h2>
+      <h2>Your privacy matters</h2>
       <p>
         The information you provide is used only to create your book. Any photos
         you upload are deleted two weeks after your book arrives. See our <Link href="/privacy">Privacy Policy</Link> for more.

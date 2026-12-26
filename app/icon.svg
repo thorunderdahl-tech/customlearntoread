@@ -1,11 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
-  <rect width="32" height="32" rx="6" fill="#fff8ed"/>
-  <path d="M6 8 L16 6 L26 8 L26 26 L16 24 L6 26 Z" fill="#f5b78d" stroke="#2f2a24" stroke-width="1.6" stroke-linejoin="round"/>
-  <line x1="16" y1="6" x2="16" y2="24" stroke="#2f2a24" stroke-width="1.4"/>
-  <line x1="9" y1="13" x2="13" y2="12" stroke="#2f2a24" stroke-width="1" stroke-linecap="round"/>
-  <line x1="9" y1="17" x2="13" y2="16" stroke="#2f2a24" stroke-width="1" stroke-linecap="round"/>
-  <line x1="9" y1="21" x2="13" y2="20" stroke="#2f2a24" stroke-width="1" stroke-linecap="round"/>
-  <line x1="19" y1="12" x2="23" y2="13" stroke="#2f2a24" stroke-width="1" stroke-linecap="round"/>
-  <line x1="19" y1="16" x2="23" y2="17" stroke="#2f2a24" stroke-width="1" stroke-linecap="round"/>
-  <line x1="19" y1="20" x2="23" y2="21" stroke="#2f2a24" stroke-width="1" stroke-linecap="round"/>
+  <rect width="32" height="32" rx="7" fill="#fff"/>
+  <path d="M4 9 L15 7.5 L15 26 L4 27.5 Z" fill="#1a5fb4"/>
+  <path d="M28 9 L17 7.5 L17 26 L28 27.5 Z" fill="#7fa6d4"/>
+  <path d="M21.5 2.5 l1.2 3.2 l3.2 1.2 l-3.2 1.2 l-1.2 3.2 l-1.2-3.2 l-3.2-1.2 l3.2-1.2 Z" fill="#f6c021"/>
 </svg>

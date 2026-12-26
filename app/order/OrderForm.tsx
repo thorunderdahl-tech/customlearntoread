@@ -4,6 +4,7 @@ import { useEffect, useState, useRef } from "react";
 import { useSearchParams } from "next/navigation";
 import Image from "next/image";
 import { DIGITAL_COPY, EXTRA_CHARACTER, FOR_SALE, MAX_EXTRA_PEOPLE, READ_ALONG, SHIPS_WITHIN, priceExtras, type ProductId } from "@/lib/products";
+import { track } from "@vercel/analytics";
 import NameCover from "../NameCover";
 import { cleanName, coverFor } from "@/lib/covers";
 import { cameFrom } from "@/lib/cameFrom";
@@ -434,6 +435,7 @@ export default function OrderForm() {
     // Still reading the photo: wait, then carry on by itself. It may need to ask which person is the child.
     if (step === 1 && reading === "waiting") return setHolding(true);
     setError(null); setErrorAt("");
+    track("Order: finished step 1");
     setStep((s) => Math.min(TOTAL_STEPS, s + 1));
     toForm();
   }
@@ -499,6 +501,7 @@ export default function OrderForm() {
       } catch {
         // No storage: they can type the name there.
       }
+      track(hasCode ? "Order: used a free code" : "Order: went to payment");
       if (data.url) window.location.href = data.url;
       else throw new Error("No checkout URL returned");
     } catch (err: any) {

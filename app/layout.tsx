@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import { Analytics } from "@vercel/analytics/next";
 import FooterSignup from "./components/FooterSignup";
 import CameFrom from "./components/CameFrom";
+import Visits from "./components/Visits";
 import SiteHeader from "./components/SiteHeader";
 import localFont from "next/font/local";
 import "./globals.css";
@@ -58,7 +58,7 @@ export default function RootLayout({
             Privacy-first. Kid-centered. Built for early reading confidence.
           </p>
         </footer>
-        <Analytics />
+        <Visits />
       </body>
     </html>
   );

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { track } from "@vercel/analytics";
 import { COVERS, COVER_SIZE, INK, LINE_BOX, NAME_BOX, cleanName, coverByKey, fitSize, lineY, nameY, type CoverArt, type Ink } from "@/lib/covers";
 import { onePagePdf } from "@/lib/onePagePdf";
 
@@ -149,6 +150,7 @@ export default function GiftCard() {
     a.href = url; a.download = "Gift card.pdf";
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 60000);
+    track("Gift card: saved");
     setNote("Saved. Look for “Gift card” in your downloads.");
   }
 

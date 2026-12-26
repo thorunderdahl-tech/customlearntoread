@@ -97,14 +97,8 @@
 
 .ap-faq { max-width: 800px; margin: 0 auto; }
 .ap-faq > * { width: calc(100% - 40px) !important; }
-.ap .faq-list { display: block; max-width: none; margin: 22px 0 0; }
+.ap-faq > .faq-list { max-width: none; margin-top: 22px; }
 .ap-faq > .faq-list, .ap-faq > .ap-more { margin-inline: auto; }
-.ap .faq-list details { background: none; border: 0; border-top: 1px solid #d9dade; border-radius: 0; box-shadow: none; padding: 0; margin: 0; }
-.ap .faq-list summary { list-style: none; display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 18px 0; font-size: 1.1rem; font-weight: 600; cursor: pointer; color: var(--ink); }
-.ap .faq-list summary::-webkit-details-marker { display: none; }
-.ap .faq-list summary::after { content: ""; flex: none; width: 9px; height: 9px; margin-right: 6px; border: solid var(--quiet); border-width: 0 2px 2px 0; transform: rotate(45deg) translate(-2px, -2px); transition: transform .2s; }
-.ap .faq-list details[open] summary::after { transform: rotate(-135deg) translate(-2px, -2px); }
-.ap .faq-list details p { padding: 0 30px 20px 0; margin: 0; }
 .ap-more { border-top: 1px solid #d9dade; }
 .ap-more > summary { list-style: none; cursor: pointer; color: var(--blue); font-weight: 600; padding: 20px 0; }
 .ap-more > summary::-webkit-details-marker { display: none; }

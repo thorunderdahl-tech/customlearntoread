@@ -33,12 +33,18 @@ export default function Privacy() {
         for 60 days. If you order, we save its name with the order so we know
         what is working.
       </p>
+      <p>
+        We count visits so we can see which pages help: the page, the kind of
+        device, the country, and the site that sent you. We also count how many
+        people reach each step of the order form. This doesn&apos;t use cookies,
+        and it never records names, photos or anything you type.
+      </p>
       <h2>Service providers</h2>
       <p>
         Like most small businesses, we rely on a few trusted service providers
         to run the shop, and we share with each one only what it needs to do
         its job: payment processing, photo hosting, AI-assisted illustration,
-        order storage, email delivery, printing, and website hosting.
+        order storage, email delivery, printing, website hosting, and visit counting.
       </p>
       <p>
         <strong>AI-assisted illustration.</strong> We use AI tools to help
