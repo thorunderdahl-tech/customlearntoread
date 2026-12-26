@@ -59,6 +59,13 @@ export default function Privacy() {
         only to personalize the book. We do not publicly display child names,
         photos, or likeness details and do not use them for marketing.
       </p>
+      <h2>If you don&apos;t finish an order</h2>
+      <p>
+        If you fill in the order form and leave before paying, we may email you
+        up to two reminders. We may use the photos and details you gave us to draw
+        your child on one cover and put it in that email. It goes only to the
+        address you typed. Every reminder has a link to stop them.
+      </p>
       <h2>Retention</h2>
       <p>
         We keep the photos you upload until two weeks after your book arrives, in

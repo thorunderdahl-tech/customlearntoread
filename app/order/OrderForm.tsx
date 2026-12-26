@@ -926,7 +926,7 @@ export default function OrderForm() {
                   <span><strong>Yes, use my photos and details to make this book.</strong> I have the right to share them, including any photos of children.</span>
                 </label>
                 <p className="hint">
-                  We have kids too. We use what you share only for this book, show nothing publicly, and delete your photos two weeks after it arrives.{" "}
+                  We have kids too. We use what you share only for this book, show nothing publicly, and delete your photos two weeks after it arrives. If you leave before paying, we may email you about your order.{" "}
                   <button type="button" className="linkish" onClick={() => setShowPhotoInfo(true)}>How we use your photos</button>
                 </p>
               </div>
@@ -977,7 +977,7 @@ export default function OrderForm() {
                 <h3 style={{ marginTop: 0 }}>How we use your photos</h3>
                 <p style={{ color: "var(--muted)" }}>Reference photos are optional. They help us make your book&apos;s characters look like your child and the things they love.</p>
                 <p><strong>Your rights.</strong> Only upload photos you have the right to use, including any photos of children. Please don&apos;t upload photos that belong to someone else or that could harm or mislead others.</p>
-                <p><strong>How we use them.</strong> We use your photos only to create your book — including using AI to describe how your child looks and to help create the illustrations. We don&apos;t sell them, share them for advertising, or use them for marketing.</p>
+                <p><strong>How we use them.</strong> We use your photos only to create your book — including using AI to describe how your child looks and to help create the illustrations. If you leave before paying, we may use them to draw one cover and email it to you, and only you. We don&apos;t sell them, share them for advertising, or show them to anyone else.</p>
                 <p><strong>Who can see them.</strong> They sit in private storage. A link to one opens only in the browser you used to send it, and for us when we&apos;re signed in.</p>
                 <p><strong>How long we keep them.</strong> We keep them until two weeks after your book arrives, in case something needs fixing. Then we delete them.</p>
                 <button type="button" className="button primary" onClick={() => setShowPhotoInfo(false)} style={{ marginTop: 8 }}>Got it</button>

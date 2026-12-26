@@ -192,6 +192,7 @@ export default function AdminDashboard({ initialOrders, loadError, deskUrl }: Pr
         </div>
         <div style={{ display: "flex", gap: 8 }}>
           {deskUrl && <a className="admin-btn admin-btn-dark" href={deskUrl} target="_blank" rel="noreferrer">Approve books</a>}
+          <a className="admin-btn" href="/admin/covers">Covers to send</a>
           <a className="admin-btn" href="/admin/marketing">Marketing</a>
           <button className="admin-btn" onClick={() => window.location.reload()}>
             Refresh

@@ -103,6 +103,7 @@ export async function POST(req: NextRequest) {
             Status: "Paid",
             Amount: amount,
             "Stripe ID": full.id,
+            ...(meta.set_coupon === "yes" && meta.product_name ? { Product: meta.product_name } : {}), // they moved up to a set of 3
             "Shipping address": meta.shipping_address || "",
             ...(meta.parent_name ? { "Parent name": meta.parent_name } : {}),
             "Emails sent": `${new Date().toISOString().slice(0, 10)}: We got your order`,

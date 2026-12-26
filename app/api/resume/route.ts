@@ -5,6 +5,7 @@ import { bookLineItem, isForSale, productByName, extrasFrom, priceExtras } from 
 import { orderToCheckoutMetadata, truncate } from "@/lib/checkout";
 import { getOrderRecord, airtableFieldsToOrder } from "@/lib/airtable";
 import { verifyTag } from "@/lib/auth";
+import { COUPON_CENTS, couponSet, dollars } from "@/lib/peek";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -42,7 +43,11 @@ export async function GET(req: NextRequest) {
     }
 
     const body = airtableFieldsToOrder(record.fields);
-    const product = productByName(body.product_name);
+    // The last reminder's button carries a coupon for a set of 3. It is signed with its end date, so it
+    // works only for this order, only on the set, and only until that day. After that, it's a plain "finish my order".
+    const until = req.nextUrl.searchParams.get("until") || "";
+    const coupon = /^\d{13}$/.test(until) && Date.now() < Number(until) && (await verifyTag(`${id}.${until}`, "set-offer", req.nextUrl.searchParams.get("offer")));
+    const product = coupon ? couponSet(body.product_name).set : productByName(body.product_name);
     if (!product || !isForSale(product.id)) return fallback;
 
     const isSubscription = product.cadence === "quarterly";
@@ -59,10 +64,13 @@ export async function GET(req: NextRequest) {
     }
     metadata.airtable_record_id = record.id;
     metadata.resumed = "true";
+    if (coupon) metadata.set_coupon = "yes";
 
     const stripe = getStripe();
     const lineItems: Stripe.Checkout.SessionCreateParams.LineItem[] = [
-      isSubscription ? { price: priceId, quantity: 1 } : bookLineItem(product),
+      coupon
+        ? { quantity: 1, price_data: { currency: "usd", unit_amount: product.priceCents - COUPON_CENTS, product_data: { name: product.name, description: `Your ${dollars(COUPON_CENTS)} coupon is already taken off` } } }
+        : isSubscription ? { price: priceId, quantity: 1 } : bookLineItem(product),
     ];
     if (!isSubscription && !isDigital) {
       const extras = priceExtras(extrasFrom(record.fields["Add-ons"]));
@@ -76,7 +84,7 @@ export async function GET(req: NextRequest) {
       customer_email: body.parent_email || undefined,
       success_url: `${siteUrl}/order/success?session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `${siteUrl}/order/cancel`,
-      allow_promotion_codes: true,
+      ...(coupon ? { expires_at: Math.floor(Math.min(Date.now() + 23 * 36e5, Math.max(Number(until), Date.now() + 31 * 6e4)) / 1000) } : { allow_promotion_codes: true }), // one coupon at a time
       metadata,
       ...(isDigital
         ? {}
