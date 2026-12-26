@@ -527,7 +527,7 @@ export default function Home() {
             <summary>How long until I get my book?</summary>
             <p>
               {SHIPPING_NOTE} Requesting a preview of two illustrations extends
-              production time. We&apos;ll email you when a printed book ships.
+              production time. You get one free round of changes. We&apos;ll email you when a printed book ships.
             </p>
           </details>
           <details>

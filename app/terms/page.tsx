@@ -38,6 +38,10 @@ export default function Terms() {
         Because every book is custom-made, we don&apos;t accept generic returns
         — but if there&apos;s a problem with the book (printing defect, our
         mistake, damage in transit), email us and we&apos;ll make it right.
+        If you ask to see two finished pictures before we make the rest, you
+        get one free round of changes. Send everything in one reply. After that
+        round we finish and print the book. Fixing our own mistakes is always
+        free and never counts as your round.
         Full details are on our <a href="/guarantee">Guarantee &amp; Returns</a> page.
       </p>
       <h2>Limitation of liability</h2>

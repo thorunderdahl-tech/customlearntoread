@@ -51,6 +51,15 @@ export default function GuaranteePage() {
         your child will love.
       </p>
 
+      <h2>Want to see it first?</h2>
+      <p>
+        Tick &ldquo;Show me two finished pictures first&rdquo; when you order.
+        We&apos;ll email you two pictures before we make the rest. You get one free
+        round of changes, so tell us everything at once. After that, we finish
+        and print the book. Fixing our own mistakes is always free and never
+        counts as your round.
+      </p>
+
       <h2>&#128214; Why personalized books can&apos;t be returned.</h2>
       <p>
         Every book is created exclusively for one child using their name,

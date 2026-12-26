@@ -551,6 +551,17 @@ export default function OrderForm() {
                     </label>
                   )}
                 </div>
+                {!uploading && state.photos.length < 3 && (
+                  <div className="photo-tips">
+                    <p>{state.photos.length === 0 ? <strong>Three photos work best:</strong> : <strong>{state.photos.length === 1 ? "Got it. Two more help us get the likeness right:" : "Great. One more if you have it:"}</strong>}</p>
+                    <ul>
+                      <li>A big smile</li>
+                      <li>Face to the camera, in good light</li>
+                      <li>Head to toe, standing up</li>
+                    </ul>
+                    <p className="hint">Recent photos, with no hat or sunglasses. Just {state.child_name.trim() || "your child"} in the picture is easiest.</p>
+                  </div>
+                )}
                 {reading === "waiting" && (
                   <p className="look-note waiting" role="status">Looking at the photo. This takes a few seconds, and you can keep going.</p>
                 )}
@@ -798,7 +809,7 @@ export default function OrderForm() {
                   <input type="checkbox" checked={state.preview_first} onChange={(e) => update("preview_first", e.target.checked)} />
                   <span>
                     Show me two finished pictures first
-                    <span className="hint" style={{ fontWeight: 400 }}>We&apos;ll wait for your answer before we make the rest, so the book takes longer.</span>
+                    <span className="hint" style={{ fontWeight: 400 }}>You get one free round of changes, so tell us everything at once. We wait for your answer before we make the rest, so the book takes longer.</span>
                   </span>
                 </label>
               </details>
