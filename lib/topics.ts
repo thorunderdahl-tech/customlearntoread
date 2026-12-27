@@ -3,6 +3,7 @@
 export interface Topic {
   slug: string; label: string; loves: string; fan: string; cover: string;
   lead: string; ideas: string[]; one: string; three: string;
+  headline?: string; // when "A <label> book starring your child" reads wrong
 }
 
 export const TOPICS: Topic[] = [
@@ -46,6 +47,15 @@ export const TOPICS: Topic[] = [
     lead: "Diggers, dump trucks and a big pile of sand, with your child at the wheel.",
     ideas: ["A truck stuck in the mud", "The biggest hole in the back yard", "Two kids and one digger"],
     one: "Dig, Sam, dig!", three: "The truck got stuck in the sand." },
+  { slug: "pets", label: "Pets", loves: "Pets", fan: "pet kid", cover: "pets",
+    headline: "A book starring your child and their pet",
+    lead: "The dog who steals socks. The cat who sleeps on their head. Put them both in a story your child can read.",
+    ideas: ["The day the dog hid a shoe", "A new kitten who will not come out", "Bath time goes wrong"],
+    one: "The pup can run.", three: "The pup hid my left sock." },
+  { slug: "camping", label: "Camping", loves: "Camping", fan: "camping kid", cover: "camping",
+    lead: "Tents, flashlights and one more marshmallow. A story about the trip they talk about all year.",
+    ideas: ["A strange sound outside the tent", "The first fish, or the one that got away", "Rain on the roof, and a card game"],
+    one: "Sam can camp.", three: "Sam slept in a big green tent." },
 ];
 export const topicBySlug = (s: string) => TOPICS.find((t) => t.slug === s);
 

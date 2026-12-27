@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { FOR_SALE, SHIPPING_NOTE } from "@/lib/products";
 import { LandingHero } from "../../HomeParts";
+import EmailUs from "../../components/EmailUs";
 import "../../home.css";
 import { TOPICS, cleanPlace, topicBySlug } from "@/lib/topics";
 
@@ -28,12 +29,13 @@ export default function TopicPage({ params, searchParams }: Props) {
   const low = t.label.toLowerCase();
   const order = `/order?loves=${encodeURIComponent(t.loves)}`;
   const from = Math.min(...FOR_SALE.map((p) => p.priceCents)) / 100;
-  const headline = place && /fan$/.test(t.fan) ? `A book for your little ${place} ${t.fan}` : `A ${single(low)} book starring your child`;
+  const headline = place && /fan$/.test(t.fan) ? `A book for your little ${place} ${t.fan}` : t.headline || `A ${single(low)} book starring your child`;
   const faq = [
     { q: "Is my child really in the book?", a: "Yes. They're the main character, by name and by look. You add a photo or describe them, and we draw them." },
     { q: "How do I pick the level?", a: "Show them two short samples on the order page. If they get stuck a lot, pick the easier one. You can tell us more in the notes." },
     { q: "How long does it take?", a: `${SHIPPING_NOTE} US shipping is free.` },
     ...(/fan$/.test(t.fan) ? [{ q: "Can you put our team in the book?", a: "We can use your child's favorite colors and jersey number. We don't use real team names, logos or players, because those belong to the teams." }] : []),
+    ...(t.slug === "pets" ? [{ q: "Can you draw our real pet?", a: "Yes. Tell us their name, color and habits on the order form. If you're the child's parent or guardian, you can add a photo of your pet too." }] : []),
   ];
   return (
     <>
@@ -68,8 +70,10 @@ export default function TopicPage({ params, searchParams }: Props) {
       <section className="section">
         <div className="section-heading"><h2>Questions</h2></div>
         <div className="faq-list">{faq.map((f) => <details key={f.q}><summary>{f.q}</summary><p>{f.a}</p></details>)}</div>
-        <p style={{ textAlign: "center", marginTop: 28 }}>
-          More books: {TOPICS.filter((x) => x.slug !== t.slug).map((x, i) => <span key={x.slug}>{i > 0 && ", "}<Link href={`/for/${x.slug}`}>{x.label.toLowerCase()}</Link></span>)}
+        <EmailUs />
+        <p className="email-us">
+          More books: {TOPICS.filter((x) => x.slug !== t.slug).map((x, i) => <span key={x.slug}>{i > 0 && ", "}<Link href={`/for/${x.slug}`}>{x.label.toLowerCase()}</Link></span>)}.{" "}
+          Buying a gift? <Link href="/for/grandparents">For grandparents</Link>
         </p>
       </section>
     </>

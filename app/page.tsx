@@ -1,4 +1,5 @@
 import Link from "next/link";
+import EmailUs from "./components/EmailUs";
 import Image from "next/image";
 import { DIGITAL_COPY, FOR_SALE, READ_ALONG, SHIPPING_NOTE } from "@/lib/products";
 import { Levels, NameAndLoves, Shop, type Plan } from "./HomeParts";
@@ -133,7 +134,8 @@ export default function Home() {
             <summary>It&apos;s a gift. Will I have something to hand over?</summary>
             <p>
               Yes. Print our free <Link href="/gift-card">gift card</Link> with their name on it and
-              give them that while we make the book.
+              give them that while we make the book. Buying for a grandchild?{" "}
+              <Link href="/for/grandparents">Start here</Link>.
             </p>
           </details>
           <details>
@@ -251,6 +253,7 @@ export default function Home() {
           </details>
           </div>
         </details>
+        <EmailUs />
       </section>
     </div>
   );
