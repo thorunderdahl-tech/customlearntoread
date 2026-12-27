@@ -25,7 +25,7 @@ export default function TopicPage({ params, searchParams }: Props) {
   const low = t.label.toLowerCase();
   const order = `/order?loves=${encodeURIComponent(t.loves)}`;
   const from = Math.min(...FOR_SALE.map((p) => p.priceCents)) / 100;
-  const headline = place && /fan$/.test(t.fan) ? `A book for your little ${place} ${t.fan}` : `A ${low.replace(/s$/, "")} book starring your child`;
+  const headline = place && /fan$/.test(t.fan) ? `A book for your little ${place} ${t.fan}` : `A ${low.replace(/(ss)es$|s$/, "$1")} book starring your child`;
   const faq = [
     { q: "Is my child really in the book?", a: "Yes. They're the main character, by name and by look. You add a photo or describe them, and we draw them." },
     { q: "How do I pick the level?", a: "Show them two short samples on the order page. If they get stuck a lot, pick the easier one. You can tell us more in the notes." },
