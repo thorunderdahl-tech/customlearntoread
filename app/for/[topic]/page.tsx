@@ -9,11 +9,14 @@ import { TOPICS, cleanPlace, topicBySlug } from "@/lib/topics";
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://customlearntoread.com";
 type Props = { params: { topic: string }; searchParams: Record<string, string | string[] | undefined> };
 
+/** "Dinosaurs" is a "Dinosaur" book, "Princesses" a "Princess" book. */
+const single = (label: string) => label.replace(/(ss)es$|s$/, "$1");
+
 export function generateMetadata({ params }: Props): Metadata {
   const t = topicBySlug(params.topic);
   if (!t) return {};
-  const title = `${t.label} Book for Kids Learning to Read, Starring Your Child`;
-  const description = `A made-for-them ${t.label.toLowerCase()} story with your child's name and look, written at the reading level you pick. 32 color pages, free US shipping.`;
+  const title = `${single(t.label)} Book for Kids Learning to Read, Starring Your Child`;
+  const description = `A made-for-them ${single(t.label).toLowerCase()} story with your child's name and look, written at the reading level you pick. 32 color pages, free US shipping.`;
   const url = `${siteUrl}/for/${t.slug}`;
   return { title, description, alternates: { canonical: url }, openGraph: { title, description, url, type: "website", images: [{ url: "/og-books.png", width: 1200, height: 630 }] } };
 }
@@ -25,7 +28,7 @@ export default function TopicPage({ params, searchParams }: Props) {
   const low = t.label.toLowerCase();
   const order = `/order?loves=${encodeURIComponent(t.loves)}`;
   const from = Math.min(...FOR_SALE.map((p) => p.priceCents)) / 100;
-  const headline = place && /fan$/.test(t.fan) ? `A book for your little ${place} ${t.fan}` : `A ${low.replace(/(ss)es$|s$/, "$1")} book starring your child`;
+  const headline = place && /fan$/.test(t.fan) ? `A book for your little ${place} ${t.fan}` : `A ${single(low)} book starring your child`;
   const faq = [
     { q: "Is my child really in the book?", a: "Yes. They're the main character, by name and by look. You add a photo or describe them, and we draw them." },
     { q: "How do I pick the level?", a: "Show them two short samples on the order page. If they get stuck a lot, pick the easier one. You can tell us more in the notes." },
