@@ -1170,7 +1170,7 @@ details[open] summary { margin-bottom: 8px; }
 .level-page { margin-bottom: 16px; }
 .level-from { color: var(--muted); font-size: 0.85rem; margin-top: auto; }
 .level-card .sample { font-style: normal; font-family: var(--font-andika, Andika), sans-serif; }
-.back-pages { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin: 20px 0 8px; }
+.back-pages { display: grid; grid-template-columns: repeat(2, 1fr); max-width: 480px; gap: 14px; margin: 20px 0 8px; }
 @media (max-width: 800px) {
   .inside-grid { grid-template-columns: 1fr 1fr; gap: 28px 16px; }
   .back-pages { grid-template-columns: 1fr 1fr; }

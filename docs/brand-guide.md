@@ -27,7 +27,7 @@ No neon, no pure black, no cool grays.
 
 - Text band: bottom 20% of trim (16% on cover), cream at 97% opacity over full-bleed art.
 - Cover title set in serif; interior pages in sans.
-- Every book ends with "The End" + "You did it, {Name}!", a "Words I can read" page, and (print) "My drawing" pages.
+- Every book is 32 pages: title, dedication (with one quiet line of words to say together first), 28 story pages, "Words I can read" (31), and "I read it!" with five stars to color (32).
 
 ## Voice
 

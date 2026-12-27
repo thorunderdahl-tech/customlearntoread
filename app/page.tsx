@@ -1,6 +1,6 @@
 import Link from "next/link";
 import Image from "next/image";
-import { DIGITAL_COPY, FOR_SALE, SHIPPING_NOTE } from "@/lib/products";
+import { DIGITAL_COPY, FOR_SALE, READ_ALONG, SHIPPING_NOTE } from "@/lib/products";
 import { Levels, NameAndLoves, Shop, type Plan } from "./HomeParts";
 import "./home.css";
 
@@ -22,13 +22,11 @@ const productSchema = {
 
 const INSIDE = [
   { src: "maya-23-w", title: "Big, clear words", text: "chosen for their level." },
-  { src: "maya-12-w", title: "26 story pages", text: "with one clear picture each." },
-  { src: "maya-29-w", title: "Sound it out.", text: "Words from their own story." },
-  { src: "maya-30-w", title: "Tricky words", text: "to learn by heart." },
+  { src: "maya-12-w", title: "28 story pages", text: "with one clear picture each." },
+  { src: "maya-words-w", title: "Words I can read.", text: "A list from their own story." },
+  { src: "maya-stars-w", title: "Five stars to color.", text: "Read it, then tell what happened." },
   { src: "maya-front-c", title: "Their name", text: "on the cover, in the title." },
-  { src: "maya-02-w", title: "Your message", text: "printed at the front." },
-  { src: "maya-31-w", title: "Read it again,", text: "a little smoother." },
-  { src: "maya-32-w", title: "Talk it over", text: "together." },
+  { src: "maya-page2-w", title: "Your message", text: "printed at the front." },
 ];
 
 const PAGE_SIZE = { width: 760, height: 1175 };
@@ -57,7 +55,7 @@ export default function Home() {
       </section>
 
       <section className="ap-sec ap-gray" id="inside">
-        <h2>Look inside. <span>A story they love, in words they can read.</span></h2>
+        <h2>Look inside. <span>A story they love, in words picked for their level.</span></h2>
         <ul className="ap-shelf" tabIndex={0} aria-label="Sample pages. Scroll sideways to see more.">
           {INSIDE.map((p) => (
             <li key={p.src}>
@@ -72,7 +70,7 @@ export default function Home() {
         <h2>Order in minutes. <span>We do the rest.</span></h2>
         <ol className="ap-steps">
           <li><h3>Tell us about them</h3><p>Add a photo and what they love. Our form fills in how they look.</p></li>
-          <li><h3>We write and draw it</h3><p>A new story, in words they can sound out. We check every page.</p></li>
+          <li><h3>We write and draw it</h3><p>A new story, in words picked for their level. We check every page.</p></li>
           <li><h3>It comes in the mail</h3><p>A real printed book, theirs to keep.</p></li>
         </ol>
       </section>
@@ -183,23 +181,21 @@ export default function Home() {
             </p>
           </details>
           <details>
-            <summary>Is this decodable, or just &ldquo;leveled&rdquo;?</summary>
+            <summary>Can my child sound out the words?</summary>
             <p>
-              Decodable. Words are restricted to the phonics patterns taught
-              by that level, plus a small, tracked set of high-frequency
-              &ldquo;heart words.&rdquo; At Level 4, the decodable scaffolding
-              gradually comes off &mdash; by design. Illustrations support
-              meaning, but your child reads the words &mdash; not the picture.{" "}
-              <Link href="/reading-approach">See how we choose every word &rarr;</Link>
+              Most of them. At Levels 1, 2 and 3 we check every story word against the letter
+              sounds for that level. Common words like &ldquo;the&rdquo; and &ldquo;said,&rdquo; names and
+              favorite things can be harder. Page 2 lists the ones to say together first. Level 4
+              isn&apos;t limited to certain letter sounds.{" "}
+              <Link href="/reading-approach">How we choose every word &rarr;</Link>
             </p>
           </details>
           <details>
-            <summary>What&apos;s your evidence it works?</summary>
+            <summary>Is this a reading program?</summary>
             <p>
-              We don&apos;t claim proven outcomes. We build on
-              structured-literacy principles and publish our method &mdash;
-              the skills matrix, the word-choice rules, even the practice words
-              at the back of every book &mdash; so you can judge it yourself.
+              No. It&apos;s a storybook to practice with. Our books haven&apos;t been tested in a
+              study, so we don&apos;t promise results. We do show you exactly{" "}
+              <Link href="/reading-approach">how we choose the words</Link>.
             </p>
           </details>
           <details>
@@ -209,7 +205,7 @@ export default function Home() {
               generic story. We build the whole story around what your child
               actually loves &mdash; their dog, their grandpa, their soccer
               jersey number &mdash; and write it at the reading level
-              they&apos;re ready for. Big text, simple words, a hero they
+              you pick. Big text, simple words, a hero they
               recognize as themselves.
             </p>
           </details>
@@ -230,12 +226,11 @@ export default function Home() {
             </p>
           </details>
           <details>
-            <summary>How long is the book, and what are the last pages for?</summary>
+            <summary>How long is the book, and what are the last pages?</summary>
             <p>
-              Every book is 32 pages: a title page, a dedication, 26 story pages and four
-              practice pages. The practice pages use words and lines from your child&apos;s own
-              story. They sound out a few words, learn the tricky ones, read a favorite part
-              again, and talk about what happened.
+              Every book is 32 pages: a title page, a dedication, 28 story pages, a list of words
+              from the story, and a page with five stars. Your child colors a star each time they
+              read the book, then tells someone what happened.
             </p>
           </details>
           <details>
@@ -247,14 +242,11 @@ export default function Home() {
             </p>
           </details>
           <details>
-            <summary>What are Parent Read-Along Lines?</summary>
+            <summary>What is the grown-up line?</summary>
             <p>
-              An optional feature you can turn on when you order &mdash; it&apos;s
-              off by default and free. Each page gets a second line, smaller and in
-              italics, for a grown-up to read aloud, with richer words and a fuller
-              story. Your child still reads their own simple line at their level.
-              It&apos;s a gentle way to support reading comprehension while they
-              build their decoding skills. <Link href="/reading-approach">Learn how it works &rarr;</Link>
+              An extra you can add when you order, for ${READ_ALONG.priceCents / 100}. Each page gets a
+              second, smaller line for a grown-up to read aloud, with richer words and more of the
+              story. Your child still reads their own simple line.
             </p>
           </details>
           </div>

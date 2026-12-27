@@ -48,7 +48,7 @@ export const PRODUCTS: Product[] = [
     stripePriceEnvKey: "STRIPE_PRICE_DIGITAL",
     bookCount: 1,
     includes: [
-      "32 pages: a 26-page story, then practice pages",
+      "32 pages: a 28-page story, a word list and five stars to color",
       "Fully personalized story & art",
       "Written at your child's reading level",
       "Private link — pages turn like a real book",
@@ -196,7 +196,7 @@ export const ADDONS: AddOn[] = [
   {
     id: "practice_cards",
     name: "Reading practice pack",
-    blurb: "Cut-out flashcards and a matching game built from your book's own words — extra decoding practice at home.",
+    blurb: "Cut-out flashcards and a matching game built from your book's own words.",
     priceCents: 0,
     priceLabel: "Coming soon",
     comingSoon: true,

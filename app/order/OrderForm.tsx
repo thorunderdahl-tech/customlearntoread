@@ -1039,13 +1039,12 @@ export default function OrderForm() {
           )}
 
           {showReadAlongInfo && (
-            <div className="modal-overlay" onClick={() => setShowReadAlongInfo(false)} role="dialog" aria-modal="true" aria-label="About Parent Read-Along Lines">
+            <div className="modal-overlay" onClick={() => setShowReadAlongInfo(false)} role="dialog" aria-modal="true" aria-label="About the grown-up line">
               <div className="modal-card" onClick={(e) => e.stopPropagation()}>
                 <button type="button" className="modal-close" onClick={() => setShowReadAlongInfo(false)} aria-label="Close">&times;</button>
-                <h3 style={{ marginTop: 0 }}>Parent Read-Along Lines</h3>
-                <p>Every book is written so your child can read it themselves. Turn this on and each page gets one extra line &mdash; smaller and in italics &mdash; for you to read aloud. It uses richer words and tells a fuller story, while your child proudly reads their own simple line.</p>
-                <p>Reading has two halves: sounding out words, and understanding language. Parent Read-Along Lines are a gentle way to support both at once &mdash; especially at the earliest levels, where a child&apos;s own text is necessarily simple. It&apos;s completely optional, and it never changes the words your child reads.</p>
-                <p>Inside the book, a short note up front explains which line is which. After that, the two styles make it obvious.</p>
+                <h3 style={{ marginTop: 0 }}>The grown-up line</h3>
+                <p>Each page gets one extra line, smaller and in italics, for you to read aloud. It uses richer words and tells more of the story. Your child reads their own simple line.</p>
+                <p>It&apos;s optional, and it never changes the words your child reads.</p>
                 <button type="button" className="button primary" onClick={() => setShowReadAlongInfo(false)} style={{ marginTop: 8 }}>Got it</button>
               </div>
             </div>

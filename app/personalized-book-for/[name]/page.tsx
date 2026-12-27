@@ -79,7 +79,7 @@ export default function PersonalizedBookForName({ params }: { params: { name: st
       <div className="ap" id="top">
         <LandingHero
           title={`A book where ${name} is the hero`}
-          sub={`${name}'s name, ${name}'s look and the things ${name} loves, in words ${name} can sound out.`}
+          sub={`${name}'s name, ${name}'s look and the things ${name} loves, in words picked for ${name}'s reading level.`}
           foot={`From $${fromPrice.toFixed(0)}. 32 color pages. Free US shipping.`}
           coverKey="dinosaurs" child={name} choose
         />
@@ -92,8 +92,7 @@ export default function PersonalizedBookForName({ params }: { params: { name: st
           Most &quot;personalized&quot; books just swap in a name. We build {name}&apos;s
           whole story around what they love — their best friend, their dog, the
           soccer number on their jersey, the things only {name} cares about — and
-          write it at the level they&apos;re ready for. Kids read more when the hero
-          is them.
+          write it at the reading level you pick.
         </p>
         <div className="cta-row" style={{ justifyContent: "center", marginTop: 22 }}>
           <Link className="button primary" href={orderHref}>

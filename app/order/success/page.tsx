@@ -40,9 +40,8 @@ export default function SuccessPage({
       )}
       {readAlong && (
         <p>
-          <strong>Parent Read-Along Lines:</strong> added. Each page will include
-          a small grown-up read-aloud line alongside your child&apos;s own line,
-          with a short note inside explaining how to read it together.
+          <strong>Grown-up line:</strong> added. Each page will have a second, smaller line for you
+          to read aloud, next to your child&apos;s own line.
         </p>
       )}
       <h2>Is it a gift?</h2>

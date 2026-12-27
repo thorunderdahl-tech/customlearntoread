@@ -42,8 +42,8 @@ export default function TopicPage({ params, searchParams }: Props) {
       </div>
 
       <section className="promise">
-        <h2>Words they can really read</h2>
-        <p>You pick the level. We write every page to match it, and check each word by how it sounds.</p>
+        <h2>Words picked for their level</h2>
+        <p>You pick the level. We write every page to match it, and check every word.</p>
         <div style={{ display: "flex", flexWrap: "wrap", gap: 28, justifyContent: "center", margin: "26px 0 4px" }}>
           {[["Just starting", t.one], ["Reading short sentences", t.three]].map(([k, line]) => (
             <figure key={k} style={{ margin: 0, maxWidth: 340 }}>
