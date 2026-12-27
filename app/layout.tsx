@@ -17,14 +17,14 @@ export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: {
     template: "%s | CustomLearnToRead",
-    default: "CustomLearnToRead | Personalized Beginning Reader Books",
+    default: "Personalized Learn-to-Read Books for Kids | CustomLearnToRead",
   },
   description:
-    "Personalized learn-to-read books your child will actually want to read - more than a name swap, a full story made around what they love.",
+    "A personalized beginning-reader book starring your child, built around what they love and written at their reading level.",
   openGraph: {
     title: "CustomLearnToRead",
     description:
-      "Personalized learn-to-read books your child will actually want to read - more than a name swap.",
+      "A beginning-reader book starring your child, built around what they love and written at their reading level.",
     type: "website",
     url: siteUrl,
     images: [{ url: "/og-books.png", width: 1200, height: 630, alt: "CustomLearnToRead sample book covers" }],
@@ -33,7 +33,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: "CustomLearnToRead",
     description:
-      "Personalized learn-to-read books your child will actually want to read.",
+      "A beginning-reader book starring your child, written at their reading level.",
     images: ["/og-books.png"],
   },
 };

@@ -21,12 +21,12 @@ const productSchema = {
 };
 
 const INSIDE = [
-  { src: "maya-front-c", title: "Their name", text: "on the cover, in the title." },
-  { src: "maya-02-w", title: "Your message", text: "printed at the front." },
-  { src: "maya-12-w", title: "26 story pages", text: "with one clear picture each." },
   { src: "maya-23-w", title: "Big, clear words", text: "chosen for their level." },
+  { src: "maya-12-w", title: "26 story pages", text: "with one clear picture each." },
   { src: "maya-29-w", title: "Sound it out.", text: "Words from their own story." },
   { src: "maya-30-w", title: "Tricky words", text: "to learn by heart." },
+  { src: "maya-front-c", title: "Their name", text: "on the cover, in the title." },
+  { src: "maya-02-w", title: "Your message", text: "printed at the front." },
   { src: "maya-31-w", title: "Read it again,", text: "a little smoother." },
   { src: "maya-32-w", title: "Talk it over", text: "together." },
 ];
@@ -43,8 +43,21 @@ export default function Home() {
 
       <NameAndLoves />
 
+      <section className="ap-sec ap-said" aria-label="What families say">
+        <div className="ap-quotes">
+          <figure>
+            <blockquote>&ldquo;She loves it. They&apos;re amazing. Thank you!!!&rdquo;</blockquote>
+            <figcaption>A dad in Minnesota, on his daughter&apos;s book</figcaption>
+          </figure>
+          <figure>
+            <blockquote>&ldquo;The books are perfect, I can&apos;t wait to see my grandson open them up.&rdquo;</blockquote>
+            <figcaption>A grandparent, on books for a grandson</figcaption>
+          </figure>
+        </div>
+      </section>
+
       <section className="ap-sec ap-gray" id="inside">
-        <h2>Look inside. <span>To them, it&apos;s just a good story.</span></h2>
+        <h2>Look inside. <span>A story they love, in words they can read.</span></h2>
         <ul className="ap-shelf" tabIndex={0} aria-label="Sample pages. Scroll sideways to see more.">
           {INSIDE.map((p) => (
             <li key={p.src}>
@@ -78,14 +91,6 @@ export default function Home() {
 
       <section className="ap-sec ap-gray">
         <div className="ap-trust">
-          <figure>
-            <blockquote>&ldquo;She loves it. They&apos;re amazing. Thank you!!!&rdquo;</blockquote>
-            <figcaption>A dad in Minnesota, on his daughter&apos;s book</figcaption>
-          </figure>
-          <figure>
-            <blockquote>&ldquo;The books are perfect, I can&apos;t wait to see my grandson open them up.&rdquo;</blockquote>
-            <figcaption>A grandparent, on books for a grandson</figcaption>
-          </figure>
           <div>
             <h3>Made by a Minnesota family</h3>
             <p>Our son needed a book he actually wanted to read, so we made him one.</p>
