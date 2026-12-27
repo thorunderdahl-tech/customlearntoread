@@ -33,7 +33,7 @@ export default function NameCover({ cover, name, priority = false, sizes }: { co
     <span className="name-cover">
       <Image key={cover.key} src={`/art/cover-${cover.key}.webp`} width={COVER_SIZE.w} height={COVER_SIZE.h} priority={priority} sizes={sizes} alt="" />
       <svg viewBox={`0 0 ${COVER_SIZE.w} ${COVER_SIZE.h}`} role="img" aria-label={`Sample cover: ${shown} ${title}`}>
-        <text ref={top} x={NAME_BOX.x} y={nameY(NAME_BOX.max)} fontSize={NAME_BOX.max} textAnchor="middle" fill={INK.blue[0]} stroke={INK.blue[1]}>{shown}</text>
+        <text ref={top} x={NAME_BOX.x} y={nameY(NAME_BOX.max)} fontSize={NAME_BOX.max} textAnchor="middle" fill={INK[cover.name ?? "blue"][0]} stroke={INK[cover.name ?? "blue"][1]}>{shown}</text>
         <text ref={line} x={LINE_BOX.x} y={lineY(NAME_BOX.max)} fontSize={LINE_BOX.max} textAnchor="middle">
           {cover.title.map(([word, ink], i) => <tspan key={word} fill={INK[ink][0]} stroke={INK[ink][1]}>{i > 0 && " "}{word}</tspan>)}
         </text>

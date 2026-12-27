@@ -56,7 +56,7 @@ function panels(k: Card): { front: Panel; left: Panel; right: Panel; back: Panel
       c.save(); c.shadowColor = "#1b1d2240"; c.shadowBlur = 26; c.shadowOffsetY = 10; c.fillStyle = "#fff"; c.fillRect(0, 0, w, h); c.restore();
       c.scale(w / COVER_SIZE.w, w / COVER_SIZE.w);
       c.drawImage(k.art, 0, 0, COVER_SIZE.w, COVER_SIZE.h);
-      const size = line(c, [[k.child, "blue"]], NAME_BOX.x, nameY, NAME_BOX, k.title);
+      const size = line(c, [[k.child, k.cover.name ?? "blue"]], NAME_BOX.x, nameY, NAME_BOX, k.title);
       line(c, k.cover.title, LINE_BOX.x, lineY(size), LINE_BOX, k.title);
       c.lineWidth = 2; c.strokeStyle = "#1b1d2222"; c.strokeRect(0, 0, COVER_SIZE.w, COVER_SIZE.h);
       c.restore();
