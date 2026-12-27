@@ -1,4 +1,4 @@
-// Proves the photo rule: nothing goes until two weeks after the book arrives.
+// Proves the photo rules: who may send photos, and when photos go.
 import { readFileSync, writeFileSync, mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -13,16 +13,21 @@ async function load(file) {
   writeFileSync(out, code.replace(/"@\/lib\/(\w+)"/g, (_, n) => `"./lib_${n}_ts.mjs"`));
   return import(pathToFileURL(out).href);
 }
-const { photosDue, parsePhotoRef, photoLink, photoPath, photoKey, isPublicPhoto } = await load("lib/photos.ts");
+await load("lib/photoConsent.ts");
+const { photoVerdicts, parsePhotoRef, photoLink, photoPath, photoKey, isPublicPhoto } = await load("lib/photos.ts");
 const { cleanPeople } = await load("lib/photoLook.ts");
 const { trackingLink } = await load("lib/shipped.ts");
 await load("lib/products.ts");
 const { emailDrafts, emailHtml, unfinished } = await load("lib/orderEmails.ts");
+const C = await load("lib/photoConsent.ts");
 
 const DAY = 864e5, now = Date.parse("2027-03-01T12:00:00Z"), U = "u1";
 const on = (d) => new Date(now - d * DAY).toISOString().slice(0, 10);
 const order = (o) => ({ status: "Delivered", deliveredOn: on(20), createdTime: "2027-01-02T00:00:00Z", photos: [U], ...o });
-const due = (...o) => photosDue([U], o, now).length;
+const day = (d) => new Date(now - d * DAY).toISOString();
+const saved = (d) => [{ key: U, savedAt: now - d * DAY }];
+const verdict = (d, ...o) => { const [v] = photoVerdicts(saved(d), o, now); return [v.do, v.why].filter(Boolean).join(" "); };
+const due = (...o) => (verdict(20, ...o) === "delete arrived" ? 1 : 0);
 assert.equal(due(order({})), 1, "arrived 20 days ago");
 assert.equal(due(order({ deliveredOn: on(13) })), 0, "arrived 13 days ago");
 assert.equal(due(order({ deliveredOn: on(14) })), 0, "arrived exactly 14 days ago: wait out the full day");
@@ -35,14 +40,41 @@ assert.equal(due(), 0, "no order at all");
 assert.equal(due(order({ createdTime: "2026-07-01T00:00:00Z" })), 0, "ordered before the rule");
 assert.equal(due(order({}), order({ status: "Abandoned" })), 1, "an unpaid copy of the same order doesn't hold it");
 
+
+// No paid order: 30 days from the photo and from the newest order that names it.
+assert.equal(verdict(29), "keep", "no order, 29 days");
+assert.equal(verdict(30), "delete unfinished", "no order, 30 days");
+assert.equal(verdict(40, order({ status: "Pending payment", createdTime: day(12) })), "keep", "came back and tried again 12 days ago");
+for (const status of ["Pending payment", "Abandoned", "Cancelled", ""]) assert.equal(verdict(40, order({ status, createdTime: day(35) })), "delete unfinished", status || "no status");
+// Paid, never marked Delivered: a person hears at 90 days, and it can't stay past 180.
+const paid = (d, o = {}) => order({ status: "Printing", deliveredOn: undefined, createdTime: day(d), ...o });
+const later = Date.parse("2027-12-01T12:00:00Z"), at = (d) => photoVerdicts([{ key: U, savedAt: later - d * DAY }], [order({ status: "Shipped", deliveredOn: undefined, createdTime: new Date(later - d * DAY).toISOString() })], later)[0];
+assert.equal(verdict(40, paid(40)), "keep");
+assert.equal(at(89).do, "keep"); assert.equal(at(90).do, "warn"); assert.equal(at(179).do, "warn"); assert.equal(at(180).do, "delete"); assert.equal(at(180).why, "limit");
+assert.equal(photoVerdicts([{ key: U, savedAt: NaN }], [], now)[0].do, "keep", "a date we can't read");
+assert.equal(verdict(300, order({ createdTime: "2026-07-01T00:00:00Z", status: "Abandoned" })), "keep", "from before the rule: a person decides");
+
+// The agreement.
+const ok = { version: C.CONSENT_VERSION, state: "MN", who: true, use: true, name: "Ana Ruiz" };
+assert.equal(C.consentProblem(ok), null);
+for (const name of ["Mary Jo O'Neil", "José Núñez", "Bo Li"]) assert.equal(C.consentProblem({ ...ok, name }), null, name);
+for (const [k, v] of [["state", "IL"], ["state", "WA"], ["state", ""], ["state", "il"], ["state", "ZZ"], ["who", false], ["use", "true"], ["name", "Ana"], ["name", "  "], ["name", "1 2"], ["version", "old"]]) assert.ok(C.consentProblem({ ...ok, [k]: v }), `${k}=${v}`);
+assert.ok(C.consentProblem({}));
+const summary = C.consentSummary({ id: "i", owner: "o", at: "2026-12-27T06:30:00.000Z", version: C.CONSENT_VERSION, name: "Ana Ruiz", childState: "MN", text: C.AGREEMENT });
+assert.equal(C.signedBy(summary), "Ana Ruiz on 2026-12-27"); assert.equal(C.signedBy(""), "");
+for (const [a, want] of [["Ana\n1 Oak St\nChicago, IL 60601\nUS", "Illinois"], ["Seattle, WA 98101-1234", "Washington"], ["Peoria, Illinois 61602", "Illinois"], ["9 Washington Ave\nLakeville, MN 55044", ""], ["Washington, DC 20001", ""], ["", ""], [undefined, ""]]) assert.equal(C.shipsToNoPhotoState(a), want, String(a));
+assert.ok(emailDrafts({ "Consent record": summary })[0].body.includes("signed by Ana Ruiz on 2026-12-27"));
+assert.ok(!emailDrafts({})[0].body.includes("photo"), "no photos, no photo line");
+
 // Links: private ones name a file, never a place to fetch from. Old public ones are recognized so they can be moved.
 const ref = { owner: "3f2a1b4c-0000-4000-8000-123456789abc", id: "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee" };
 assert.deepEqual(parsePhotoRef(photoLink(ref)), ref);
 assert.deepEqual(parsePhotoRef(photoLink(ref, "https://customlearntoread.com/")), ref);
 assert.equal(photoKey(photoLink(ref, "https://customlearntoread.com")), photoPath(ref));
 for (const bad of [null, 7, "", "/api/photo/look", `/api/photo/${ref.owner}/../${ref.id}`, `/api/photo/a/b/${ref.id}`, `${photoLink(ref)}?x=1`, `${photoLink(ref)}\n`, `javascript:/api/photo/${ref.owner}/${ref.id}`, "https://abc.public.blob.vercel-storage.com/customer-photos/a.jpg"]) assert.equal(parsePhotoRef(bad), null, String(bad));
-assert.equal(photosDue([photoPath(ref)], [order({ photos: [photoLink(ref, "https://customlearntoread.com")] })], now).length, 1, "a private photo is matched to its order");
-assert.equal(photosDue([photoPath(ref)], [order({ photos: [photoLink(ref, "https://customlearntoread.com")], deliveredOn: on(5) })], now).length, 0, "and kept until two weeks after it arrives");
+const priv = [{ key: photoPath(ref), savedAt: now - 20 * DAY }];
+assert.equal(photoVerdicts(priv, [order({ photos: [photoLink(ref, "https://customlearntoread.com")] })], now)[0].do, "delete", "a private photo is matched to its order");
+assert.equal(photoVerdicts(priv, [order({ photos: [photoLink(ref, "https://customlearntoread.com")], deliveredOn: on(5) })], now)[0].do, "keep", "and kept until two weeks after it arrives");
 const old = "https://abc123.public.blob.vercel-storage.com";
 for (const yes of [`${old}/customer-photos/3f-9a.jpg`, `${old}/refs/recAAAAAAAAAAAAAA/photo-17.jpg`, "https://res.cloudinary.com/x/image/upload/a.jpg"]) assert.ok(isPublicPhoto(yes), yes);
 for (const no of [`${old}/books/x.pdf`, `${old}/refs/recAAAAAAAAAAAAAA/sheet-17.jpg`, `${old}/candidates/r/p1.png`, photoLink(ref, "https://customlearntoread.com"), null]) assert.ok(!isPublicPhoto(no), String(no));

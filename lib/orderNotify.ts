@@ -45,6 +45,7 @@ export function buildOrderEmail(meta: Record<string, string>, opts: { orderType:
     field("Gift message", meta.gift_message),
     field("Which one is the child", meta.photo_note),
     field("Wants to see two pictures first", meta.preview_first),
+    field("Photo agreement", meta.consent_record),
     photoRow("Child reference photos", meta.photos),
     photoRow("Theme reference photos", meta.theme_photos),
   ].filter(Boolean).join("");
@@ -75,7 +76,7 @@ export async function sendNewOrderEmails(meta: Record<string, string>, opts: { o
     console.error("owner order email failed", (e as Error)?.message);
   }
   if (meta.parent_email) {
-    const d = emailDrafts({ "Child name": meta.child_name, "Parent name": meta.parent_name, Product: meta.product_name, "Preview first": meta.preview_first, "Add-ons": meta.add_ons })[0];
+    const d = emailDrafts({ "Child name": meta.child_name, "Parent name": meta.parent_name, Product: meta.product_name, "Preview first": meta.preview_first, "Add-ons": meta.add_ons, "Consent record": meta.consent_record })[0];
     try {
       const { error } = await resend.emails.send({ from, to: meta.parent_email, reply_to: owners, subject: d.subject, html: emailHtml(d.body), text: d.body });
       done.family = !error;

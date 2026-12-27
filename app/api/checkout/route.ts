@@ -1,3 +1,5 @@
+import { consentFrom, linkConsent, readConsent } from "@/lib/consentStore";
+import { consentSummary, SHIP_WARNING, shipsToNoPhotoState, type SignedConsent } from "@/lib/photoConsent";
 import { NextRequest, NextResponse } from "next/server";
 import { getStripe } from "@/lib/stripe";
 import { bookLineItem, isForSale, productById, MAX_EXTRA_PEOPLE, priceExtras } from "@/lib/products";
@@ -53,12 +55,11 @@ export async function POST(req: NextRequest) {
     }
     body.parent_email = body.parent_email.trim();
 
-    // Privacy/consent must be accepted server-side, not just in the browser — a
-    // crafted request could otherwise skip the checkbox. Photos raise the bar:
-    // uploading a child's photo requires the same accepted consent.
+    // Terms and privacy must be accepted server-side, not just in the browser: a crafted request
+    // could skip the checkbox. Photos need their own signed agreement on top of this, checked below.
     if (body.consent !== true) {
       return NextResponse.json(
-        { error: "Please accept the privacy terms to continue." },
+        { error: "Please check the box that says you agree to our Terms and Privacy Policy." },
         { status: 400 },
       );
     }
@@ -75,6 +76,19 @@ export async function POST(req: NextRequest) {
     if ([...refs.photos, ...refs.themes].some((r) => !r || r.owner !== owner)) {
       return NextResponse.json({ error: "We lost track of a photo. Please go back, remove your photos and add them again." }, { status: 400 });
     }
+    // Photos need a signed agreement on file. A copy we can't read back is the same as no copy.
+    let signed: SignedConsent | null = null;
+    if (refs.photos.length + refs.themes.length) {
+      const ref = consentFrom(req, owner);
+      signed = ref ? await readConsent(ref).catch(() => null) : null;
+      if (!signed) return NextResponse.json({ error: "Please go back and sign the photo agreement, or take the photos off and tell us how they look instead.", sign: true }, { status: 400 });
+      const shipsTo = shipsToNoPhotoState(body.shipping_address);
+      body.consent_record = [consentSummary(signed), shipsTo && SHIP_WARNING(shipsTo)].filter(Boolean).join("\n");
+    } else delete body.consent_record;
+    const link = (orderId: string | null) =>
+      signed && orderId
+        ? linkConsent(signed, { orderId, email: body.parent_email, child: String(body.child_name).slice(0, 80), photos: refs.photos.length + refs.themes.length }).catch((e) => console.error("photo agreement could not be tied to the order (it is still saved):", e?.message || e))
+        : undefined;
     const links = (list: ReturnType<typeof sent>) => list.map((r) => photoLink(r!, siteUrl));
     const photos = links(refs.photos);
     const themePhotos = links(refs.themes);
@@ -183,6 +197,7 @@ export async function POST(req: NextRequest) {
         Amount: "$0.00 (free code)",
         "Emails sent": `${new Date().toISOString().slice(0, 10)}: We got your order`,
       });
+      await link(recordId);
       const text = (v: unknown) => (Array.isArray(v) ? v.join(" ") : v === true ? "Yes" : v == null || v === false ? "" : String(v));
       await sendNewOrderEmails(
         { ...Object.fromEntries(Object.entries(body).map(([k, v]) => [k, text(v)])), product_name: product.name, photos: photos.join(" "), theme_photos: themePhotos.join(" ") },
@@ -218,6 +233,7 @@ export async function POST(req: NextRequest) {
       shipping_address: truncate(body.shipping_address),
       other_notes: truncate(body.other_notes),
     };
+    if (body.consent_record) metadata.consent_record = truncate(body.consent_record);
     if (photos.length > 0) {
       metadata.photos = truncate(photos.join(" "));
     }
@@ -251,6 +267,7 @@ export async function POST(req: NextRequest) {
           Status: "Pending payment",
         });
         if (recordId) metadata.airtable_record_id = recordId;
+        await link(recordId);
       } catch (e) {
         // Don't block checkout if Airtable is down — the order email is the backup.
         console.error("airtable create failed (continuing to checkout)", e);

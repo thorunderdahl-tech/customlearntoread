@@ -1,4 +1,5 @@
 import { SHIPPING_NOTE } from "@/lib/products";
+import { signedBy } from "@/lib/photoConsent";
 
 /** Every email a family can get. The first goes out by itself. The rest are written and waiting on the
  * order page, where Thor or Lydia can read, change and send them. Edit the words here. */
@@ -25,16 +26,20 @@ export function emailDrafts(f: Fields): EmailDraft[] {
       : [`We draw ${child} into it and check every page.`]),
     "We print it and mail it to you.",
   ];
+  const signed = signedBy(get(f, "Consent record")); // only when photos came with the order
+  const photoLine = signed
+    ? `Your photo agreement was signed by ${signed}. You can read it any time: https://customlearntoread.com/photo-policy. We keep your photos until two weeks after ${own} ${book} arrive${several ? "" : "s"}, then we delete our copies.\n\n`
+    : "";
   const out: EmailDraft[] = [
     {
       kind: "received", label: "We got your order", when: "Sent by itself after payment",
       subject: `We're making ${own} ${book}`,
-      body: `${hi}\n\nThank you! We have everything we need to start ${own} ${book}.\n\nHere's what happens next:\n\n${steps.map((x, n) => `${n + 1}. ${x}`).join("\n")}\n\n${SHIPPING_NOTE}${looksFirst ? " Time spent waiting for your answer adds to that." : ""}\n\nIs it a gift? Print a free card with ${child === "your child" ? "their" : `${child}'s`} name on it, so you have something to hand over now: https://customlearntoread.com/gift-card\n\nWe'll email you when it ships. If you need to change anything, just reply to this email.\n\nWe keep your photos until two weeks after ${own} ${book} arrive${several ? "" : "s"}, then we delete them.\n\n${bye}`,
+      body: `${hi}\n\nThank you! We have everything we need to start ${own} ${book}.\n\nHere's what happens next:\n\n${steps.map((x, n) => `${n + 1}. ${x}`).join("\n")}\n\n${SHIPPING_NOTE}${looksFirst ? " Time spent waiting for your answer adds to that." : ""}\n\nIs it a gift? Print a free card with ${child === "your child" ? "their" : `${child}'s`} name on it, so you have something to hand over now: https://customlearntoread.com/gift-card\n\nWe'll email you when it ships. If you need to change anything, just reply to this email.\n\n${photoLine}${bye}`,
     },
     {
       kind: "photo", label: "Ask for better photos", when: "When we can't see their face well",
       subject: `A few more photos of ${child}?`,
-      body: `${hi}\n\nWe're getting ready to draw ${child}, and we want to get it right. Could you reply with a few more photos?\n\nThese three work best:\n\n- A big smile\n- Face to the camera, in good light\n- Head to toe, standing up\n\nRecent photos are best, with no hat or sunglasses. As soon as they come in, we'll get back to work on ${own} ${book}.\n\n${bye}`,
+      body: `${hi}\n\nWe're getting ready to draw ${child}, and we want to get it right. Could you reply with a few more photos?\n\nThese three work best:\n\n- A big smile\n- Face to the camera, in good light\n- Head to toe, standing up\n\nRecent photos are best, with no hat or sunglasses. Please crop out anyone else.\n\nWe need a parent or guardian's OK for these too. If you agree, copy this into your reply and add your full name:\n\n\"I'm 18 or older and this child's parent or legal guardian. The child doesn't live in Illinois or Washington, and I'm not sending these from there. I agree to the photo agreement at customlearntoread.com/photo-policy for these photos.\"\n\nIf the child does live in Illinois or Washington, please don't send photos. Tell us how they look instead, and we'll draw from that.\n\nAs soon as we hear from you, we'll get back to work on ${own} ${book}.\n\n${bye}`,
     },
     {
       kind: "question", label: "Ask a question", when: "When something in the order isn't clear",

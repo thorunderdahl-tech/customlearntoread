@@ -1,0 +1,59 @@
+// The photo agreement: the words a parent signs before any photo leaves their phone, and the rules around it.
+// No server code here, so the order form and the server use the same words. lib/consentStore.ts keeps the signed copies.
+//
+// Changing a single word below? Change CONSENT_VERSION too. Every signed copy keeps the words it was signed with.
+
+export const CONSENT_VERSION = "2026-12-27";
+
+export const STATES: [string, string][] = [
+  ["AL", "Alabama"], ["AK", "Alaska"], ["AZ", "Arizona"], ["AR", "Arkansas"], ["CA", "California"], ["CO", "Colorado"], ["CT", "Connecticut"],
+  ["DE", "Delaware"], ["DC", "District of Columbia"], ["FL", "Florida"], ["GA", "Georgia"], ["HI", "Hawaii"], ["ID", "Idaho"], ["IL", "Illinois"],
+  ["IN", "Indiana"], ["IA", "Iowa"], ["KS", "Kansas"], ["KY", "Kentucky"], ["LA", "Louisiana"], ["ME", "Maine"], ["MD", "Maryland"],
+  ["MA", "Massachusetts"], ["MI", "Michigan"], ["MN", "Minnesota"], ["MS", "Mississippi"], ["MO", "Missouri"], ["MT", "Montana"], ["NE", "Nebraska"],
+  ["NV", "Nevada"], ["NH", "New Hampshire"], ["NJ", "New Jersey"], ["NM", "New Mexico"], ["NY", "New York"], ["NC", "North Carolina"],
+  ["ND", "North Dakota"], ["OH", "Ohio"], ["OK", "Oklahoma"], ["OR", "Oregon"], ["PA", "Pennsylvania"], ["RI", "Rhode Island"],
+  ["SC", "South Carolina"], ["SD", "South Dakota"], ["TN", "Tennessee"], ["TX", "Texas"], ["UT", "Utah"], ["VT", "Vermont"], ["VA", "Virginia"],
+  ["WA", "Washington"], ["WV", "West Virginia"], ["WI", "Wisconsin"], ["WY", "Wyoming"], ["XX", "Outside the US"],
+];
+
+/** Thor, Dec 27 2026: no photos of children who live in these states, or sent from them. Those families describe their child instead. */
+export const NO_PHOTO_STATES = ["IL", "WA"];
+export const takesPhotos = (state: string) => STATES.some(([s]) => s === state) && !NO_PHOTO_STATES.includes(state);
+
+export const AGREEMENT = {
+  who: "I'm 18 or older, and I'm the parent or legal guardian of the child in these photos. The child doesn't live in Illinois or Washington, and I'm not sending these photos from either state. If anyone else is in them, they (or their parent) said yes, and they don't live there either.",
+  use: "Custom Learn to Read may collect, use and store these photos, and any face data made from them, to describe and draw my child for this book. It may share them with the AI services that help draw the book, for that purpose only.",
+  keep: "Photos are kept until two weeks after the book arrives, and our copies are deleted within 30 days after it arrives. If the order isn't finished, they're deleted about 30 days after they were sent. AI services may keep a copy for up to 30 more days, or longer if the law or a safety review requires it.",
+  sign: "Typing my name is my signature.",
+} as const;
+
+export type ConsentInput = { version?: unknown; state?: unknown; who?: unknown; use?: unknown; name?: unknown };
+
+export const cleanSignature = (v: unknown) => (typeof v === "string" ? v.replace(/[<>{}\u0000-\u001f]/g, " ").replace(/\s+/g, " ").trim().slice(0, 80) : "");
+
+/** What is still missing, in words a parent can act on. Null means it is properly signed. */
+export function consentProblem(c: ConsentInput): string | null {
+  const state = typeof c.state === "string" ? c.state : "";
+  if (!STATES.some(([s]) => s === state)) return "Please pick the state the child lives in.";
+  if (!takesPhotos(state)) return "We don't take photos of children who live in Illinois or Washington. Tell us how they look instead.";
+  if (c.who !== true || c.use !== true) return "Please check both boxes before you add a photo.";
+  if (!/\p{L}{2,}.*\s+\p{L}+/u.test(cleanSignature(c.name))) return "Please type your first and last name to sign.";
+  if (c.version !== CONSENT_VERSION) return "Our photo agreement was just updated. Please reload the page and sign it again.";
+  return null;
+}
+
+export type SignedConsent = { id: string; owner: string; at: string; version: string; name: string; childState: string; text: typeof AGREEMENT };
+
+/** What goes on the order, for a person to read. The full signed copy is the file it names. */
+export const consentSummary = (c: SignedConsent) =>
+  `Photo agreement signed by ${c.name} on ${c.at.slice(0, 16).replace("T", " ")} UTC. Child lives in ${c.childState === "XX" ? "another country" : c.childState}. Wording ${c.version}. Signed copy: ${c.owner}/${c.id}`;
+
+/** "Jane Doe on 2026-12-27", read back from the summary. Empty when nothing was signed. */
+export const signedBy = (summary: unknown) => /^Photo agreement signed by (.+? on \d{4}-\d{2}-\d{2})/.exec(String(summary || ""))?.[1] || "";
+
+/** A mailing address in a no-photo state isn't proof that the child lives there, but a person should ask. */
+export function shipsToNoPhotoState(address: unknown): string {
+  const m = /(?:,|\s)\s*(IL|WA|Illinois|Washington)\.?\s+\d{5}(?:-\d{4})?\b/i.exec(String(address || ""));
+  return m ? (/^i/i.test(m[1]) ? "Illinois" : "Washington") : "";
+}
+export const SHIP_WARNING = (state: string) => `CHECK BEFORE DRAWING: this ships to ${state}. Ask where the child lives. If it's ${state}, delete the photos and use a description.`;

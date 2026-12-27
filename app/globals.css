@@ -1292,3 +1292,10 @@ label.offer { cursor: pointer; }
 .offer b i { font-style: normal; white-space: nowrap; }
 .offer.later b i { color: var(--muted); font-weight: 500; }
 .offer small { display: block; margin-top: 3px; font-size: .92rem; line-height: 1.45; color: var(--muted); }
+
+/* The photo agreement, signed before any upload */
+.photo-agree { display: grid; gap: 14px; }
+.photo-agree .check-row span { line-height: 1.5; }
+.photo-agree .button { justify-self: start; }
+.photo-agree p { margin: 0; }
+.photo-agree a, .agree a { color: var(--blue, #1f62ae); text-decoration: underline; font-weight: 700; }

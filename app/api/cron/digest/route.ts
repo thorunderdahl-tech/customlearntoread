@@ -2,6 +2,8 @@ import { hasDigitalCopy } from "@/lib/products";
 import { NextRequest, NextResponse } from "next/server";
 import { Resend } from "resend";
 import { isTestOrder, listOrders, type AirtableOrder } from "@/lib/airtable";
+import { readLog } from "@/lib/photoLog";
+import { photosReady } from "@/lib/photoStore";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -60,23 +62,33 @@ async function run(req: NextRequest) {
   const askArrived = shipped.filter((o) => o.fields?.["Shipped on"] && days(o.fields["Shipped on"]) >= ASK_IF_ARRIVED_AFTER);
   const onTheWay = shipped.filter((o) => !askArrived.includes(o));
   const fresh = toMake.filter((o) => now - new Date(o.createdTime).getTime() < DAY);
-  const needYou = check.length + toMake.length + askArrived.length;
+  // Photos: our own copies go by themselves. Copies on the Mac, in ChatGPT, in Claude and in email need a person.
+  const copies = orders.filter((o) => o.fields?.["Photos deleted on"] && !o.fields?.["Other copies deleted on"]);
+  const askState = orders.filter((o) => /CHECK BEFORE DRAWING/.test(String(o.fields?.["Consent record"] || "")) && ["Paid", "Generating", "Designing", "Ready for review", "Needs attention"].includes(status(o)));
+  const log = photosReady() ? await readLog(new Date(now).toISOString().slice(0, 10)).catch(() => null) : null;
+  const waiting = orders.filter((o) => log?.waiting.includes(o.id));
+  const photoAlarm = !photosReady() ? "" : !log ? "Photo deletion did not run this morning." : log.failed.length || log.problems.length ? "Photo deletion had a problem this morning. See the other email." : "";
+  const needYou = new Set([...check, ...toMake, ...askArrived, ...copies, ...askState, ...waiting].map((o) => o.id)).size + (photoAlarm ? 1 : 0);
 
   const subject = needYou
-    ? `Books: ${needYou} need${needYou === 1 ? "s" : ""} you${fresh.length ? `, ${fresh.length} new` : ""}`
+    ? `${photoAlarm ? "Photos and books" : "Books"}: ${needYou} need${needYou === 1 ? "s" : ""} you${fresh.length ? `, ${fresh.length} new` : ""}`
     : "Books: nothing needs you today";
   const ordered = (o: AirtableOrder) => `ordered ${ago(days(o.createdTime))}${days(o.createdTime) ? " ago" : ""}${o.fields?.["Preview first"] ? ", wants to see two pictures first" : ""}${hasDigitalCopy(o.fields?.["Add-ons"]) ? ", also send the digital copy" : ""}`;
   const block = (title: string, list: AirtableOrder[], note: (o: AirtableOrder) => string) =>
     list.length ? section(`${title} (${list.length})`, rows(list, note)) : "";
   const html = `<div style="font-family:Inter,system-ui,sans-serif;color:#2f2a24;max-width:600px">
-<h2 style="font-size:20px;margin:0 0 4px">${needYou ? `${needYou} book${needYou === 1 ? "" : "s"} need${needYou === 1 ? "s" : ""} you` : "Nothing needs you today"}</h2>
+<h2 style="font-size:20px;margin:0 0 4px">${needYou ? `${needYou} thing${needYou === 1 ? "" : "s"} need${needYou === 1 ? "s" : ""} you` : "Nothing needs you today"}</h2>
 <p style="margin:0 0 6px"><a href="${esc(siteUrl)}/admin" style="color:#a15b2e">Open the order list</a></p>
+${photoAlarm ? `<p style="background:#fde8e6;color:#8c1d18;padding:10px 12px;border-radius:8px;font-weight:700">${photoAlarm}</p>` : ""}
+${block("Ask where the child lives before drawing", askState, () => "ships to Illinois or Washington")}
+${block("Delete the other copies of their photos", copies, (o) => `the site's copies went ${String(o.fields?.["Photos deleted on"])}. Delete the ones on the Mac, in ChatGPT, in Claude and in email, then tap the button on the order`)}
+${block("Paid 90 days ago, not marked Delivered", waiting, (o) => `${ordered(o)}. The photos are deleted at 180 days`)}
 ${block("Ready for you to check", check, ordered)}
 ${block("Paid, not finished", toMake, ordered)}
 ${block("Did it arrive?", askArrived, (o) => `shipped ${ago(days(o.fields?.["Shipped on"]))} ago`)}
 ${block("At the printer", printing, ordered)}
 ${block("On the way", onTheWay, (o) => (o.fields?.["Shipped on"] ? `shipped ${String(o.fields["Shipped on"])}` : "no ship date saved"))}
-<p style="color:#8c8478;font-size:12px;margin-top:24px">This email comes every morning. When a book arrives, mark it &ldquo;Delivered&rdquo; in the order list. The family's photos are deleted two weeks later. If you see an order here that is already finished, mark it &ldquo;Delivered&rdquo; and it will drop off.</p>
+<p style="color:#8c8478;font-size:12px;margin-top:24px">This email comes every morning. When a book arrives, mark it &ldquo;Delivered&rdquo; in the order list. The site deletes the family's photos two weeks later, and this email reminds you about the other copies. If you see an order here that is already finished, mark it &ldquo;Delivered&rdquo; and it will drop off.</p>
 </div>`;
 
   const { error } = await new Resend(resendKey).emails.send({

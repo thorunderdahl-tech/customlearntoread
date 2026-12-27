@@ -164,6 +164,8 @@ export function orderToAirtableFields(o: Record<string, any>): Fields {
     ...(o.came_from ? { "Came from": String(o.came_from).slice(0, 60) } : {}),
     ...(o.lesson ? { Lesson: String(o.lesson).slice(0, 200) } : {}),
     // Which person in the photo is the child.
+    // Who signed the photo agreement, when, and where the signed copy is (lib/consentStore.ts).
+    ...(o.consent_record ? { "Consent record": String(o.consent_record) } : {}),
     ...(o.photo_note ? { "Photo subject": String(o.photo_note) } : {}),
     // The family asked to see two finished pictures before we make the whole book.
     ...(o.preview_first ? { "Preview first": "Yes" } : {}),
@@ -202,6 +204,7 @@ export function airtableFieldsToOrder(f: Record<string, any>): Record<string, an
     photo_note: f["Photo subject"] || "",
     preview_first: f["Preview first"] === "Yes",
     theme_photos: lines(f["Theme photos"]),
+    consent_record: f["Consent record"] || "",
   };
 }
 

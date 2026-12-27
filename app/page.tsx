@@ -109,7 +109,9 @@ export default function Home() {
             <summary>What happens to my photos?</summary>
             <p>
               We use them only to make your book. We don&apos;t use them to train AI. We keep
-              them until two weeks after it arrives, in case something needs fixing, and then we delete them.
+              them until two weeks after it arrives, in case something needs fixing, then we delete our copies.
+              We don&apos;t take photos of children in Illinois or Washington, so we draw those books from
+              your description. <a href="/photo-policy">Read our photo policy</a>.
             </p>
           </details>
           <details>

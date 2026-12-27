@@ -364,7 +364,7 @@ function ShipBox({ order, onChange }: { order: AirtableOrder; onChange: (f: Reco
   const [msg, setMsg] = useState("");
   const status = field(order, "Status");
   const child = field(order, "Child name") || "this";
-  if (/digital/i.test(field(order, "Product")) || ["", "Pending payment", "Abandoned", "Cancelled"].includes(status)) return null;
+  if ((/digital/i.test(field(order, "Product")) && !field(order, "Photos deleted on")) || ["", "Pending payment", "Abandoned", "Cancelled"].includes(status)) return null;
   const today = new Date().toISOString().slice(0, 10);
 
   async function send(url: string, method: string, body: object, fields: Record<string, any>, done: (j: any) => string) {
@@ -385,7 +385,18 @@ function ShipBox({ order, onChange }: { order: AirtableOrder; onChange: (f: Reco
   return (
     <div className="ship-box">
       {status === "Delivered" ? (
-        <p>Arrived {field(order, "Delivered on") || "(no date saved)"}. Photos sent through the site are deleted two weeks after this date.</p>
+        <>
+          <p>Arrived {field(order, "Delivered on") || "(no date saved)"}. {field(order, "Photos deleted on") ? `The site deleted its photos on ${field(order, "Photos deleted on")}.` : "The site deletes its photos two weeks after this date."}</p>
+          {field(order, "Photos deleted on") && !field(order, "Other copies deleted on") && (
+            <>
+              <p>Now delete the other copies: the job folders on the Mac, the ChatGPT chats, the Claude chats, and any photos in email.</p>
+              <button className="admin-btn admin-btn-dark" disabled={busy} onClick={() => send("/api/admin/orders", "PATCH", { id: order.id, otherCopiesDeleted: true }, { "Other copies deleted on": today }, () => "Saved. All copies are gone.")}>
+                I deleted the other copies
+              </button>
+            </>
+          )}
+          {field(order, "Other copies deleted on") && <p>Other copies deleted {field(order, "Other copies deleted on")}.</p>}
+        </>
       ) : status === "Shipped" ? (
         <>
           <p>Shipped {field(order, "Shipped on")}. Once it&rsquo;s in the family&rsquo;s hands, tap below. Their photos are deleted two weeks later.</p>
@@ -525,6 +536,7 @@ function OrderModal({ order, onClose, onChange }: { order: AirtableOrder; onClos
           </div>
           <Row k="Look notes" v={field(order, "Look notes")} />
           <Row k="Which one is the child" v={field(order, "Photo subject")} />
+          <Row k="Photo agreement" v={field(order, "Consent record") || (field(order, "Reference photos") || field(order, "Theme photos") ? "None on file. Get a signed yes before using these photos." : "")} />
         </div>
 
         <div className="detail-section">

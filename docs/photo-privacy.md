@@ -5,7 +5,11 @@ Every photo a family sends, and every child's photo added in admin, goes into it
 - **Address:** orders, Stripe and emails hold `/api/photo/<owner>/<id>`. It opens only in the browser that sent the photo, or after the admin sign-in. Anyone else gets "Not found".
 - **Code:** `lib/photoStore.ts` is the only file that reads or writes photos. `lib/photos.ts` has the link rules and the deletion rule.
 - **No public fallback:** if the private store or the signing secret is missing, uploads are refused before the file is read, and orders still work without a photo.
-- **Deletion:** unchanged. Two weeks after the book arrives (`/api/cron/tidy`).
+- **Agreement first:** no photo uploads, and no AI reads one, until a parent signs (`lib/photoConsent.ts` has the words, `lib/consentStore.ts` keeps the copies). Children in Illinois and Washington: no photos. Change the words, change `CONSENT_VERSION`.
+- **Where signed copies are:** `photo-consents/<browser>/<id>.json` in the private store, plus `<id>-order-<order>.json` tying it to an order, plus a summary in the order's "Consent record" column. Photo deletion can't touch them.
+- **Deletion:** `/api/cron/tidy`, every morning. Two weeks after the book arrives; 30 days if there's no paid order (it asks Stripe first); 180 days if a paid order is never marked Delivered. It looks again to be sure, writes `photo-log/<day>.json`, and emails us the same day if anything fails. The morning email says so if it didn't run.
+- **Copies outside the site:** the Mac, ChatGPT, Claude and email. The morning email lists each order until someone taps "I deleted the other copies".
+- **Columns the Orders table needs:** "Consent record" (long text), "Photos deleted on" and "Other copies deleted on".
 
 ## The two stores (Vercel, project `customlearntoread-z3hs`)
 - `cltr-customer-photos-private`: the live site only.

@@ -4,7 +4,7 @@ import { getOrderRecord, updateOrderRecord, FULFILLMENT_STATUSES } from "@/lib/a
 export const runtime = "nodejs";
 
 // Update a single order's fulfillment status. (Auth enforced by middleware.)
-// Body: { id: string, status: string }
+// Body: { id: string, status: string }, or { id, otherCopiesDeleted: true } once the copies outside this site are gone.
 export async function PATCH(req: NextRequest) {
   try {
     const body = await req.json().catch(() => ({}));
@@ -12,6 +12,13 @@ export async function PATCH(req: NextRequest) {
     const status = body?.status;
     if (!id) {
       return NextResponse.json({ error: "Missing order id" }, { status: 400 });
+    }
+    if (body?.otherCopiesDeleted === true) {
+      const on = new Date().toISOString().slice(0, 10);
+      await updateOrderRecord(id, { "Other copies deleted on": on });
+      // A missing column is dropped quietly by updateOrderRecord. This is a record we rely on, so check it.
+      if ((await getOrderRecord(id))?.fields?.["Other copies deleted on"] !== on) throw new Error('That didn\'t save. The Orders table needs a column named "Other copies deleted on".');
+      return NextResponse.json({ ok: true, on });
     }
     if (!status || !FULFILLMENT_STATUSES.includes(status)) {
       return NextResponse.json({ error: "Invalid status" }, { status: 400 });

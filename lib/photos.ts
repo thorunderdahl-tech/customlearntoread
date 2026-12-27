@@ -4,12 +4,17 @@
 // address: app/api/photo/[owner]/[id] checks who is asking before it sends anything. lib/photoStore.ts
 // does the reading and writing. This file has no server code, so the order form can use it too.
 //
-// Rule (Thor, Dec 24 2026): nothing a customer sent is deleted until two weeks after their
-// book has arrived. A photo with no paid, delivered order is never deleted automatically,
-// because a lost payment notice can make a real order look unpaid.
+// When photos go (Thor, Dec 24 and Dec 27 2026):
+//   arrived     every paid book that uses the photo arrived two full weeks ago
+//   unfinished  no paid order uses it, and 30 days have passed since the photo and the newest order that names it.
+//               The clean-up checks Stripe first, because a lost payment notice can make a real order look unpaid.
+//   limit       a paid order still isn't marked Delivered after 180 days. A person hears about it from day 90.
 
 export const PHOTO_PREFIX = "customer-photos/";
 export const DAYS_AFTER_ARRIVAL = 14;
+export const UNFINISHED_DAYS = 30;
+export const WARN_DAYS = 90;
+export const LIMIT_DAYS = 180;
 /** Orders placed before this day are never cleaned up automatically. A person decides about those. */
 export const POLICY_START = "2026-12-24";
 
@@ -50,19 +55,37 @@ export function isPublicPhoto(url: unknown): url is string {
 /** In the public store, the order form used customer-photos/ and the admin tool used refs/<order>/photo-<time>.jpg. */
 export const isPublicPhotoPath = (path: string) => /^customer-photos\/[\w-]+\.jpg$/.test(path) || /^refs\/[^/]+\/photo-\d+\.jpg$/.test(path);
 
-export type OrderFacts = { status: string; deliveredOn?: string; createdTime: string; photos: string[] };
+export type StoredPhoto = { key: string; savedAt: number };
+export type OrderFacts = { id?: string; status: string; deliveredOn?: string; createdTime: string; photos: string[] };
+export type Why = "arrived" | "unfinished" | "limit";
+export type Verdict = { photo: StoredPhoto; do: "delete" | "warn" | "keep"; why?: Why; orders: string[] };
 const UNPAID = new Set(["", "Pending payment", "Abandoned", "Cancelled"]);
 
-/** Which stored photos may be deleted today. Pure, so it can be tested. Both sides may be links or photoKey names. */
-export function photosDue(stored: string[], orders: OrderFacts[], now: number): string[] {
+/** What should happen to each stored photo today. Pure, so it can be tested. `key` may be a link or a photoKey name. */
+export function photoVerdicts(stored: StoredPhoto[], orders: OrderFacts[], now: number): Verdict[] {
   const start = new Date(`${POLICY_START}T00:00:00Z`).getTime();
-  const uses = orders.map((o) => ({ o, keys: new Set(o.photos.map(photoKey)) }));
-  return stored.filter((url) => {
-    const paid = uses.filter(({ o, keys }) => keys.has(photoKey(url)) && !UNPAID.has(o.status)).map(({ o }) => o);
+  const uses = orders.map((o) => ({ o, at: new Date(o.createdTime).getTime(), keys: new Set(o.photos.map(photoKey)) }));
+  return stored.map((photo): Verdict => {
+    const mine = uses.filter(({ keys }) => keys.has(photoKey(photo.key)));
+    const ids = mine.map(({ o }) => o.id || "").filter(Boolean);
+    const say = (d: Verdict["do"], why?: Why): Verdict => ({ photo, do: d, why, orders: ids });
+    // Orders from before the rule are a person's call, and so is anything with a date we can't read.
+    if (!Number.isFinite(photo.savedAt) || mine.some(({ at }) => !Number.isFinite(at) || at < start)) return say("keep");
+    const paid = mine.filter(({ o }) => !UNPAID.has(o.status));
+    if (!paid.length) {
+      const newest = Math.max(photo.savedAt, ...mine.map(({ at }) => at));
+      return now - newest >= UNFINISHED_DAYS * DAY ? say("delete", "unfinished") : say("keep");
+    }
     // Every paid order that uses the photo has to have arrived two full weeks ago.
-    return paid.length > 0 && paid.every((o) => {
-      const arrived = o.deliveredOn ? new Date(o.deliveredOn).getTime() : NaN;
-      return o.status === "Delivered" && Number.isFinite(arrived) && now - arrived >= (DAYS_AFTER_ARRIVAL + 1) * DAY && new Date(o.createdTime).getTime() >= start;
+    const arrived = paid.every(({ o }) => {
+      const at = o.deliveredOn ? new Date(o.deliveredOn).getTime() : NaN;
+      return o.status === "Delivered" && Number.isFinite(at) && now - at >= (DAYS_AFTER_ARRIVAL + 1) * DAY;
     });
+    if (arrived) return say("delete", "arrived");
+    // Waiting on a book that has a delivery date is normal. Waiting on one that doesn't can't go on forever.
+    const stuck = paid.filter(({ o }) => !(o.status === "Delivered" && o.deliveredOn && Number.isFinite(new Date(o.deliveredOn).getTime())));
+    if (!stuck.length) return say("keep");
+    const age = now - Math.max(...stuck.map(({ at }) => at));
+    return age >= LIMIT_DAYS * DAY ? say("delete", "limit") : age >= WARN_DAYS * DAY ? say("warn", "limit") : say("keep");
   });
 }

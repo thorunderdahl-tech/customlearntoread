@@ -1,6 +1,7 @@
 import { buildOrderEmail, escapeHtml, sendNewOrderEmails } from "@/lib/orderNotify";
 import { NextRequest, NextResponse } from "next/server";
 import { getStripe } from "@/lib/stripe";
+import { SHIP_WARNING, shipsToNoPhotoState } from "@/lib/photoConsent";
 import { Resend } from "resend";
 import type Stripe from "stripe";
 import { updateOrderRecord, getOrderRecord, createOrderRecord, orderToAirtableFields, listOrders, airtableConfigured, isTestOrder } from "@/lib/airtable";
@@ -79,6 +80,14 @@ export async function POST(req: NextRequest) {
         const a = stripeShipping.address;
         meta.shipping_address = [stripeShipping.name, a.line1, a.line2, `${a.city || ""}, ${a.state || ""} ${a.postal_code || ""}`, a.country].filter(Boolean).join("\n");
       }
+      // Card orders give the address at payment. If photos came with it and it ships to a state we don't take photos from, a person asks first.
+      const shipsTo = meta.photos || meta.theme_photos ? shipsToNoPhotoState(meta.shipping_address) : "";
+      if (shipsTo) {
+        // Add to the full record on the order, never replace it.
+        const onFile = meta.airtable_record_id ? await getOrderRecord(meta.airtable_record_id).then((r) => String(r?.fields?.["Consent record"] || ""), () => "") : "";
+        const record = onFile || meta.consent_record || "";
+        meta.consent_record = record.includes("CHECK BEFORE DRAWING") ? record : [record, SHIP_WARNING(shipsTo)].filter(Boolean).join("\n");
+      }
       const amount = full.amount_total ? `$${(full.amount_total / 100).toFixed(2)} ${full.currency?.toUpperCase() || ""}` : "-";
 
       // Idempotency guard: Stripe retries webhooks (and can deliver duplicates).
@@ -105,6 +114,7 @@ export async function POST(req: NextRequest) {
             "Stripe ID": full.id,
             "Shipping address": meta.shipping_address || "",
             ...(meta.parent_name ? { "Parent name": meta.parent_name } : {}),
+            ...(shipsTo ? { "Consent record": meta.consent_record } : {}),
             "Emails sent": `${new Date().toISOString().slice(0, 10)}: We got your order`,
           });
         } catch (e) {

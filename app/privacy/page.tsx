@@ -5,7 +5,7 @@ export default function Privacy() {
     <div className="center-narrow">
       <p className="eyebrow">Privacy</p>
       <h1>Privacy Policy</h1>
-      <p className="hint">Last updated December 26, 2026.</p>
+      <p className="hint">Last updated December 27, 2026.</p>
       <p>
         We collect only the information needed to make your custom book and
         deliver it to you.
@@ -57,16 +57,22 @@ export default function Privacy() {
       </p>
       <h2>Children&apos;s information</h2>
       <p>
-        Details about a child are provided by the purchasing adult and used
-        only to personalize the book. We do not publicly display child names,
+        You must be 18 or older to order. Details about a child are provided by
+        the purchasing adult and used only to personalize the book. Before anyone
+        adds a photo, a parent or legal guardian signs our photo agreement, and we
+        keep that signed copy. It has their name, the date and time, and the state
+        the child lives in. We don&apos;t accept photos of anyone who lives in
+        Illinois or Washington, or photos sent from there. We do not publicly display child names,
         photos, or likeness details and do not use them for marketing.
       </p>
       <h2>Retention</h2>
       <p>
         We keep the photos you upload until two weeks after your book arrives, in
-        case something needs fixing, and then we delete them. If you upload a
-        photo but don&apos;t finish your order, email us and we&apos;ll delete
-        it. The written description of how your child looks stays with your
+        case something needs fixing, and then we delete our copies. If you don&apos;t
+        finish your order, we delete them about 30 days after you sent them. You can
+        ask us to delete them sooner. Our <a href="/photo-policy">Photo and Face Data
+        Policy</a> has the full schedule, including the copies AI services may hold
+        for a short time. The written description of how your child looks stays with your
         order so we can fix or reprint the book. Order records are kept for tax and customer-service purposes. Other
         personalization details can be deleted on request &mdash; email us and
         we&apos;ll remove them.

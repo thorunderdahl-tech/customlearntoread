@@ -7,7 +7,7 @@ import { del, get, list, put } from "private-blob";
 import type { NextRequest, NextResponse } from "next/server";
 import sharp from "sharp";
 import { ADMIN_COOKIE, sessionSecret, verifySession } from "@/lib/auth";
-import { parsePhotoRef, photoPath, PHOTO_PREFIX, type PhotoRef } from "@/lib/photos";
+import { parsePhotoRef, photoPath, PHOTO_PREFIX, type PhotoRef, type StoredPhoto } from "@/lib/photos";
 
 // ---- storage ----
 
@@ -45,13 +45,13 @@ export async function readPhoto(ref: PhotoRef): Promise<Buffer | null> {
   return Buffer.from(await new Response(found.stream).arrayBuffer());
 }
 
-/** Every stored photo, named the way photoKey names it. */
-export async function storedPhotos(): Promise<string[]> {
-  const out: string[] = [];
+/** Every stored photo, named the way photoKey names it, and when it was saved. */
+export async function storedPhotos(): Promise<StoredPhoto[]> {
+  const out: StoredPhoto[] = [];
   let cursor: string | undefined;
   do {
     const page = await list({ ...auth(), prefix: PHOTO_PREFIX, cursor, limit: 1000 });
-    out.push(...page.blobs.map((b) => b.pathname));
+    out.push(...page.blobs.map((b) => ({ key: b.pathname, savedAt: new Date(b.uploadedAt).getTime() })));
     cursor = page.hasMore ? page.cursor : undefined;
   } while (cursor);
   return out;
@@ -60,6 +60,18 @@ export async function storedPhotos(): Promise<string[]> {
 export async function deletePhotos(paths: string[]): Promise<void> {
   const mine = paths.filter((p) => p.startsWith(PHOTO_PREFIX));
   if (mine.length) await del(mine, auth());
+}
+
+// Small records kept beside the photos: signed agreements and the deletion log. Photo deletion can't reach them,
+// because deletePhotos only accepts names that start with PHOTO_PREFIX.
+export async function saveJson(path: string, data: unknown, allowOverwrite = false): Promise<void> {
+  if (path.startsWith(PHOTO_PREFIX)) throw new Error("records don't go in the photo folder");
+  await put(path, JSON.stringify(data, null, 1), { ...auth(), access: "private", contentType: "application/json", addRandomSuffix: false, allowOverwrite, cacheControlMaxAge: 60 });
+}
+export async function readJson<T>(path: string): Promise<T | null> {
+  const found = await get(path, { ...auth(), access: "private", useCache: false });
+  if (!found || found.statusCode !== 200) return null;
+  return (await new Response(found.stream).json()) as T;
 }
 
 /** Any picture an order points to: private photos from the store, everything else (art, attachments) by its address. */

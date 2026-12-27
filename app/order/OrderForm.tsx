@@ -11,6 +11,8 @@ import { cameFrom } from "@/lib/cameFrom";
 import { LESSONS, lessonText } from "@/lib/lessons";
 import type { Look } from "@/lib/photoLook";
 import { parsePhotoRef } from "@/lib/photos";
+import { CONSENT_VERSION, consentProblem, takesPhotos } from "@/lib/photoConsent";
+import PhotoAgreement from "./PhotoAgreement";
 
 type LookKey = "hair" | "eyes" | "skin_tone" | "glasses" | "clothing" | "photo_note";
 const LOOK_KEYS: LookKey[] = ["hair", "eyes", "skin_tone", "glasses", "clothing", "photo_note"];
@@ -52,6 +54,12 @@ type FormState = {
   gift_message: string;
   friends_code: string;
   consent: boolean;
+  /** The photo agreement, signed before any photo leaves the phone. `agreed` holds the version our server saved. */
+  photo_state: string;
+  photo_who: boolean;
+  photo_use: boolean;
+  photo_name: string;
+  agreed: string;
 };
 
 const US_STATES = [
@@ -120,6 +128,11 @@ const initial: FormState = {
   gift_message: "",
   friends_code: "",
   consent: false,
+  photo_state: "",
+  photo_who: false,
+  photo_use: false,
+  photo_name: "",
+  agreed: "",
 };
 
 // Draft persistence: a customer who reaches Stripe checkout and cancels (or
@@ -170,6 +183,7 @@ export default function OrderForm() {
   const [showReadAlongInfo, setShowReadAlongInfo] = useState(false);
   const [editLook, setEditLook] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [signing, setSigning] = useState(false);
   // Reading the photo: idle, waiting, done, or failed (they can still type).
   const [reading, setReading] = useState<"idle" | "waiting" | "done" | "failed">("idle");
   const [codeOk, setCodeOk] = useState(false);
@@ -198,8 +212,10 @@ export default function OrderForm() {
           setState((s) => ({
             ...s,
             ...draft,
-            photos: Array.isArray(draft.photos) ? draft.photos.filter(parsePhotoRef) : [],
-            theme_photos: Array.isArray(draft.theme_photos) ? draft.theme_photos.filter(parsePhotoRef) : [],
+            // Photos added before today's agreement come off the form. They need a signature first.
+            agreed: draft.agreed === CONSENT_VERSION ? draft.agreed : "",
+            photos: draft.agreed === CONSENT_VERSION && Array.isArray(draft.photos) ? draft.photos.filter(parsePhotoRef) : [],
+            theme_photos: draft.agreed === CONSENT_VERSION && Array.isArray(draft.theme_photos) ? draft.theme_photos.filter(parsePhotoRef) : [],
             extra_people: Array.isArray(draft.extra_people) ? draft.extra_people : [],
             from_photo: draft.from_photo && typeof draft.from_photo === "object" ? draft.from_photo : {},
             product: FOR_SALE.some((p) => p.id === draft.product) ? draft.product : s.product,
@@ -292,6 +308,7 @@ export default function OrderForm() {
     fd.append("file", small, "photo.jpg");
     const res = await fetch("/api/photo", { method: "POST", body: fd });
     const data = await res.json().catch(() => ({}));
+    if (data.sign) setState((s) => ({ ...s, agreed: "" }));
     if (!res.ok || !data.url) throw new Error(data.error || "The photo didn't upload. Please try again.");
     return data.url as string;
   }
@@ -333,6 +350,35 @@ export default function OrderForm() {
     }
   }
 
+  const mayUpload = state.agreed === CONSENT_VERSION && takesPhotos(state.photo_state);
+
+  /** Saves the signed agreement on our server. The upload button only appears once that has worked. */
+  async function signAgreement() {
+    const answers = { version: CONSENT_VERSION, state: state.photo_state, who: state.photo_who, use: state.photo_use, name: state.photo_name };
+    const problem = consentProblem(answers);
+    if (problem) { setError(problem); setErrorAt("sign"); return; }
+    setSigning(true); setError(null); setErrorAt("");
+    try {
+      const res = await fetch("/api/photo/consent", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(answers) });
+      const d = await res.json().catch(() => ({}));
+      if (!res.ok || !d.ok) throw new Error(d.error || "We couldn't save that. Please try again.");
+      setState((s) => ({ ...s, agreed: CONSENT_VERSION }));
+    } catch (e: any) { setError(e?.message || "We couldn't save that. Please try again."); setErrorAt("sign"); }
+    setSigning(false);
+  }
+
+  /** Takes every photo off the form and out of our storage, for example when the answers change. */
+  function undoAgreement() {
+    for (const url of [...state.photos, ...state.theme_photos]) takeBack(url);
+    readingUrl.current = ""; setReading("idle"); setPeople([]); setPicked(null);
+    setState((s) => {
+      const next = { ...s, agreed: "", photo_who: false, photo_use: false, photo_name: "", photos: [], theme_photos: [], from_photo: {} };
+      for (const k of LOOK_KEYS) if (s.from_photo[k] && s[k] === s.from_photo[k]) next[k] = "";
+      return next;
+    });
+  }
+  const takeBack = (url: string) => void fetch("/api/photo", { method: "DELETE", headers: { "content-type": "application/json" }, body: JSON.stringify({ url }), keepalive: true }).catch(() => {});
+
   async function handleFiles(files: FileList | null, target: "photos" | "theme_photos" = "photos") {
     if (!files || files.length === 0) return;
     setError(null); setErrorAt("");
@@ -366,6 +412,7 @@ export default function OrderForm() {
 
   function removePhoto(idx: number, target: "photos" | "theme_photos" = "photos") {
     const gone = state[target][idx];
+    takeBack(gone);
     setState((s) => {
       const next = { ...s, [target]: s[target].filter((_, i) => i !== idx) };
       // Taking away the photo we read also takes away the words it gave us, unless they were edited.
@@ -408,7 +455,7 @@ export default function OrderForm() {
         if (!state.shipping_street.trim() || !state.shipping_city.trim() || !state.shipping_state.trim() || !/^\d{5}/.test(state.shipping_zip.trim()))
           return ["Please finish the mailing address.", "address"];
       }
-      if (!state.consent) return ["Please check the box that says we can use your photos and details.", "agree"];
+      if (!state.consent) return ["Please check the box to agree before you order.", "agree"];
     }
     return null;
   }
@@ -478,7 +525,7 @@ export default function OrderForm() {
       // The friends & family code is single-book only — never send it on a
       // subscription (the field is hidden then, but stale state could linger
       // if the shopper typed a code and then switched plans).
-      const { from_photo: _notSent, loves, lesson, lesson_note, ...answers } = state;
+      const { from_photo: _notSent, photo_state: _a, photo_who: _b, photo_use: _c, photo_name: _d, agreed: _e, loves, lesson, lesson_note, ...answers } = state;
       const themes = splitLoves(loves);
       const payload = {
         ...answers,
@@ -555,6 +602,8 @@ export default function OrderForm() {
 
               {problem("level")}
               <div className="photo-upload photo-first">
+                {!mayUpload && <PhotoAgreement child={state.child_name.trim()} state={state} update={(change) => { if (error) { setError(null); setErrorAt(""); } setState((s) => ({ ...s, ...change })); }} onSign={() => void signAgreement()} busy={signing} problem={problem("sign")} />}
+                {mayUpload && <>
                 <div className="photo-thumbs">
                   {state.photos.map((url, i) => (
                     <div key={url} className="photo-thumb">
@@ -586,9 +635,11 @@ export default function OrderForm() {
                       <li>Face to the camera, in good light</li>
                       <li>Head to toe, standing up</li>
                     </ul>
-                    <p className="hint">Recent photos, with no hat or sunglasses. Just {state.child_name.trim() || "your child"} in the picture is easiest.</p>
+                    <p className="hint">Recent photos, with no hat or sunglasses. Please crop out everyone except {state.child_name.trim() || "your child"}.</p>
                   </div>
                 )}
+                <p className="hint">You signed our photo agreement. Not right? <button type="button" className="linkish" onClick={undoAgreement}>Undo it and remove my photos</button></p>
+                </>}
                 {reading === "waiting" && (
                   <p className="look-note waiting" role="status">Looking at the photo. This takes a few seconds, and you can keep going.</p>
                 )}
@@ -627,7 +678,6 @@ export default function OrderForm() {
                     {state.photos.length ? "Describe how they look" : "No photo? Tell us how they look instead"}
                   </button>
                 )}
-                {!editLook && !state.photos.length && <p className="photo-upload-hint" style={{ marginTop: 10 }}>AI reads the photo and fills in how they look. We delete it two weeks after your book arrives.</p>}
               </div>
 
               {editLook && (
@@ -732,7 +782,8 @@ export default function OrderForm() {
               <div className="photo-upload">
                 <p className="photo-upload-label">Photos of the things they love (optional, up to 3)</p>
                 <p className="photo-upload-hint">A real pet, stuffed animal or place? Add a photo and we can draw that one.</p>
-                <div className="photo-thumbs">
+                {!mayUpload && <p className="hint">{state.photo_state && !takesPhotos(state.photo_state) ? "We can't take photos for this order. Tell us about them in the box above." : "Sign the photo agreement near the top of this page first."}</p>}
+                {mayUpload && <div className="photo-thumbs">
                   {state.theme_photos.map((url, i) => (
                     <div key={url} className="photo-thumb">
                       <Image src={url} width={140} height={140} alt={`Theme reference photo ${i + 1}`} unoptimized />
@@ -754,7 +805,7 @@ export default function OrderForm() {
                       <span className="photo-add-text">{uploading ? "Uploading..." : "Add photo"}</span>
                     </label>
                   )}
-                </div>
+                </div>}
               </div>
               </details>
 
@@ -923,11 +974,11 @@ export default function OrderForm() {
               <div className="agree">
                 <label className="check-row">
                   <input type="checkbox" checked={state.consent} onChange={(e) => update("consent", e.target.checked)} aria-required="true" />
-                  <span><strong>Yes, use my photos and details to make this book.</strong> I&apos;m the parent or legal guardian of every child in these photos, or I have their parent&apos;s permission. Custom Learn to Read and the AI services it uses may analyze the photos, including the faces in them, only to draw the characters for this book.</span>
+                  <span><strong>Yes, use these details to make this book.</strong> I&apos;m 18 or older, and I agree to the <a href="/terms" target="_blank" rel="noopener">Terms</a> and the <a href="/privacy" target="_blank" rel="noopener">Privacy Policy</a>.</span>
                 </label>
                 <p className="hint">
-                  We have kids too. We use what you share only for this book, show nothing publicly, and delete your photos two weeks after it arrives.{" "}
-                  <button type="button" className="linkish" onClick={() => setShowPhotoInfo(true)}>How we use your photos</button>
+                  We have kids too. We use what you share only for this book, and we show nothing publicly.{" "}
+                  <button type="button" className="linkish" onClick={() => setShowPhotoInfo(true)}>How we use photos</button>
                 </p>
               </div>
             </div>
@@ -964,7 +1015,7 @@ export default function OrderForm() {
               <ul className="pay-promise">
                 <li>We check every page before it prints.</li>
                 <li>You get one free round of changes.</li>
-                <li>Your photos stay private. We delete them two weeks after your book arrives.</li>
+                {state.photos.length + state.theme_photos.length > 0 && <li>Your photos stay private. We start deleting them two weeks after your book arrives.</li>}
               </ul>
               <p className="pay-note">{hasCode ? "Nothing to pay with your code." : "Next, Stripe takes your payment and mailing address safely. Apple Pay works too."}</p>
             </>
@@ -976,10 +1027,12 @@ export default function OrderForm() {
                 <button type="button" className="modal-close" onClick={() => setShowPhotoInfo(false)} aria-label="Close">&times;</button>
                 <h3 style={{ marginTop: 0 }}>How we use your photos</h3>
                 <p style={{ color: "var(--muted)" }}>Reference photos are optional. They help us make your book&apos;s characters look like your child and the things they love.</p>
-                <p><strong>Your rights.</strong> Only upload photos you have the right to use, including any photos of children. Please don&apos;t upload photos that belong to someone else or that could harm or mislead others. If a photo shows children who aren&apos;t yours, get their parent&apos;s OK first or crop them out.</p>
+                <p><strong>Your rights.</strong> Only upload photos you have the right to use, including any photos of children. Please don&apos;t upload photos that belong to someone else or that could harm or mislead others. Please crop out everyone except your child. If someone else does show, they (or their parent) have to say yes first.</p>
                 <p><strong>How we use them.</strong> We use your photos only to create your book — including using AI to describe how your child looks and to help create the illustrations. We don&apos;t sell them, share them for advertising, use them for marketing, or use them to train AI.</p>
                 <p><strong>Who can see them.</strong> They sit in private storage. A link to one opens only in the browser you used to send it, and for us when we&apos;re signed in.</p>
-                <p><strong>How long we keep them.</strong> We keep them until two weeks after your book arrives, in case something needs fixing. Then we delete them.</p>
+                <p><strong>Where we don&apos;t take them.</strong> We don&apos;t accept photos of children who live in Illinois or Washington, or photos sent from there. We draw those books from your description.</p>
+                <p><strong>How long we keep them.</strong> We keep them until two weeks after your book arrives, in case something needs fixing. Then we delete our copies, and we finish within 30 days of the day it arrived.</p>
+                <p><a href="/photo-policy" target="_blank" rel="noopener">Read the full photo policy</a></p>
                 <button type="button" className="button primary" onClick={() => setShowPhotoInfo(false)} style={{ marginTop: 8 }}>Got it</button>
               </div>
             </div>

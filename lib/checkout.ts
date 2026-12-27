@@ -38,5 +38,6 @@ export function orderToCheckoutMetadata(
     came_from: truncate(body.came_from).replace(/[^a-z0-9-]/g, "").slice(0, 60),
     shipping_address: truncate(body.shipping_address),
     other_notes: truncate(body.other_notes),
+    ...(body.consent_record ? { consent_record: truncate(body.consent_record) } : {}),
   };
 }
