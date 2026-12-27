@@ -4,17 +4,17 @@ export type Ink = "blue" | "red" | "yellow";
 export interface CoverArt { key: string; label: string; loves: string; who: string; title: [string, Ink][]; match: RegExp }
 
 export const COVERS: CoverArt[] = [
-  { key: "dinosaurs", label: "Dinosaurs", loves: "Dinosaurs", who: "Max", title: [["Rides", "red"], ["a Dino", "yellow"]], match: /\bdino|t[- ]?rex|raptor|triceratops/i },
-  { key: "hockey", label: "Hockey", loves: "Hockey", who: "Maya", title: [["Skates", "red"], ["Back", "yellow"]], match: /hockey|skat(e|ing)/i },
-  { key: "princesses", label: "Princesses", loves: "Princesses", who: "Zoe", title: [["Hugs", "red"], ["a Dragon", "yellow"]], match: /princess|castle|dragon|fairy tale/i },
+  { key: "dinosaurs", label: "Dinosaurs", loves: "Dinosaurs", who: "Liam", title: [["Rides", "red"], ["a Dino", "yellow"]], match: /\bdino|t[- ]?rex|raptor|triceratops/i },
   { key: "trucks", label: "Trucks", loves: "Trucks", who: "Bo", title: [["Digs", "red"], ["In", "yellow"]], match: /truck|digger|construction|excavator|bulldozer/i },
+  { key: "princesses", label: "Princesses", loves: "Princesses", who: "Emma", title: [["Hugs", "red"], ["a Dragon", "yellow"]], match: /princess|castle|dragon|fairy tale/i },
+  { key: "soccer", label: "Soccer", loves: "Soccer", who: "Noah", title: [["Kicks", "red"], ["It", "yellow"]], match: /soccer/i },
   { key: "space", label: "Space", loves: "Space", who: "Kai", title: [["Blasts", "red"], ["Off", "yellow"]], match: /\bspace\b|rocket|astronaut|planets?\b|\bmoon\b/i },
-  { key: "soccer", label: "Soccer", loves: "Soccer", who: "Sam", title: [["Kicks", "red"], ["It", "yellow"]], match: /soccer/i },
   { key: "pets", label: "Pets", loves: "Pets", who: "Remy", title: [["Finds", "red"], ["a Pup", "yellow"]], match: /\bpets?\b|\bdogs?\b|pupp(y|ies)|\bcats?\b|kittens?|animals?/i },
+  { key: "hockey", label: "Hockey", loves: "Hockey", who: "Maya", title: [["Skates", "red"], ["Back", "yellow"]], match: /hockey|skat(e|ing)/i },
   { key: "horses", label: "Horses", loves: "Horses", who: "June", title: [["Meets", "red"], ["Pip", "yellow"]], match: /horse|pony|ponies/i },
-  { key: "football", label: "Football", loves: "Football", who: "Eli", title: [["Goes", "red"], ["Long", "yellow"]], match: /football/i },
+  { key: "baseball", label: "Baseball", loves: "Baseball", who: "Olivia", title: [["Runs", "red"], ["Home", "yellow"]], match: /baseball|softball|t-?ball|tee ball/i },
   { key: "basketball", label: "Basketball", loves: "Basketball", who: "Jay", title: [["Jumps", "red"], ["High", "yellow"]], match: /basketball|hoops/i },
-  { key: "baseball", label: "Baseball", loves: "Baseball", who: "Cal", title: [["Runs", "red"], ["Home", "yellow"]], match: /baseball|softball|t-?ball|tee ball/i },
+  { key: "football", label: "Football", loves: "Football", who: "Eli", title: [["Goes", "red"], ["Long", "yellow"]], match: /football/i },
   { key: "camping", label: "Camping", loves: "Camping", who: "Finn", title: [["Camps", "red"], ["Out", "yellow"]], match: /camp(ing|fire)|\bs'?mores\b/i },
 ];
 

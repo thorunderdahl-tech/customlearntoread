@@ -923,7 +923,7 @@ export default function OrderForm() {
               <div className="agree">
                 <label className="check-row">
                   <input type="checkbox" checked={state.consent} onChange={(e) => update("consent", e.target.checked)} aria-required="true" />
-                  <span><strong>Yes, use my photos and details to make this book.</strong> I have the right to share them, including any photos of children.</span>
+                  <span><strong>Yes, use my photos and details to make this book.</strong> I&apos;m the parent or legal guardian of every child in these photos, or I have their parent&apos;s permission. Custom Learn to Read and the AI services it uses may analyze the photos, including the faces in them, only to draw the characters for this book.</span>
                 </label>
                 <p className="hint">
                   We have kids too. We use what you share only for this book, show nothing publicly, and delete your photos two weeks after it arrives.{" "}
@@ -976,8 +976,8 @@ export default function OrderForm() {
                 <button type="button" className="modal-close" onClick={() => setShowPhotoInfo(false)} aria-label="Close">&times;</button>
                 <h3 style={{ marginTop: 0 }}>How we use your photos</h3>
                 <p style={{ color: "var(--muted)" }}>Reference photos are optional. They help us make your book&apos;s characters look like your child and the things they love.</p>
-                <p><strong>Your rights.</strong> Only upload photos you have the right to use, including any photos of children. Please don&apos;t upload photos that belong to someone else or that could harm or mislead others.</p>
-                <p><strong>How we use them.</strong> We use your photos only to create your book — including using AI to describe how your child looks and to help create the illustrations. We don&apos;t sell them, share them for advertising, or use them for marketing.</p>
+                <p><strong>Your rights.</strong> Only upload photos you have the right to use, including any photos of children. Please don&apos;t upload photos that belong to someone else or that could harm or mislead others. If a photo shows children who aren&apos;t yours, get their parent&apos;s OK first or crop them out.</p>
+                <p><strong>How we use them.</strong> We use your photos only to create your book — including using AI to describe how your child looks and to help create the illustrations. We don&apos;t sell them, share them for advertising, use them for marketing, or use them to train AI.</p>
                 <p><strong>Who can see them.</strong> They sit in private storage. A link to one opens only in the browser you used to send it, and for us when we&apos;re signed in.</p>
                 <p><strong>How long we keep them.</strong> We keep them until two weeks after your book arrives, in case something needs fixing. Then we delete them.</p>
                 <button type="button" className="button primary" onClick={() => setShowPhotoInfo(false)} style={{ marginTop: 8 }}>Got it</button>
@@ -1026,7 +1026,7 @@ export default function OrderForm() {
           {(state.photos.length + state.theme_photos.length) > 0 && (
             <p className="summary-row"><strong>Photos:</strong> {state.photos.length + state.theme_photos.length} attached</p>
           )}
-          {!isDigital && <p className="summary-shipping"><span aria-hidden="true">&#10004;</span> Free US shipping · Made to order. Please allow up to {SHIPS_WITHIN} for production before your order ships. Need it by a certain date? Tell us in the notes.</p>}
+          {!isDigital && <p className="summary-shipping"><span aria-hidden="true">&#10004;</span> Free US shipping · Made to order. Most books arrive about {SHIPS_WITHIN} after you order. Need it by a certain date? Tell us in the notes.</p>}
         </div>
       </aside>
     </div>

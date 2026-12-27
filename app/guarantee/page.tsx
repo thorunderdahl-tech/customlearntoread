@@ -71,10 +71,10 @@ export default function GuaranteePage() {
 
       <h2>Every book is truly one of a kind</h2>
       <p>
-        Every illustration is custom created. Small artistic differences &mdash;
-        such as slight color variations or an artist&apos;s interpretation of your
-        child&apos;s details &mdash; are part of the creative process and
-        aren&apos;t considered defects.
+        Every illustration is made for your book with the help of AI tools, and
+        we review each one. Small differences &mdash; such as slight color
+        variations or how a detail of your child&apos;s look is drawn &mdash;
+        are part of the process and aren&apos;t considered defects.
       </p>
 
       <h2>Your privacy matters</h2>

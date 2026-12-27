@@ -1,7 +1,7 @@
 // Central product catalog. Edit prices/copy here; Stripe Price IDs live in env.
 /** The production time we promise for printed books. Every page and email reads this. */
-export const SHIPS_WITHIN = "three weeks";
-export const SHIPPING_NOTE = `Each book is made to order. Please allow up to ${SHIPS_WITHIN} for production before your order ships. Timing may vary with printing schedules, and delivery time is additional.`;
+export const SHIPS_WITHIN = "four weeks";
+export const SHIPPING_NOTE = `Each book is made to order. Most books arrive about ${SHIPS_WITHIN} after you order. Timing can vary with printing and the mail.`;
 
 export type ProductId =
   | "digital"
@@ -101,6 +101,7 @@ export const PRODUCTS: Product[] = [
     includes: [
       "3 fully personalized paperbacks",
       "The same hero and familiar themes across all three",
+      "All three at the same reading level",
       "32 pages, full color, on thick matte paper",
       "Free US shipping",
     ],
