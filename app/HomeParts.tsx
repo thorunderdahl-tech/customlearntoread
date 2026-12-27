@@ -74,11 +74,19 @@ export function NameAndLoves() {
   return (
     <>
       <Hero
-        title="A book about your child that sneaks in learning to read"
-        sub="They see themselves as the hero. You hear them sounding out real words."
-        foot="From $49. Free US shipping."
+        title="Turn what they love into a book they can read"
+        sub="A story starring your child, drawn to look like them and written at their reading level."
+        foot="From $49. Free US shipping. Every book is made to order."
         cover={coverByKey(key)!} name={name} onName={setName} onCover={setKey}
       />
+      <section className="ap-three" aria-label="What makes it different">
+        <h2>More than their name on a cover.</h2>
+        <ul>
+          <li><h3>About them</h3><p>Your child is the hero, by name and by look.</p></li>
+          <li><h3>About what they love</h3><p>Hockey, dinosaurs, the family dog. Their favorite things drive the story.</p></li>
+          <li><h3>At their reading level</h3><p>You pick from four levels. We check every word against it.</p></li>
+        </ul>
+      </section>
       <section className="ap-sec" id="loves">
         <h2>What do they love? <span>Start there.</span></h2>
         <ul className="ap-loves" aria-label="Sample covers. Scroll sideways to see more.">
