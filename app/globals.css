@@ -1299,3 +1299,6 @@ label.offer { cursor: pointer; }
 .photo-agree .button { justify-self: start; }
 .photo-agree p { margin: 0; }
 .photo-agree a, .agree a { color: var(--blue, #1f62ae); text-decoration: underline; font-weight: 700; }
+
+.email-us { text-align: center; margin: 28px auto 0; line-height: 1.6; overflow-wrap: anywhere; }
+.email-us a { color: var(--blue); font-weight: 600; }

@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import Image from "next/image";
 import { DIGITAL_COPY, EXTRA_CHARACTER, FOR_SALE, MAX_EXTRA_PEOPLE, READ_ALONG, SHIPS_WITHIN, priceExtras, type ProductId } from "@/lib/products";
 import { track } from "@vercel/analytics";
+import EmailUs from "../components/EmailUs";
 import NameCover from "../NameCover";
 import { cleanName, coverFor } from "@/lib/covers";
 import { cameFrom } from "@/lib/cameFrom";
@@ -1009,6 +1010,8 @@ export default function OrderForm() {
               </button>
             )}
           </div>
+
+          <EmailUs lead="Stuck, or have a question?" />
 
           {step === TOTAL_STEPS && (
             <>

@@ -22,6 +22,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: `${siteUrl}/privacy`, lastModified: now, priority: 0.3, changeFrequency: "yearly" },
     { url: `${siteUrl}/photo-policy`, lastModified: now, priority: 0.3, changeFrequency: "yearly" },
     { url: `${siteUrl}/terms`, lastModified: now, priority: 0.3, changeFrequency: "yearly" },
+    { url: `${siteUrl}/for/grandparents`, lastModified: now, priority: 0.8, changeFrequency: "monthly" },
     ...TOPICS.map((t) => ({ url: `${siteUrl}/for/${t.slug}`, lastModified: now, priority: 0.8, changeFrequency: "monthly" as const })),
     ...namePages,
   ];

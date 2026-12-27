@@ -19,8 +19,8 @@ function start(go: (to: string) => void, picked: { child?: string; love?: string
 }
 
 /** The top of a landing page: type a name, pick what they love, and see both on a cover. */
-export function Hero({ title, sub, foot, cover, name, onName, onCover }: {
-  title: string; sub: string; foot: string; cover: CoverArt; name: string; onName: (s: string) => void; onCover?: (key: string) => void;
+export function Hero({ title, sub, foot, cover, name, onName, onCover, who = "child" }: {
+  title: string; sub: string; foot: string; cover: CoverArt; name: string; onName: (s: string) => void; onCover?: (key: string) => void; who?: string;
 }) {
   const go = useRouter().push;
   const [chose, setChose] = useState(!onCover);
@@ -53,14 +53,14 @@ export function Hero({ title, sub, foot, cover, name, onName, onCover }: {
       </div>
       <div className="ap-hero-art">
         <div className="ap-cover"><NameCover cover={cover} name={name} priority sizes="(max-width: 800px) 52vw, 400px" /></div>
-        <p className="ap-small">Sample art. Your book shows your child and what they love.</p>
+        <p className="ap-small">Sample art. Your book shows your {who} and what they love.</p>
       </div>
     </section>
   );
 }
 
 /** Topic and name pages: the same top as the home page, opened on one cover or one name. */
-export function LandingHero({ coverKey, child = "", choose = false, ...rest }: { title: string; sub: string; foot: string; coverKey: string; child?: string; choose?: boolean }) {
+export function LandingHero({ coverKey, child = "", choose = false, ...rest }: { title: string; sub: string; foot: string; coverKey: string; child?: string; choose?: boolean; who?: string }) {
   const [name, setName] = useState(child);
   const [key, setKey] = useState(coverKey);
   return <Hero {...rest} cover={coverByKey(key)!} name={name} onName={setName} onCover={choose ? setKey : undefined} />;
