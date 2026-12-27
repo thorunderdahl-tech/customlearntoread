@@ -1,21 +1,22 @@
 // Sample covers that can carry any child's name. The picture is /public/art/cover-<key>.webp (no title on it);
 // app/NameCover.tsx letters the title on top. `who` is the name shown until a parent types one.
+// Each cover uses all three inks once: `name` is the ink for the child's name (blue if left out), and the title words take the other two.
 export type Ink = "blue" | "red" | "yellow";
-export interface CoverArt { key: string; label: string; loves: string; who: string; title: [string, Ink][]; match: RegExp }
+export interface CoverArt { key: string; label: string; loves: string; who: string; name?: Ink; title: [string, Ink][]; match: RegExp }
 
 export const COVERS: CoverArt[] = [
   { key: "dinosaurs", label: "Dinosaurs", loves: "Dinosaurs", who: "Liam", title: [["Rides", "red"], ["a Dino", "yellow"]], match: /\bdino|t[- ]?rex|raptor|triceratops/i },
-  { key: "trucks", label: "Trucks", loves: "Trucks", who: "Bo", title: [["Digs", "red"], ["In", "yellow"]], match: /truck|digger|construction|excavator|bulldozer/i },
-  { key: "princesses", label: "Princesses", loves: "Princesses", who: "Emma", title: [["Hugs", "red"], ["a Dragon", "yellow"]], match: /princess|castle|dragon|fairy tale/i },
-  { key: "soccer", label: "Soccer", loves: "Soccer", who: "Noah", title: [["Kicks", "red"], ["It", "yellow"]], match: /soccer/i },
+  { key: "trucks", label: "Trucks", loves: "Trucks", who: "Bo", name: "red", title: [["Digs", "blue"], ["In", "yellow"]], match: /truck|digger|construction|excavator|bulldozer/i },
+  { key: "princesses", label: "Princesses", loves: "Princesses", who: "Emma", title: [["Hugs", "yellow"], ["a Dragon", "red"]], match: /princess|castle|dragon|fairy tale/i },
+  { key: "soccer", label: "Soccer", loves: "Soccer", who: "Noah", name: "red", title: [["Kicks", "blue"], ["It", "yellow"]], match: /soccer/i },
   { key: "space", label: "Space", loves: "Space", who: "Kai", title: [["Blasts", "red"], ["Off", "yellow"]], match: /\bspace\b|rocket|astronaut|planets?\b|\bmoon\b/i },
-  { key: "pets", label: "Pets", loves: "Pets", who: "Remy", title: [["Finds", "red"], ["a Pup", "yellow"]], match: /\bpets?\b|\bdogs?\b|pupp(y|ies)|\bcats?\b|kittens?|animals?/i },
+  { key: "pets", label: "Pets", loves: "Pets", who: "Remy", name: "red", title: [["Finds", "yellow"], ["a Pup", "blue"]], match: /\bpets?\b|\bdogs?\b|pupp(y|ies)|\bcats?\b|kittens?|animals?/i },
   { key: "hockey", label: "Hockey", loves: "Hockey", who: "Maya", title: [["Skates", "red"], ["Back", "yellow"]], match: /hockey|skat(e|ing)/i },
-  { key: "horses", label: "Horses", loves: "Horses", who: "June", title: [["Meets", "red"], ["Pip", "yellow"]], match: /horse|pony|ponies/i },
-  { key: "baseball", label: "Baseball", loves: "Baseball", who: "Olivia", title: [["Runs", "red"], ["Home", "yellow"]], match: /baseball|softball|t-?ball|tee ball/i },
-  { key: "basketball", label: "Basketball", loves: "Basketball", who: "Jay", title: [["Jumps", "red"], ["High", "yellow"]], match: /basketball|hoops/i },
+  { key: "horses", label: "Horses", loves: "Horses", who: "June", name: "red", title: [["Meets", "blue"], ["Pip", "yellow"]], match: /horse|pony|ponies/i },
+  { key: "baseball", label: "Baseball", loves: "Baseball", who: "Olivia", name: "red", title: [["Runs", "blue"], ["Home", "yellow"]], match: /baseball|softball|t-?ball|tee ball/i },
+  { key: "basketball", label: "Basketball", loves: "Basketball", who: "Jay", title: [["Jumps", "yellow"], ["High", "red"]], match: /basketball|hoops/i },
   { key: "football", label: "Football", loves: "Football", who: "Eli", title: [["Goes", "red"], ["Long", "yellow"]], match: /football/i },
-  { key: "camping", label: "Camping", loves: "Camping", who: "Finn", title: [["Camps", "red"], ["Out", "yellow"]], match: /camp(ing|fire)|\bs'?mores\b/i },
+  { key: "camping", label: "Camping", loves: "Camping", who: "Finn", name: "red", title: [["Camps", "blue"], ["Out", "yellow"]], match: /camp(ing|fire)|\bs'?mores\b/i },
 ];
 
 export const coverByKey = (key: string) => COVERS.find((c) => c.key === key);
