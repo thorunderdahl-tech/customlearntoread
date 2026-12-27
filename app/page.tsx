@@ -82,6 +82,10 @@ export default function Home() {
             <blockquote>&ldquo;She loves it. They&apos;re amazing. Thank you!!!&rdquo;</blockquote>
             <figcaption>A dad in Minnesota, on his daughter&apos;s book</figcaption>
           </figure>
+          <figure>
+            <blockquote>&ldquo;The books are perfect, I can&apos;t wait to see my grandson open them up.&rdquo;</blockquote>
+            <figcaption>A grandparent, on books for a grandson</figcaption>
+          </figure>
           <div>
             <h3>Made by a Minnesota family</h3>
             <p>Our son needed a book he actually wanted to read, so we made him one.</p>
