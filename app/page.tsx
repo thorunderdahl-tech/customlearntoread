@@ -108,8 +108,16 @@ export default function Home() {
           <details>
             <summary>What happens to my photos?</summary>
             <p>
-              We use them only to make your book. We keep them until two weeks after it arrives,
-              in case something needs fixing, and then we delete them.
+              We use them only to make your book. We don&apos;t use them to train AI. We keep
+              them until two weeks after it arrives, in case something needs fixing, and then we delete them.
+            </p>
+          </details>
+          <details>
+            <summary>Do you use AI?</summary>
+            <p>
+              Yes. We use AI tools to help write each story and draw each picture, and we
+              review every book before it prints. Every word is checked against your
+              child&apos;s reading level.
             </p>
           </details>
           <details>

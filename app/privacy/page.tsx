@@ -5,6 +5,7 @@ export default function Privacy() {
     <div className="center-narrow">
       <p className="eyebrow">Privacy</p>
       <h1>Privacy Policy</h1>
+      <p className="hint">Last updated December 26, 2026.</p>
       <p>
         We collect only the information needed to make your custom book and
         deliver it to you.
@@ -43,15 +44,16 @@ export default function Privacy() {
       <p>
         Like most small businesses, we rely on a few trusted service providers
         to run the shop, and we share with each one only what it needs to do
-        its job: payment processing, photo hosting, AI-assisted illustration,
+        its job: payment processing, photo hosting, AI-assisted writing and illustration,
         order storage, email delivery, printing, website hosting, and visit counting.
       </p>
       <p>
-        <strong>AI-assisted illustration.</strong> We use AI tools to help
-        create your book&apos;s illustrations. The appearance details and any
+        <strong>How we use AI.</strong> We use AI tools to help write your
+        book&apos;s story and create its illustrations, and we review every
+        book before it prints. The appearance details and any
         reference photos you provide are processed by AI services solely to
         fill in how your child looks on the order form and to draw your child&apos;s character and their favorite
-        things for your book.
+        things for your book. We don&apos;t use your photos to train AI.
       </p>
       <h2>Children&apos;s information</h2>
       <p>
@@ -64,7 +66,8 @@ export default function Privacy() {
         We keep the photos you upload until two weeks after your book arrives, in
         case something needs fixing, and then we delete them. If you upload a
         photo but don&apos;t finish your order, email us and we&apos;ll delete
-        it. Order records are kept for tax and customer-service purposes. Other
+        it. The written description of how your child looks stays with your
+        order so we can fix or reprint the book. Order records are kept for tax and customer-service purposes. Other
         personalization details can be deleted on request &mdash; email us and
         we&apos;ll remove them.
       </p>

@@ -7,10 +7,13 @@ export default function Terms() {
     <div className="center-narrow">
       <p className="eyebrow">Terms</p>
       <h1>Terms of Service</h1>
+      <p className="hint">Last updated December 26, 2026.</p>
       <h2>The product</h2>
       <p>
         We create personalized beginning-reader books based on the details you
-        provide. Each book is custom-made and not resold.
+        provide. Each book is custom-made and not resold. We use AI tools to
+        help write and illustrate each book, and we review every book before it
+        prints.
       </p>
       <h2>Original stories and characters</h2>
       <p>
