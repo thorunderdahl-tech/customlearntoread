@@ -3,7 +3,7 @@
 //
 // Changing a single word below? Change CONSENT_VERSION too. Every signed copy keeps the words it was signed with.
 
-export const CONSENT_VERSION = "2026-12-27";
+export const CONSENT_VERSION = "2026-12-28";
 
 export const STATES: [string, string][] = [
   ["AL", "Alabama"], ["AK", "Alaska"], ["AZ", "Arizona"], ["AR", "Arkansas"], ["CA", "California"], ["CO", "Colorado"], ["CT", "Connecticut"],
@@ -20,11 +20,15 @@ export const STATES: [string, string][] = [
 export const NO_PHOTO_STATES = ["IL", "WA"];
 export const takesPhotos = (state: string) => STATES.some(([s]) => s === state) && !NO_PHOTO_STATES.includes(state);
 
+/** `who` and `use` sit beside the two checkboxes, `where` and `promise` right under them. The whole agreement is one tap away
+ * and is saved with every signature. `promise` has to stay true: photos do go to the AI services that help draw the book. */
 export const AGREEMENT = {
-  who: "I'm 18 or older, and I'm the parent or legal guardian of the child in these photos. The child doesn't live in Illinois or Washington, and I'm not sending these photos from either state. If anyone else is in them, they (or their parent) said yes, and they don't live there either.",
-  use: "Custom Learn to Read may collect, use and store these photos, and any face data made from them, to describe and draw my child for this book. It may share them with the AI services that help draw the book, for that purpose only.",
+  who: "I'm 18 or older, and I'm this child's parent or legal guardian. If anyone else is in the photos, they (or their parent) said yes too.",
+  where: "No one in the photos lives in Illinois or Washington, and I'm not sending them from either state.",
+  use: "Custom Learn to Read may collect, use and store these photos, and any face data made from them, to describe and draw my child for this book. That includes sharing them with the AI services that help draw it, for that purpose only.",
+  promise: "We never sell your photos, post them or use them to train AI. Only the services that help make your book see them, and we delete our copies within 30 days after it arrives.",
   keep: "Photos are kept until two weeks after the book arrives, and our copies are deleted within 30 days after it arrives. If the order isn't finished, they're deleted about 30 days after they were sent. AI services may keep a copy for up to 30 more days, or longer if the law or a safety review requires it.",
-  sign: "Typing my name is my signature.",
+  sign: "Typing my name is my signature on this whole agreement.",
 } as const;
 
 export type ConsentInput = { version?: unknown; state?: unknown; who?: unknown; use?: unknown; name?: unknown };

@@ -7,7 +7,7 @@ export default function PhotoPolicy() {
     <div className="center-narrow">
       <p className="eyebrow">Photos</p>
       <h1>Photo and Face Data Policy</h1>
-      <p className="hint">Last updated December 27, 2026.</p>
+      <p className="hint">Last updated December 28, 2026.</p>
       <p>
         Photos are optional. If you add them, a parent or legal guardian signs our
         photo agreement first. This page says what we do with the photos and when
@@ -19,6 +19,12 @@ export default function PhotoPolicy() {
         You must be 18 or older and the parent or legal guardian of the child in
         the photos. Please crop out everyone else. If someone else does show, they
         (or their parent) have to say yes first.
+      </p>
+      <p>
+        <strong>Not the parent?</strong> A grandparent, aunt or friend can order the book,
+        but a parent or guardian needs to sign for the photos. That&apos;s true even if
+        you took the picture yourself. Please don&apos;t send school or studio portraits
+        unless the photographer said yes, because the photographer usually owns them.
       </p>
       <p>
         <strong>Illinois and Washington:</strong> we don&apos;t accept photos of
@@ -86,7 +92,9 @@ export default function PhotoPolicy() {
       <p className="hint">Version {CONSENT_VERSION}</p>
       <ol>
         <li>{AGREEMENT.who}</li>
+        <li>{AGREEMENT.where}</li>
         <li>{AGREEMENT.use}</li>
+        <li>{AGREEMENT.promise}</li>
         <li>{AGREEMENT.keep}</li>
         <li>{AGREEMENT.sign}</li>
       </ol>

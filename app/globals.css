@@ -1299,3 +1299,45 @@ label.offer { cursor: pointer; }
 .photo-agree .button { justify-self: start; }
 .photo-agree p { margin: 0; }
 .photo-agree a, .agree a { color: var(--blue, #1f62ae); text-decoration: underline; font-weight: 700; }
+
+.photo-agree a, .photo-info a { color: var(--blue); }
+.agree-item .check-row { font-size: .95rem; }
+.photo-agree .fine { margin: 6px 0 0; font-size: .86rem; font-style: italic; line-height: 1.5; color: var(--muted); }
+.agree-item .fine { padding-left: 28px; }
+.photo-agree .fine .linkish { font-style: normal; padding: 0; }
+.signature input { border: 0; border-bottom: 2px solid var(--ink); border-radius: 0; background: none; font-style: italic; font-size: 1.25rem; padding: 8px 2px; }
+.signature + .fine { margin-top: -6px; }
+.photo-soon { border: 2px dashed var(--line); border-radius: 12px; padding: 18px; text-align: center; color: var(--muted); font-size: .92rem; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); border: 0; }
+.photo-add:focus-within { outline: 3px solid var(--blue); outline-offset: 2px; }
+.photo-info h3 { margin-top: 0; } .photo-info h4 { margin: 16px 0 2px; } .photo-info p { margin: 0 0 8px; line-height: 1.5; }
+.photo-info .more { margin: 14px 0; font-size: .92rem; } .photo-info ol { padding-left: 20px; line-height: 1.5; }
+
+/* Photos or words, and one book or three */
+.photo-first { display: grid; gap: 14px; }
+.photo-first .draw-title, .topics legend { color: var(--ink); font-weight: 800; font-size: 1.1rem; margin: 0; padding: 0; }
+.draw-lead { margin: -8px 0 0; }
+.draw-pick { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.draw-pick button { display: flex; flex-direction: column; justify-content: flex-start; font: inherit; text-align: left; color: var(--ink); background: #fff; border: 1.5px solid var(--line); border-radius: 14px; padding: 13px 15px; min-height: 64px; cursor: pointer; }
+.draw-pick button[aria-pressed="true"] { border-color: var(--blue); background: var(--tint); box-shadow: inset 0 0 0 1px var(--blue); }
+.draw-pick b, .draw-pick small { display: block; } .draw-pick small { color: var(--muted); font-size: .86rem; margin-top: 2px; }
+.topics { border: 0; padding: 0; margin: 0; min-width: 0; display: grid; gap: 14px; }
+.topics legend { margin-bottom: 12px; }
+.topics label.on input { border-color: var(--blue); }
+.idea-group { display: grid; gap: 7px; }
+.idea-group > span { font-size: .86rem; font-weight: 700; color: var(--muted); }
+.idea-group .idea-chips { margin: 0; }
+.idea-chips button[aria-pressed="true"] { border-color: var(--blue); background: var(--blue); color: #fff; }
+
+/* The order box, and the ways to add to it */
+.order-layout { grid-template-columns: minmax(0, 1fr) 330px; }
+.order-summary { align-self: start; position: sticky; top: 84px; }
+.order-summary-card { position: static; background: var(--tint); border: 2px solid var(--blue); }
+.summary-billed .linkish { padding: 0; }
+.upgrades { margin-top: 16px; display: grid; gap: 8px; }
+.upgrades button { display: flex; justify-content: space-between; align-items: center; gap: 12px; width: 100%; font: inherit; text-align: left; color: var(--ink); background: #fff; border: 1.5px solid var(--line); border-radius: 14px; padding: 11px 14px; min-height: 48px; cursor: pointer; }
+.upgrades button:hover { border-color: var(--blue); background: var(--tint); }
+.upgrades b, .upgrades small { display: block; } .upgrades small { color: var(--muted); font-size: .84rem; line-height: 1.35; margin-top: 1px; }
+.upgrades strong { color: var(--blue); white-space: nowrap; }
+.upgrades button:focus-visible, .draw-pick button:focus-visible, .idea-chips button:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+@media (max-width: 900px) { .order-layout { grid-template-columns: minmax(0, 1fr); } .order-summary { position: static; } }

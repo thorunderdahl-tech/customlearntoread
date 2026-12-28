@@ -10,7 +10,7 @@ export default function OrderPage() {
     <section className="section form-section">
       <div className="section-heading">
         <h2>Make their book</h2>
-        <p>Two quick steps, then payment. We check every page before it prints.</p>
+        <p>Two quick steps, then payment. No photo needed: you can describe your child instead.</p>
       </div>
       <Suspense
         fallback={

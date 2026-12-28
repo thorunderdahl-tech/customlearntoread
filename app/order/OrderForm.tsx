@@ -3,7 +3,7 @@
 import { useEffect, useState, useRef } from "react";
 import { useSearchParams } from "next/navigation";
 import Image from "next/image";
-import { DIGITAL_COPY, EXTRA_CHARACTER, FOR_SALE, MAX_EXTRA_PEOPLE, READ_ALONG, SHIPS_WITHIN, priceExtras, type ProductId } from "@/lib/products";
+import { DIGITAL_COPY, EXTRA_CHARACTER, FOR_SALE, MAX_EXTRA_PEOPLE, READ_ALONG, SHIPS_WITHIN, priceExtras, productById, type ProductId } from "@/lib/products";
 import { track } from "@vercel/analytics";
 import NameCover from "../NameCover";
 import { cleanName, coverFor } from "@/lib/covers";
@@ -12,7 +12,8 @@ import { LESSONS, lessonText } from "@/lib/lessons";
 import type { Look } from "@/lib/photoLook";
 import { parsePhotoRef } from "@/lib/photos";
 import { CONSENT_VERSION, consentProblem, takesPhotos } from "@/lib/photoConsent";
-import PhotoAgreement from "./PhotoAgreement";
+import { IDEAS, splitLoves, topicNudge } from "@/lib/orderIdeas";
+import PhotoAgreement, { PhotoInfo, readyToSign } from "./PhotoAgreement";
 
 type LookKey = "hair" | "eyes" | "skin_tone" | "glasses" | "clothing" | "photo_note";
 const LOOK_KEYS: LookKey[] = ["hair", "eyes", "skin_tone", "glasses", "clothing", "photo_note"];
@@ -41,7 +42,8 @@ type FormState = {
   /** Words we filled in from the photo. A box is only refilled while it still holds these. */
   from_photo: Partial<Record<LookKey, string>>;
   theme_photos: string[];
-  loves: string;
+  /** One thing per book: the first is used for a single book, all three for a set. */
+  topics: string[];
   special_details: string;
   lesson: string;
   lesson_note: string;
@@ -55,6 +57,8 @@ type FormState = {
   friends_code: string;
   consent: boolean;
   /** The photo agreement, signed before any photo leaves the phone. `agreed` holds the version our server saved. */
+  /** How they want us to draw their child. Empty until they pick. */
+  draw: "" | "photos" | "words";
   photo_state: string;
   photo_who: boolean;
   photo_use: boolean;
@@ -115,7 +119,7 @@ const initial: FormState = {
   extra_people: [],
   from_photo: {},
   theme_photos: [],
-  loves: "",
+  topics: ["", "", ""],
   special_details: "",
   lesson: "",
   lesson_note: "",
@@ -128,6 +132,7 @@ const initial: FormState = {
   gift_message: "",
   friends_code: "",
   consent: false,
+  draw: "",
   photo_state: "",
   photo_who: false,
   photo_use: false,
@@ -143,13 +148,6 @@ const MAX_PHOTO_BYTES = 30 * 1024 * 1024; // shrunk on the phone before it is se
 
 const TOTAL_STEPS = 2;
 const STEP_TITLES = ["Your child", "Your book"];
-const IDEAS = ["Dinosaurs", "Princesses", "Sports", "Animals", "Trucks", "Space", "Superheroes", "Camping", "Family", "Music", "Art", "Building"];
-
-/** "Hockey, dogs and Grandma" becomes up to three story themes. Anything past that rides along as a detail. */
-export function splitLoves(t: string): string[] {
-  return t.split(/,|;|\n|\s+(?:and|&)\s+/i).map((x) => x.trim().replace(/[.!]+$/, "")).filter(Boolean);
-}
-
 /** Shrinks a photo in the browser so it uploads quickly on a phone. Falls back to the original. */
 async function shrink(file: File): Promise<Blob> {
   const url = URL.createObjectURL(file);
@@ -182,6 +180,8 @@ export default function OrderForm() {
   const [showPhotoInfo, setShowPhotoInfo] = useState(false);
   const [showReadAlongInfo, setShowReadAlongInfo] = useState(false);
   const [editLook, setEditLook] = useState(false);
+  const [topicBox, setTopicBox] = useState(0); // which book the idea buttons fill in
+  const [before, setBefore] = useState<ProductId | null>(null); // the book they had before an upgrade, for Undo
   const [uploading, setUploading] = useState(false);
   const [signing, setSigning] = useState(false);
   // Reading the photo: idle, waiting, done, or failed (they can still type).
@@ -212,6 +212,10 @@ export default function OrderForm() {
           setState((s) => ({
             ...s,
             ...draft,
+            // A draft from before books had one topic each kept them all in one box.
+            topics: [0, 1, 2].map((i) => String((Array.isArray(draft.topics) ? draft.topics : splitLoves(String(draft.loves || "")))[i] || "")),
+            // Boxes checked under older wording don't count for today's.
+            ...(draft.agreed === CONSENT_VERSION ? {} : { photo_who: false, photo_use: false, photo_name: "" }),
             // Photos added before today's agreement come off the form. They need a signature first.
             agreed: draft.agreed === CONSENT_VERSION ? draft.agreed : "",
             photos: draft.agreed === CONSENT_VERSION && Array.isArray(draft.photos) ? draft.photos.filter(parsePhotoRef) : [],
@@ -237,7 +241,7 @@ export default function OrderForm() {
       setState((s) => ({
         ...s,
         child_name: picked.child || s.child_name,
-        loves: picked.love && !s.loves.toLowerCase().includes(picked.love.toLowerCase()) ? [s.loves.trim(), picked.love].filter(Boolean).join(", ") : s.loves,
+        topics: picked.love && !s.topics.some((t) => t.toLowerCase().includes(picked.love!.toLowerCase())) ? [picked.love, s.topics[1], s.topics[2]] : s.topics,
       }));
     }
     const plan = picked.plan || params.get("plan");
@@ -252,7 +256,7 @@ export default function OrderForm() {
     }
     // Topic pages (/for/hockey) link here with ?loves=.
     const lovesParam = (params.get("loves") || "").trim().slice(0, 60);
-    if (lovesParam) setState((s) => (s.loves.trim() ? s : { ...s, loves: lovesParam }));
+    if (lovesParam) setState((s) => (s.topics[0].trim() ? s : { ...s, topics: [lovesParam, s.topics[1], s.topics[2]] }));
     // A link can carry the free code: /order?code=...
     const linkCode = (params.get("code") || "").trim().slice(0, 40) || savedCode;
     if (linkCode) void tryCode(linkCode);
@@ -273,7 +277,10 @@ export default function OrderForm() {
   const product = FOR_SALE.find((p) => p.id === state.product)!;
   const isSubscription = product.cadence !== "one_time";
   const isDigital = product.id === "digital";
-  const sample = coverFor(state.loves);
+  const bookCount = product.bookCount === 3 ? 3 : 1;
+  const topics = state.topics.slice(0, bookCount).map((t) => t.trim());
+  const loves = topics.filter(Boolean).join(", ");
+  const sample = coverFor(loves);
   const withCopy = state.digital_copy && !isSubscription && !isDigital;
   const people = state.extra_people.filter((p) => p.name.trim());
   const extras = priceExtras(isSubscription || isDigital ? {} : { digitalCopy: withCopy, readAlong: state.parent_read_along, people: people.length });
@@ -281,7 +288,36 @@ export default function OrderForm() {
   const tag = (cents: number) => (hasCode ? "Free" : `$${cents / 100}`);
   const setPerson = (i: number, change: Partial<{ name: string; look: string }>) =>
     update("extra_people", state.extra_people.map((p, n) => (n === i ? { ...p, ...change } : p)));
+  const setTopic = (i: number, words: string) => update("topics", state.topics.map((t, n) => (n === i ? words : t)));
+  /** An idea button fills the book they're on, or takes itself back out. In a set, it then moves to the next empty book. */
+  function tapIdea(idea: string) {
+    const has = topics.findIndex((t) => t.toLowerCase() === idea.toLowerCase());
+    if (has >= 0) { setTopic(has, ""); return setTopicBox(has); }
+    const at = Math.min(topicBox, bookCount - 1);
+    setTopic(at, idea);
+    const next = topics.findIndex((t, n) => !t && n !== at);
+    if (next >= 0) setTopicBox(next);
+  }
+  /** The same cover, as one book or three. */
+  const asCount = (n: 1 | 3) => `${product.id.split("_")[0]}_${n === 3 ? "set" : "single"}` as ProductId;
+  function pickCount(n: 1 | 3) {
+    setBefore(null);
+    update("product", asCount(n));
+    setTopicBox(n === 3 ? Math.max(0, state.topics.findIndex((t) => !t.trim())) : 0);
+  }
   const levelPick = LEVEL_PICKS.find((l) => l.value === state.reading_level);
+
+  /** Adds a blank character and goes to it, since we need their name. */
+  function addPerson() {
+    setState((s) => ({ ...s, extra_people: [...s.extra_people, { name: "", look: "" }] }));
+    setError(null); setErrorAt("");
+    setStep(1);
+    setTimeout(() => {
+      const box = Array.from(document.querySelectorAll<HTMLInputElement>(".extra-person")).pop();
+      box?.scrollIntoView({ block: "center", behavior: "smooth" });
+      box?.querySelector("input")?.focus({ preventScroll: true });
+    }, 80);
+  }
 
   /** Asks the site whether a free code is good, so the family knows before filling anything in. */
   async function tryCode(code: string) {
@@ -352,19 +388,20 @@ export default function OrderForm() {
 
   const mayUpload = state.agreed === CONSENT_VERSION && takesPhotos(state.photo_state);
 
-  /** Saves the signed agreement on our server. The upload button only appears once that has worked. */
-  async function signAgreement() {
+  /** Saves the signed agreement on our server. Runs when they add the first photo, and nothing uploads until it has worked. */
+  async function signAgreement(): Promise<boolean> {
     const answers = { version: CONSENT_VERSION, state: state.photo_state, who: state.photo_who, use: state.photo_use, name: state.photo_name };
     const problem = consentProblem(answers);
-    if (problem) { setError(problem); setErrorAt("sign"); return; }
+    if (problem) { setError(problem); setErrorAt("sign"); return false; }
     setSigning(true); setError(null); setErrorAt("");
     try {
       const res = await fetch("/api/photo/consent", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(answers) });
       const d = await res.json().catch(() => ({}));
       if (!res.ok || !d.ok) throw new Error(d.error || "We couldn't save that. Please try again.");
       setState((s) => ({ ...s, agreed: CONSENT_VERSION }));
-    } catch (e: any) { setError(e?.message || "We couldn't save that. Please try again."); setErrorAt("sign"); }
-    setSigning(false);
+      return true;
+    } catch (e: any) { setError(e?.message || "We couldn't save that. Please try again."); setErrorAt("sign"); return false; }
+    finally { setSigning(false); }
   }
 
   /** Takes every photo off the form and out of our storage, for example when the answers change. */
@@ -379,13 +416,15 @@ export default function OrderForm() {
   }
   const takeBack = (url: string) => void fetch("/api/photo", { method: "DELETE", headers: { "content-type": "application/json" }, body: JSON.stringify({ url }), keepalive: true }).catch(() => {});
 
-  async function handleFiles(files: FileList | null, target: "photos" | "theme_photos" = "photos") {
-    if (!files || files.length === 0) return;
+  async function handleFiles(list: FileList | null, target: "photos" | "theme_photos" = "photos") {
+    const files = Array.from(list || []);
+    if (!files.length) return;
     setError(null); setErrorAt("");
+    if (!mayUpload && !(await signAgreement())) return;
     setUploading(true);
     try {
       const remaining = 3 - state[target].length;
-      const toUpload = Array.from(files).slice(0, remaining);
+      const toUpload = files.slice(0, remaining);
       for (const file of toUpload) {
         if (!file.type.startsWith("image/")) {
           throw new Error(`"${file.name}" isn't an image — please choose a photo.`);
@@ -431,6 +470,8 @@ export default function OrderForm() {
   }
 
   const hasCode = codeOk && !isSubscription;
+  const showPhotos = state.draw === "photos" || state.photos.length > 0;
+  const showLook = editLook || (state.draw === "words" && !state.photos.length);
   const looks = [state.hair, state.eyes, state.skin_tone, state.glasses, state.clothing].filter((x) => x.trim());
 
   /** What still needs fixing on a step: the words to show, and which question to show them beside. */
@@ -444,8 +485,9 @@ export default function OrderForm() {
       if (faces.length > 1 && picked === null && !state.photo_note.trim())
         return [`There's more than one person in your photo. Tap the one that is ${child}, so we draw the right person.`, "photo"];
       if (!state.photos.length && !state.hair.trim() && !state.look_notes.trim())
-        return [`Please add a photo of ${child}, or tell us how they look.`, "photo"];
-      if (!splitLoves(state.loves).length) return [`Please add something ${child} loves.`, "loves"];
+        return [state.draw === "words" ? `Please tell us about ${child}'s hair. The rest helps too, but hair matters most.` : `Please add a photo of ${child}, or tap "Describe them" and tell us how they look.`, "photo"];
+      const empty = topics.findIndex((t) => !t);
+      if (empty >= 0) return [bookCount === 3 ? `Please pick what book ${empty + 1} is about.` : `Please pick one thing ${child} loves.`, "loves"];
       if (state.extra_people.some((p) => !p.name.trim())) return ["Please name the extra character, or tap Remove.", "extras"];
     }
     if (s === 2) {
@@ -504,7 +546,8 @@ export default function OrderForm() {
     e.preventDefault();
     for (const n of [1, 2]) {
       const err = validateStep(n);
-      if (err) return showProblem(n, err);
+      // A set picked on this step has its topic boxes right here too, so there's no need to go back.
+      if (err) return showProblem(err[1] === "loves" && bookCount === 3 ? 2 : n, err);
     }
     setErrorAt("");
     setSubmitting(true);
@@ -525,15 +568,14 @@ export default function OrderForm() {
       // The friends & family code is single-book only — never send it on a
       // subscription (the field is hidden then, but stale state could linger
       // if the shopper typed a code and then switched plans).
-      const { from_photo: _notSent, photo_state: _a, photo_who: _b, photo_use: _c, photo_name: _d, agreed: _e, loves, lesson, lesson_note, ...answers } = state;
-      const themes = splitLoves(loves);
+      const { from_photo: _notSent, photo_state: _a, photo_who: _b, photo_use: _c, photo_name: _d, agreed: _e, draw: _f, topics: _g, lesson, lesson_note, ...answers } = state;
       const payload = {
         ...answers,
         lesson: lessonText(lesson, lesson_note),
         came_from: cameFrom(),
         parent_name: hasCode ? state.parent_name : "",
-        theme_1: themes[0] || "", theme_2: themes[1] || "", theme_3: themes[2] || "",
-        special_details: [themes.slice(3).length ? `Also loves: ${themes.slice(3).join(", ")}` : "", state.special_details].filter(Boolean).join("\n"),
+        theme_1: topics[0] || "", theme_2: topics[1] || "", theme_3: topics[2] || "",
+        special_details: [bookCount === 3 ? `One topic per book. ${topics.map((t, i) => `Book ${i + 1}: ${t}`).join(". ")}.` : "", state.special_details].filter(Boolean).join("\n"),
         digital_copy: withCopy, extra_people: people, shipping_address, friends_code: hasCode ? state.friends_code : "" };
       const res = await fetch("/api/checkout", {
         method: "POST",
@@ -556,6 +598,33 @@ export default function OrderForm() {
       setSubmitting(false);
     }
   }
+
+  const topicBoxes = topics.map((_, i) => {
+    const nudge = topicNudge(state.topics[i]);
+    return (
+      <label key={i} className={bookCount === 3 && topicBox === i ? "on" : undefined}>
+        {bookCount === 3 ? `Book ${i + 1} is about` : "This book is about"}
+        <input type="text" value={state.topics[i]} onFocus={() => setTopicBox(i)} onChange={(e) => setTopic(i, e.target.value)} placeholder={["Soccer, or our dog Bella", "Dinosaurs", "Fishing with Grandpa"][i]} maxLength={100} required aria-required="true" />
+        {nudge && (
+          <span className="hint" role="status">
+            {nudge === "which-sport" ? "Which sport? Soccer, hockey, dance? We'll build the story around it."
+              : nudge === "which-animal" ? "Which animal? A dog, a horse, a shark? We'll build the story around it."
+              : "One main thing makes the best story. Pick a favorite, and put the rest under \"Add more details.\""}
+          </span>
+        )}
+      </label>
+    );
+  });
+
+  // Only ways to add to the order. Changing back is done with Undo or Remove in the order box, or in the book list on step 2.
+  const upgrade = (id: ProductId, name: string, note: string) => ({ name, note, cents: productById(id)!.priceCents - product.priceCents, go: () => { setBefore(product.id); update("product", id); if (id.endsWith("_set")) setTopicBox(Math.max(0, state.topics.findIndex((t) => !t.trim()))); } });
+  const upgrades = isSubscription || isDigital || hasCode ? [] : [
+    ...(bookCount === 1 ? [upgrade(asCount(3), "Make it three books", `Three stories, one for each thing they love. ${productById(asCount(3))!.perBookLabel}.`)] : []),
+    ...(product.id.startsWith("paperback") ? [upgrade(bookCount === 3 ? "hardcover_set" : "hardcover_single", bookCount === 3 ? "Make all three hardcovers" : "Make it a hardcover", "A keepsake cover, ready to give.")] : []),
+    ...(state.extra_people.length < MAX_EXTRA_PEOPLE ? [{ name: state.extra_people.length ? "Add a third character" : "Add someone they love", note: "A grandparent, a sibling or a best friend, in the story.", cents: EXTRA_CHARACTER.priceCents, go: addPerson }] : []),
+    ...(!state.parent_read_along ? [{ name: "Add a grown-up line", note: "A second line on each page for you to read aloud.", cents: READ_ALONG.priceCents, go: () => update("parent_read_along", true) }] : []),
+    ...(!state.digital_copy ? [{ name: "Add a digital copy", note: "Read it on a phone or tablet.", cents: DIGITAL_COPY.priceCents, go: () => update("digital_copy", true) }] : []),
+  ];
 
   return (
     <div className="order-layout">
@@ -601,9 +670,17 @@ export default function OrderForm() {
               </label>
 
               {problem("level")}
-              <div className="photo-upload photo-first">
-                {!mayUpload && <PhotoAgreement child={state.child_name.trim()} state={state} update={(change) => { if (error) { setError(null); setErrorAt(""); } setState((s) => ({ ...s, ...change })); }} onSign={() => void signAgreement()} busy={signing} problem={problem("sign")} />}
-                {mayUpload && <>
+              <div className="photo-upload photo-first" id="draw">
+                <p className="draw-title">How should we draw {state.child_name.trim() || "your child"}?</p>
+                {!state.photos.length && <>
+                  <p className="draw-lead"><strong>No photo? That&apos;s OK!</strong> Describe them, and we&apos;ll draw from your words.</p>
+                  <div className="draw-pick" role="group" aria-label="How should we draw them?">
+                    <button type="button" aria-pressed={state.draw === "photos"} onClick={() => update("draw", "photos")}><b>Add photos</b><small>A parent or guardian signs first</small></button>
+                    <button type="button" aria-pressed={state.draw === "words"} onClick={() => update("draw", "words")}><b>Describe them</b><small>No photo needed</small></button>
+                  </div>
+                </>}
+                {showPhotos && !mayUpload && <PhotoAgreement child={state.child_name.trim()} state={state} update={(change) => { if (error) { setError(null); setErrorAt(""); } setState((s) => ({ ...s, ...change })); }} onFiles={(f) => void handleFiles(f)} onWhy={() => setShowPhotoInfo(true)} onDescribe={() => update("draw", "words")} busy={signing || uploading} problem={problem("sign")} />}
+                {showPhotos && mayUpload && <>
                 <div className="photo-thumbs">
                   {state.photos.map((url, i) => (
                     <div key={url} className="photo-thumb">
@@ -664,7 +741,7 @@ export default function OrderForm() {
                   </label>
                 )}
                 {!(reading === "done" && faces.length > 1) && problem("photo")}
-                {looks.length > 0 && !editLook && (
+                {looks.length > 0 && !showLook && (
                   <div className="look-note" role="status">
                     <span aria-hidden="true">&#10003;</span>
                     <span>
@@ -673,14 +750,11 @@ export default function OrderForm() {
                     </span>
                   </div>
                 )}
-                {!editLook && looks.length === 0 && reading !== "waiting" && (
-                  <button type="button" className="linkish" onClick={() => setEditLook(true)}>
-                    {state.photos.length ? "Describe how they look" : "No photo? Tell us how they look instead"}
-                  </button>
+                {!editLook && looks.length === 0 && reading !== "waiting" && state.photos.length > 0 && (
+                  <button type="button" className="linkish" onClick={() => setEditLook(true)}>Describe how they look</button>
                 )}
-              </div>
 
-              {editLook && (
+              {showLook && (
                 <div className="look-fields">
               <label>
                 Hair
@@ -738,17 +812,28 @@ export default function OrderForm() {
 
                 </div>
               )}
-
-              <label>
-                What do they love?
-                <span className="hint">Up to three things. Details help, like a team or a pet&apos;s name.</span>
-                <input type="text" value={state.loves} onChange={(e) => update("loves", e.target.value)} placeholder="Dinosaurs, soccer, our dog Bella" maxLength={200} required aria-required="true" />
-              </label>
-              <div className="idea-chips" aria-label="Ideas to add">
-                {IDEAS.filter((x) => !state.loves.toLowerCase().includes(x.toLowerCase())).slice(0, 8).map((x) => (
-                  <button key={x} type="button" onClick={() => update("loves", state.loves.trim() ? `${state.loves.trim().replace(/,$/, "")}, ${x.toLowerCase()}` : x)}>+ {x}</button>
-                ))}
               </div>
+
+              <fieldset className="topics" id="loves">
+                <legend>What do they love?</legend>
+                {!isSubscription && !isDigital && !hasCode && (
+                  <div className="draw-pick" role="group" aria-label="How many books?">
+                    <button type="button" aria-pressed={bookCount === 1} onClick={() => pickCount(1)}><b>One book, ${productById(asCount(1))!.priceCents / 100}</b><small>Pick one thing</small></button>
+                    <button type="button" aria-pressed={bookCount === 3} onClick={() => pickCount(3)}><b>Three books, ${productById(asCount(3))!.priceCents / 100}</b><small>Pick three things</small></button>
+                  </div>
+                )}
+                {topicBoxes}
+                {IDEAS.map(([group, ideas]) => (
+                  <div key={group} className="idea-group">
+                    <span>{group}</span>
+                    <div className="idea-chips" role="group" aria-label={group}>
+                      {ideas.map((x) => (
+                        <button key={x} type="button" aria-pressed={topics.some((t) => t.toLowerCase() === x.toLowerCase())} onClick={() => tapIdea(x)}>{x}</button>
+                      ))}
+                    </div>
+                  </div>
+                ))}
+              </fieldset>
 
               {problem("loves")}
               <label>
@@ -782,8 +867,8 @@ export default function OrderForm() {
               <div className="photo-upload">
                 <p className="photo-upload-label">Photos of the things they love (optional, up to 3)</p>
                 <p className="photo-upload-hint">A real pet, stuffed animal or place? Add a photo and we can draw that one.</p>
-                {!mayUpload && <p className="hint">{state.photo_state && !takesPhotos(state.photo_state) ? "We can't take photos for this order. Tell us about them in the box above." : "Sign the photo agreement near the top of this page first."}</p>}
-                {mayUpload && <div className="photo-thumbs">
+                {!mayUpload && !readyToSign(state) && <p className="hint">{state.photo_state && !takesPhotos(state.photo_state) ? "We can't take photos for this order. Tell us about them in the box above." : <button type="button" className="linkish" onClick={() => { update("draw", "photos"); document.getElementById("draw")?.scrollIntoView({ behavior: "smooth" }); }}>Sign the photo agreement first</button>}</p>}
+                {(mayUpload || readyToSign(state)) && <div className="photo-thumbs">
                   {state.theme_photos.map((url, i) => (
                     <div key={url} className="photo-thumb">
                       <Image src={url} width={140} height={140} alt={`Theme reference photo ${i + 1}`} unoptimized />
@@ -822,7 +907,7 @@ export default function OrderForm() {
                     </div>
                   ))}
                   {state.extra_people.length < MAX_EXTRA_PEOPLE && (
-                    <button type="button" className="extra-add" onClick={() => setState((s) => ({ ...s, extra_people: [...s.extra_people, { name: "", look: "" }] }))}>
+                    <button type="button" className="extra-add" onClick={addPerson}>
                       <span>+ Add {state.extra_people.length ? "a third character" : "someone they love to the story"}</span><strong>{tag(EXTRA_CHARACTER.priceCents)}</strong>
                     </button>
                   )}
@@ -856,12 +941,19 @@ export default function OrderForm() {
               <div className="format-list">
                 {FOR_SALE.map((p) => (
                   <label key={p.id} className={`format-row${state.product === p.id ? " checked" : ""}`}>
-                    <input type="radio" name="product" value={p.id} checked={state.product === p.id} onChange={() => update("product", p.id)} />
+                    <input type="radio" name="product" value={p.id} checked={state.product === p.id} onChange={() => { setBefore(null); update("product", p.id); }} />
                     <span className="name">{p.name}{p.bestValue && <em>Best value</em>}</span>
                     <strong>{hasCode ? "Free" : p.priceLabel}</strong>
                   </label>
                 ))}
               </div>
+              {bookCount === 3 && (
+                <fieldset className="topics">
+                  <legend>Three books, three things they love</legend>
+                  {topicBoxes}
+                </fieldset>
+              )}
+              {problem("loves")}
 
               {!isSubscription && !isDigital && (
                 <label className="check-row addon-row">
@@ -1021,22 +1113,7 @@ export default function OrderForm() {
             </>
           )}
 
-          {showPhotoInfo && (
-            <div className="modal-overlay" onClick={() => setShowPhotoInfo(false)} role="dialog" aria-modal="true" aria-label="How we use your photos">
-              <div className="modal-card" onClick={(e) => e.stopPropagation()}>
-                <button type="button" className="modal-close" onClick={() => setShowPhotoInfo(false)} aria-label="Close">&times;</button>
-                <h3 style={{ marginTop: 0 }}>How we use your photos</h3>
-                <p style={{ color: "var(--muted)" }}>Reference photos are optional. They help us make your book&apos;s characters look like your child and the things they love.</p>
-                <p><strong>Your rights.</strong> Only upload photos you have the right to use, including any photos of children. Please don&apos;t upload photos that belong to someone else or that could harm or mislead others. Please crop out everyone except your child. If someone else does show, they (or their parent) have to say yes first.</p>
-                <p><strong>How we use them.</strong> We use your photos only to create your book — including using AI to describe how your child looks and to help create the illustrations. We don&apos;t sell them, share them for advertising, use them for marketing, or use them to train AI.</p>
-                <p><strong>Who can see them.</strong> They sit in private storage. A link to one opens only in the browser you used to send it, and for us when we&apos;re signed in.</p>
-                <p><strong>Where we don&apos;t take them.</strong> We don&apos;t accept photos of children who live in Illinois or Washington, or photos sent from there. We draw those books from your description.</p>
-                <p><strong>How long we keep them.</strong> We keep them until two weeks after your book arrives, in case something needs fixing. Then we delete our copies, and we finish within 30 days of the day it arrived.</p>
-                <p><a href="/photo-policy" target="_blank" rel="noopener">Read the full photo policy</a></p>
-                <button type="button" className="button primary" onClick={() => setShowPhotoInfo(false)} style={{ marginTop: 8 }}>Got it</button>
-              </div>
-            </div>
-          )}
+          {showPhotoInfo && <PhotoInfo onClose={() => setShowPhotoInfo(false)} />}
 
           {showReadAlongInfo && (
             <div className="modal-overlay" onClick={() => setShowReadAlongInfo(false)} role="dialog" aria-modal="true" aria-label="About the grown-up line">
@@ -1059,7 +1136,13 @@ export default function OrderForm() {
           <p className="summary-price">
             {hasCode ? "Free" : extras.cents ? `$${total}` : product.priceLabel}
           </p>
-          {extras.rows.map((r) => <p key={r.name} className="summary-billed">+ {hasCode ? "" : `$${(r.cents * r.quantity) / 100} `}{r.name.toLowerCase()}{r.quantity > 1 && ` x${r.quantity}`}</p>)}
+          {before && before !== product.id && <p className="summary-billed">Upgraded. <button type="button" className="linkish" onClick={() => { update("product", before); setBefore(null); }}>Undo</button></p>}
+          {extras.rows.map((r) => (
+            <p key={r.name} className="summary-billed">+ {hasCode ? "" : `$${(r.cents * r.quantity) / 100} `}{r.name.toLowerCase()}{r.quantity > 1 && ` x${r.quantity}`}
+              {r.name === DIGITAL_COPY.name && <> <button type="button" className="linkish" onClick={() => update("digital_copy", false)}>Remove</button></>}
+              {r.name === READ_ALONG.name && <> <button type="button" className="linkish" onClick={() => update("parent_read_along", false)}>Remove</button></>}
+            </p>
+          ))}
           {product.cadence !== "one_time" && <p className="summary-billed">First season $89, then $69 each season · cancel any time</p>}
           {product.perBookLabel && !hasCode && <p className="summary-per">{product.perBookLabel}</p>}
           <hr />
@@ -1069,17 +1152,27 @@ export default function OrderForm() {
           {state.reading_level && state.reading_level !== NOT_SURE_LEVEL && (
             <p className="summary-row"><strong>Level:</strong> {state.reading_level.split(" — ")[0]}</p>
           )}
-          {state.loves.trim() && (
-            <p className="summary-row"><strong>Loves:</strong> {state.loves}</p>
-          )}
+          {bookCount === 1 && topics[0] && <p className="summary-row"><strong>About:</strong> {topics[0]}</p>}
+          {bookCount === 3 && topics.map((t, i) => <p key={i} className="summary-row"><strong>Book {i + 1}:</strong> {t || <a href="#loves" onClick={(e) => { e.preventDefault(); setTopicBox(i); document.querySelectorAll<HTMLInputElement>(".topics input")[i]?.focus(); }}>Pick a topic</a>}</p>)}
           {lessonText(state.lesson, state.lesson_note) && (
             <p className="summary-row"><strong>Lesson:</strong> {lessonText(state.lesson, state.lesson_note)}</p>
           )}
           {(state.photos.length + state.theme_photos.length) > 0 && (
             <p className="summary-row"><strong>Photos:</strong> {state.photos.length + state.theme_photos.length} attached</p>
           )}
-          {!isDigital && <p className="summary-shipping"><span aria-hidden="true">&#10004;</span> Free US shipping · Made to order. Most books arrive about {SHIPS_WITHIN} after you order. Need it by a certain date? Tell us in the notes.</p>}
+          {!isDigital && <p className="summary-shipping"><span aria-hidden="true">&#10004;</span> Free: US shipping, a gift message inside the book, and a <a href="/gift-card" target="_blank" rel="noopener">card to print and give</a></p>}
+          {!isDigital && <p className="summary-row">Made to order. Most books arrive about {SHIPS_WITHIN} after you order.</p>}
         </div>
+        {upgrades.length > 0 && (
+          <div className="upgrades">
+            <p className="summary-eyebrow">Make it even better</p>
+            {upgrades.map((u) => (
+              <button key={u.name} type="button" onClick={() => { track("Order: tapped an upgrade", { upgrade: u.name }); u.go(); }}>
+                <span><b>{u.name}</b><small>{u.note}</small></span><strong>+${u.cents / 100}</strong>
+              </button>
+            ))}
+          </div>
+        )}
       </aside>
     </div>
   );

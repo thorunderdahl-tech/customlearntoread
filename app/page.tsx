@@ -69,7 +69,7 @@ export default function Home() {
       <section className="ap-sec" id="how">
         <h2>Order in minutes. <span>We do the rest.</span></h2>
         <ol className="ap-steps">
-          <li><h3>Tell us about them</h3><p>Add a photo and what they love. Our form fills in how they look.</p></li>
+          <li><h3>Tell us about them</h3><p>Tell us what they love. Add a photo, or just describe them. No photo is OK.</p></li>
           <li><h3>We write and draw it</h3><p>A new story, in words picked for their level. We check every page.</p></li>
           <li><h3>It comes in the mail</h3><p>A real printed book, theirs to keep.</p></li>
         </ol>
@@ -234,11 +234,11 @@ export default function Home() {
             </p>
           </details>
           <details>
-            <summary>Do I have to describe my child?</summary>
+            <summary>Do I have to send a photo?</summary>
             <p>
-              No. Add a photo and we fill in their hair, eyes, skin tone and clothes for you.
-              Check it, change anything, and add details a photo can&apos;t show. If you&apos;d
-              rather not send a photo, you can type a description instead.
+              No. You can describe your child instead: hair, eyes, skin tone, glasses, favorite
+              outfit. We&apos;ll draw from your words. If you do add a photo, we fill those in for
+              you, and you can change anything. A parent or guardian signs a short photo agreement first.
             </p>
           </details>
           <details>
