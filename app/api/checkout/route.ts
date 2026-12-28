@@ -4,7 +4,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { getStripe } from "@/lib/stripe";
 import { bookLineItem, isForSale, productById, MAX_EXTRA_PEOPLE, priceExtras } from "@/lib/products";
 import { enteredCode, isFreeCode } from "@/lib/freeCode";
-import { parsePhotoRef, photoLink } from "@/lib/photos";
+import { photoMetadata } from "@/lib/checkout";
+import { MAX_CHILD_PHOTOS, MAX_THEME_PHOTOS, parsePhotoRef, photoLink } from "@/lib/photos";
 import { ownerFrom } from "@/lib/photoStore";
 import {
   createOrderRecord,
@@ -64,15 +65,15 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // Only photos this same browser sent us, at most 3 of each. The link is rebuilt here, never copied from
+    // Only photos this same browser sent us, at most 5 of the child and 3 of things they love. The link is rebuilt here, never copied from
     // the request. If one doesn't belong, say so: dropping it quietly would lose a photo they think we have.
     const siteUrl =
       process.env.NEXT_PUBLIC_SITE_URL ||
       req.headers.get("origin") ||
       "http://localhost:3000";
     const owner = ownerFrom(req);
-    const sent = (v: unknown) => (Array.isArray(v) ? v.slice(0, 3) : []).map((u) => parsePhotoRef(u));
-    const refs = { photos: sent(body.photos), themes: sent(body.theme_photos) };
+    const sent = (v: unknown, max: number) => (Array.isArray(v) ? v.slice(0, max) : []).map((u) => parsePhotoRef(u));
+    const refs = { photos: sent(body.photos, MAX_CHILD_PHOTOS), themes: sent(body.theme_photos, MAX_THEME_PHOTOS) };
     if ([...refs.photos, ...refs.themes].some((r) => !r || r.owner !== owner)) {
       return NextResponse.json({ error: "We lost track of a photo. Please go back, remove your photos and add them again." }, { status: 400 });
     }
@@ -204,7 +205,7 @@ export async function POST(req: NextRequest) {
         { orderType: "Free code", amount: "$0.00", stripeId: "" },
       );
       return NextResponse.json({
-        url: `${siteUrl}/order/success?ff=1${body.parent_read_along ? "&rla=1" : ""}&pid=${encodeURIComponent(product.id)}${recordId ? `&oid=${recordId}` : ""}`,
+        url: `${siteUrl}/order/success?ff=1${body.parent_read_along ? "&rla=1" : ""}${body.gift_card ? "&card=1" : ""}&pid=${encodeURIComponent(product.id)}${recordId ? `&oid=${recordId}` : ""}`,
       });
     }
 
@@ -234,18 +235,13 @@ export async function POST(req: NextRequest) {
       other_notes: truncate(body.other_notes),
     };
     if (body.consent_record) metadata.consent_record = truncate(body.consent_record);
-    if (photos.length > 0) {
-      metadata.photos = truncate(photos.join(" "));
-    }
+    Object.assign(metadata, photoMetadata(photos), photoMetadata(themePhotos, "theme_photos"));
     if (body.photo_note) {
       metadata.photo_note = truncate(body.photo_note);
     }
     if (extras.label) metadata.add_ons = extras.label;
     if (body.preview_first) {
       metadata.preview_first = "Yes";
-    }
-    if (themePhotos.length > 0) {
-      metadata.theme_photos = truncate(themePhotos.join(" "));
     }
     // Carried as its own field too: the book maker reads it. The charge is in the extras above.
     if (body.parent_read_along) {
@@ -278,7 +274,7 @@ export async function POST(req: NextRequest) {
       mode: isSubscription ? "subscription" : "payment",
       line_items: lineItems,
       customer_email: body.parent_email,
-      success_url: `${siteUrl}/order/success?session_id={CHECKOUT_SESSION_ID}${body.parent_read_along ? "&rla=1" : ""}${digitalCopy ? "&dc=1" : ""}&pid=${encodeURIComponent(product.id)}${metadata.airtable_record_id ? `&oid=${metadata.airtable_record_id}` : ""}`,
+      success_url: `${siteUrl}/order/success?session_id={CHECKOUT_SESSION_ID}${body.parent_read_along ? "&rla=1" : ""}${digitalCopy ? "&dc=1" : ""}${body.gift_card ? "&card=1" : ""}&pid=${encodeURIComponent(product.id)}${metadata.airtable_record_id ? `&oid=${metadata.airtable_record_id}` : ""}`,
       cancel_url: `${siteUrl}/order/cancel`,
       allow_promotion_codes: true,
       metadata,

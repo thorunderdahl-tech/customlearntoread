@@ -10,7 +10,7 @@ import { cleanName, coverFor } from "@/lib/covers";
 import { cameFrom } from "@/lib/cameFrom";
 import { LESSONS, lessonText } from "@/lib/lessons";
 import type { Look } from "@/lib/photoLook";
-import { parsePhotoRef } from "@/lib/photos";
+import { MAX_CHILD_PHOTOS, MAX_THEME_PHOTOS, parsePhotoRef } from "@/lib/photos";
 import { CONSENT_VERSION, consentProblem, takesPhotos } from "@/lib/photoConsent";
 import { IDEAS, splitLoves, topicNudge } from "@/lib/orderIdeas";
 import PhotoAgreement, { PhotoInfo, readyToSign } from "./PhotoAgreement";
@@ -54,6 +54,8 @@ type FormState = {
   shipping_zip: string;
   other_notes: string;
   gift_message: string;
+  /** A free card to print. It opens, ready to save, right after they order. */
+  gift_card: boolean;
   friends_code: string;
   consent: boolean;
   /** The photo agreement, signed before any photo leaves the phone. `agreed` holds the version our server saved. */
@@ -130,6 +132,7 @@ const initial: FormState = {
   shipping_zip: "",
   other_notes: "",
   gift_message: "",
+  gift_card: false,
   friends_code: "",
   consent: false,
   draw: "",
@@ -423,7 +426,7 @@ export default function OrderForm() {
     if (!mayUpload && !(await signAgreement())) return;
     setUploading(true);
     try {
-      const remaining = 3 - state[target].length;
+      const remaining = (target === "photos" ? MAX_CHILD_PHOTOS : MAX_THEME_PHOTOS) - state[target].length;
       const toUpload = files.slice(0, remaining);
       for (const file of toUpload) {
         if (!file.type.startsWith("image/")) {
@@ -433,13 +436,13 @@ export default function OrderForm() {
           throw new Error(`"${file.name}" is too large. Please use a smaller photo.`);
         }
       }
-      const urls: string[] = [];
-      for (const file of toUpload) {
+      // Each photo shows as soon as it's in, so one that fails doesn't lose the others.
+      for (const [i, file] of toUpload.entries()) {
         const url = await uploadPhoto(file);
-        urls.push(url);
+        setState((s) => ({ ...s, [target]: [...s[target], url] }));
+        if (target === "photos" && !state.photos.length && i === 0) void readPhoto(url);
       }
-      setState((s) => ({ ...s, [target]: [...s[target], ...urls] }));
-      if (target === "photos" && !state.photos.length && urls[0]) void readPhoto(urls[0]);
+      if (files.length > remaining) { setError(`We can take up to ${target === "photos" ? MAX_CHILD_PHOTOS : MAX_THEME_PHOTOS} photos here, so we added the first ${remaining}.`); setErrorAt(target === "photos" ? "photo" : ""); }
     } catch (e: any) {
       setError(e?.message || "Photo upload failed.");
     } finally {
@@ -618,13 +621,19 @@ export default function OrderForm() {
 
   // Only ways to add to the order. Changing back is done with Undo or Remove in the order box, or in the book list on step 2.
   const upgrade = (id: ProductId, name: string, note: string) => ({ name, note, cents: productById(id)!.priceCents - product.priceCents, go: () => { setBefore(product.id); update("product", id); if (id.endsWith("_set")) setTopicBox(Math.max(0, state.topics.findIndex((t) => !t.trim()))); } });
-  const upgrades = isSubscription || isDigital || hasCode ? [] : [
+  const paidUpgrades = isSubscription || isDigital || hasCode ? [] : [
     ...(bookCount === 1 ? [upgrade(asCount(3), "Make it three books", `Three stories, one for each thing they love. ${productById(asCount(3))!.perBookLabel}.`)] : []),
     ...(product.id.startsWith("paperback") ? [upgrade(bookCount === 3 ? "hardcover_set" : "hardcover_single", bookCount === 3 ? "Make all three hardcovers" : "Make it a hardcover", "A keepsake cover, ready to give.")] : []),
     ...(state.extra_people.length < MAX_EXTRA_PEOPLE ? [{ name: state.extra_people.length ? "Add a third character" : "Add someone they love", note: "A grandparent, a sibling or a best friend, in the story.", cents: EXTRA_CHARACTER.priceCents, go: addPerson }] : []),
     ...(!state.parent_read_along ? [{ name: "Add a grown-up line", note: "A second line on each page for you to read aloud.", cents: READ_ALONG.priceCents, go: () => update("parent_read_along", true) }] : []),
     ...(!state.digital_copy ? [{ name: "Add a digital copy", note: "Read it on a phone or tablet.", cents: DIGITAL_COPY.priceCents, go: () => update("digital_copy", true) }] : []),
   ];
+  const upgrades = [
+    ...paidUpgrades,
+    ...(!isDigital && !state.gift_card ? [{ name: "Add a card to give now", note: "With their name on it. Print it at home while we make the book.", cents: 0, go: () => update("gift_card", true) }] : []),
+  ];
+  /** The card page opens with what they've typed so far. It stays in this browser. */
+  const saveCard = () => { try { sessionStorage.setItem("clr_gift", JSON.stringify({ child: cleanName(state.child_name), cover: sample?.key || "" })); } catch { /* They can type it there. */ } };
 
   return (
     <div className="order-layout">
@@ -679,6 +688,7 @@ export default function OrderForm() {
                     <button type="button" aria-pressed={state.draw === "words"} onClick={() => update("draw", "words")}><b>Describe them</b><small>No photo needed</small></button>
                   </div>
                 </>}
+                {showPhotos && !state.photos.length && <p className="photo-count"><strong>More photos, closer likeness.</strong> We suggest 3 with different expressions, and you can add up to {MAX_CHILD_PHOTOS}.</p>}
                 {showPhotos && !mayUpload && <PhotoAgreement child={state.child_name.trim()} state={state} update={(change) => { if (error) { setError(null); setErrorAt(""); } setState((s) => ({ ...s, ...change })); }} onFiles={(f) => void handleFiles(f)} onWhy={() => setShowPhotoInfo(true)} onDescribe={() => update("draw", "words")} busy={signing || uploading} problem={problem("sign")} />}
                 {showPhotos && mayUpload && <>
                 <div className="photo-thumbs">
@@ -688,7 +698,7 @@ export default function OrderForm() {
                       <button type="button" className="photo-remove" onClick={() => removePhoto(i)} aria-label={`Remove photo ${i + 1}`}>&times;</button>
                     </div>
                   ))}
-                  {state.photos.length < 3 && (
+                  {state.photos.length < MAX_CHILD_PHOTOS && (
                     <label className="photo-add">
                       <input
                         ref={fileInputRef}
@@ -704,13 +714,16 @@ export default function OrderForm() {
                     </label>
                   )}
                 </div>
-                {!uploading && state.photos.length < 3 && (
+                {!uploading && state.photos.length < MAX_CHILD_PHOTOS && (
                   <div className="photo-tips">
-                    <p>{state.photos.length === 0 ? <strong>Three photos work best:</strong> : <strong>{state.photos.length === 1 ? "Got it. Two more help us get the likeness right:" : "Great. One more if you have it:"}</strong>}</p>
+                    <p><strong>{["A good mix:", "Got it. Two more will bring us closer:", "Great. One more makes three:"][state.photos.length] || `That's plenty to work with. You can still add ${MAX_CHILD_PHOTOS - state.photos.length === 1 ? "one more" : "two more"}:`}</strong></p>
                     <ul>
-                      <li>A big smile</li>
-                      <li>Face to the camera, in good light</li>
-                      <li>Head to toe, standing up</li>
+                      {state.photos.length < 3 && <>
+                        <li>Looking at the camera, in good light</li>
+                        <li>A big smile</li>
+                        <li>Head to toe, standing up</li>
+                      </>}
+                      <li>{state.photos.length < 3 ? "If you have them: a big" : "A big"} laugh, a silly face or a side view</li>
                     </ul>
                     <p className="hint">Recent photos, with no hat or sunglasses. Please crop out everyone except {state.child_name.trim() || "your child"}.</p>
                   </div>
@@ -875,7 +888,7 @@ export default function OrderForm() {
                       <button type="button" className="photo-remove" onClick={() => removePhoto(i, "theme_photos")} aria-label={`Remove theme photo ${i + 1}`}>&times;</button>
                     </div>
                   ))}
-                  {state.theme_photos.length < 3 && (
+                  {state.theme_photos.length < MAX_THEME_PHOTOS && (
                     <label className="photo-add">
                       <input
                         ref={themeFileInputRef}
@@ -1143,6 +1156,7 @@ export default function OrderForm() {
               {r.name === READ_ALONG.name && <> <button type="button" className="linkish" onClick={() => update("parent_read_along", false)}>Remove</button></>}
             </p>
           ))}
+          {state.gift_card && !isDigital && <p className="summary-billed">+ card to give now, free <a href="/gift-card" target="_blank" rel="opener" onClick={saveCard}>See it</a> <button type="button" className="linkish" onClick={() => update("gift_card", false)}>Remove</button></p>}
           {product.cadence !== "one_time" && <p className="summary-billed">First season $89, then $69 each season · cancel any time</p>}
           {product.perBookLabel && !hasCode && <p className="summary-per">{product.perBookLabel}</p>}
           <hr />
@@ -1160,7 +1174,7 @@ export default function OrderForm() {
           {(state.photos.length + state.theme_photos.length) > 0 && (
             <p className="summary-row"><strong>Photos:</strong> {state.photos.length + state.theme_photos.length} attached</p>
           )}
-          {!isDigital && <p className="summary-shipping"><span aria-hidden="true">&#10004;</span> Free: US shipping, a gift message inside the book, and a <a href="/gift-card" target="_blank" rel="noopener">card to print and give</a></p>}
+          {!isDigital && <p className="summary-shipping"><span aria-hidden="true">&#10004;</span> Free: US shipping and a gift message inside the book</p>}
           {!isDigital && <p className="summary-row">Made to order. Most books arrive about {SHIPS_WITHIN} after you order.</p>}
         </div>
         {upgrades.length > 0 && (
@@ -1168,7 +1182,7 @@ export default function OrderForm() {
             <p className="summary-eyebrow">Make it even better</p>
             {upgrades.map((u) => (
               <button key={u.name} type="button" onClick={() => { track("Order: tapped an upgrade", { upgrade: u.name }); u.go(); }}>
-                <span><b>{u.name}</b><small>{u.note}</small></span><strong>+${u.cents / 100}</strong>
+                <span><b>{u.name}</b><small>{u.note}</small></span><strong>{u.cents ? `+$${u.cents / 100}` : "Free"}</strong>
               </button>
             ))}
           </div>

@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import type Stripe from "stripe";
 import { getStripe } from "@/lib/stripe";
 import { bookLineItem, isForSale, productByName, extrasFrom, priceExtras } from "@/lib/products";
-import { orderToCheckoutMetadata, truncate } from "@/lib/checkout";
+import { orderToCheckoutMetadata, photoMetadata } from "@/lib/checkout";
 import { getOrderRecord, airtableFieldsToOrder } from "@/lib/airtable";
 import { verifyTag } from "@/lib/auth";
 
@@ -51,12 +51,8 @@ export async function GET(req: NextRequest) {
     const isDigital = product.id === "digital";
 
     const metadata: Record<string, string> = orderToCheckoutMetadata(body, product);
-    if (Array.isArray(body.photos) && body.photos.length > 0) {
-      metadata.photos = truncate(body.photos.join(" "));
-    }
-    if (Array.isArray(body.theme_photos) && body.theme_photos.length > 0) {
-      metadata.theme_photos = truncate(body.theme_photos.join(" "));
-    }
+    if (Array.isArray(body.photos)) Object.assign(metadata, photoMetadata(body.photos));
+    if (Array.isArray(body.theme_photos)) Object.assign(metadata, photoMetadata(body.theme_photos, "theme_photos"));
     metadata.airtable_record_id = record.id;
     metadata.resumed = "true";
 

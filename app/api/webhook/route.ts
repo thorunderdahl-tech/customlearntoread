@@ -4,6 +4,7 @@ import { getStripe } from "@/lib/stripe";
 import { SHIP_WARNING, shipsToNoPhotoState } from "@/lib/photoConsent";
 import { Resend } from "resend";
 import type Stripe from "stripe";
+import { photosFromMetadata } from "@/lib/checkout";
 import { updateOrderRecord, getOrderRecord, createOrderRecord, orderToAirtableFields, listOrders, airtableConfigured, isTestOrder } from "@/lib/airtable";
 
 export const runtime = "nodejs";
@@ -29,6 +30,7 @@ export async function POST(req: NextRequest) {
       const session = event.data.object as Stripe.Checkout.Session;
       const full = (await stripe.checkout.sessions.retrieve(session.id)) as unknown as Stripe.Checkout.Session & Record<string, any>;
       const meta = (full.metadata || {}) as Record<string, string>;
+      for (const k of ["photos", "theme_photos"]) if (meta[k]) meta[k] = photosFromMetadata(meta, k);
 
       // Post-purchase add-on upsell (a separate transaction). Record the extras on
       // the original order and notify the owner; do NOT run the new-order flow.
@@ -167,6 +169,7 @@ export async function POST(req: NextRequest) {
       if (invoice.billing_reason === "subscription_cycle" && subId) {
         const sub = await stripe.subscriptions.retrieve(subId);
         const meta = (sub.metadata || {}) as Record<string, string>;
+        for (const k of ["photos", "theme_photos"]) if (meta[k]) meta[k] = photosFromMetadata(meta, k);
 
         // Create a fresh order row for this month's book. This puts the cycle in
         // the fulfillment queue AND lets the variety engine see the child's prior

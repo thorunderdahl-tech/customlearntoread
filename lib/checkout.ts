@@ -9,6 +9,20 @@ export function truncate(v: unknown, max = 480): string {
   return s.length > max ? s.slice(0, max - 1) + "…" : s;
 }
 
+/** Stripe holds 500 characters a box and a photo link is about 115, so a long list goes on into photos_2. A link is never cut. */
+export function photoMetadata(links: string[], key = "photos"): Record<string, string> {
+  const boxes: string[] = [];
+  for (const link of links) {
+    const last = boxes.length - 1;
+    if (last >= 0 && boxes[last].length + 1 + link.length <= 480) boxes[last] += ` ${link}`;
+    else boxes.push(link);
+  }
+  return Object.fromEntries(boxes.map((b, i) => [i ? `${key}_${i + 1}` : key, b]));
+}
+/** Puts the list back together, however many boxes it took. */
+export const photosFromMetadata = (meta: Record<string, string>, key = "photos") =>
+  [meta[key], ...[2, 3, 4, 5].map((n) => meta[`${key}_${n}`])].filter(Boolean).join(" ");
+
 /** Build the Stripe metadata blob from a raw order body. Photos/theme photos and
  * add-ons are added by the caller since they vary by path. */
 export function orderToCheckoutMetadata(

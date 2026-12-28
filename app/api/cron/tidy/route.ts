@@ -1,3 +1,4 @@
+import { photosFromMetadata } from "@/lib/checkout";
 import { NextRequest, NextResponse } from "next/server";
 import { del, list } from "@vercel/blob";
 import { Resend } from "resend";
@@ -38,7 +39,7 @@ async function paidInStripe(since: number): Promise<{ orders: Set<string>; photo
     if (++n > 3000) throw new Error("too many payments to check in one go");
     if (s.payment_status === "unpaid") continue;
     if (s.metadata?.airtable_record_id) orders.add(s.metadata.airtable_record_id);
-    for (const u of [...links(s.metadata?.photos), ...links(s.metadata?.theme_photos)]) photos.add(photoKey(u));
+    for (const u of [...links(photosFromMetadata(s.metadata || {})), ...links(photosFromMetadata(s.metadata || {}, "theme_photos"))]) photos.add(photoKey(u));
   }
   return { orders, photos };
 }

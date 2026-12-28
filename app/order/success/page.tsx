@@ -9,11 +9,21 @@ export const metadata = {
 export default function SuccessPage({
   searchParams,
 }: {
-  searchParams: { rla?: string; pid?: string; oid?: string; addon?: string; ff?: string; dc?: string };
+  searchParams: { rla?: string; pid?: string; oid?: string; addon?: string; ff?: string; dc?: string; card?: string };
 }) {
   const readAlong = searchParams?.rla === "1";
   const addonDone = searchParams?.addon === "done";
   const friendsOrder = searchParams?.ff === "1"; // friends & family code — no payment, no receipt email
+  // First thing on the page if they asked for the card on the order form, further down if not.
+  const giftCard = (
+    <>
+      <h2>{searchParams?.card === "1" ? "Your card is ready" : "Is it a gift?"}</h2>
+      <p>
+        Print a card with their name on it, so you have something to hand over while we make the book.
+      </p>
+      <p><a className="button secondary" href="/gift-card">{searchParams?.card === "1" ? "Open and print the card" : "Make the gift card"}</a></p>
+    </>
+  );
   return (
     <div className="center-narrow">
       <ClearDraft />
@@ -35,6 +45,7 @@ export default function SuccessPage({
       {addonDone && (
         <p><strong>Your add-on is confirmed too</strong> — it&apos;s attached to this order.</p>
       )}
+      {searchParams?.card === "1" && giftCard}
       {!addonDone && !friendsOrder && searchParams?.pid && (
         <UpsellOffers productId={searchParams.pid} orderId={searchParams?.oid || ""} hasCopy={searchParams?.dc === "1"} />
       )}
@@ -44,11 +55,7 @@ export default function SuccessPage({
           to read aloud, next to your child&apos;s own line.
         </p>
       )}
-      <h2>Is it a gift?</h2>
-      <p>
-        Print a card with their name on it, so you have something to hand over while we make the book.
-      </p>
-      <p><a className="button secondary" href="/gift-card">Make the gift card</a></p>
+      {searchParams?.card !== "1" && giftCard}
       <h2>What happens next</h2>
       <p>
         {SHIPPING_NOTE}{" "}

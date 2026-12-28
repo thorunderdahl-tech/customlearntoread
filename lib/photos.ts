@@ -10,6 +10,10 @@
 //               The clean-up checks Stripe first, because a lost payment notice can make a real order look unpaid.
 //   limit       a paid order still isn't marked Delivered after 180 days. A person hears about it from day 90.
 
+/** The order form suggests three photos of the child and takes up to five. Theme photos stay at three. */
+export const MAX_CHILD_PHOTOS = 5;
+export const MAX_THEME_PHOTOS = 3;
+
 export const PHOTO_PREFIX = "customer-photos/";
 export const DAYS_AFTER_ARRIVAL = 14;
 export const UNFINISHED_DAYS = 30;
