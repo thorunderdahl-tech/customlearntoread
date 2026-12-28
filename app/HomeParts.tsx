@@ -80,7 +80,7 @@ export function NameAndLoves() {
         cover={coverByKey(key)!} name={name} onName={setName} onCover={setKey}
       />
       <section className="ap-three" aria-label="What makes it different">
-        <h2>More than their name on a cover.</h2>
+        <h2>More than their <em>name</em> on a cover</h2>
         <ul>
           <li><h3>About them</h3><p>Your child is the hero, by name and by look.</p></li>
           <li><h3>About what they love</h3><p>Hockey, dinosaurs, the family dog. Their favorite things drive the story.</p></li>
@@ -88,7 +88,8 @@ export function NameAndLoves() {
         </ul>
       </section>
       <section className="ap-sec" id="loves">
-        <h2>What do they love? <span>Start there.</span></h2>
+        <h2>What do they <em className="red">love?</em></h2>
+        <p className="ap-line">Tap one to start their book.</p>
         <ul className="ap-loves" aria-label="Sample covers. Scroll sideways to see more.">
           {COVERS.map((c) => (
             <li key={c.key}>
@@ -105,7 +106,7 @@ export function NameAndLoves() {
             </button>
           </li>
         </ul>
-        <p className="ap-lesson"><b>Want it to help with something?</b> Add a lesson, like sharing, making friends or trying again. The story shows it. It never preaches.</p>
+        <p className="ap-lesson"><b>Want it to help with something?</b><br />Add a lesson, like sharing, making friends or trying again. The story shows it. It never preaches.</p>
       </section>
     </>
   );

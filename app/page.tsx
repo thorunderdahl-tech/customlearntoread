@@ -21,12 +21,12 @@ const productSchema = {
 };
 
 const INSIDE = [
-  { src: "maya-23-w", title: "Big, clear words", text: "chosen for their level." },
-  { src: "maya-12-w", title: "28 story pages", text: "with one clear picture each." },
-  { src: "maya-words-w", title: "Words I can read.", text: "A list from their own story." },
-  { src: "maya-stars-w", title: "Five stars to color.", text: "Read it, then tell what happened." },
-  { src: "maya-front-c", title: "Their name", text: "on the cover, in the title." },
-  { src: "maya-page2-w", title: "Your message", text: "printed at the front." },
+  { src: "maya-23-w", title: "Big, clear words", text: "Picked for their level." },
+  { src: "maya-12-w", title: "28 story pages", text: "One clear picture on each." },
+  { src: "maya-words-w", title: "Words I can read", text: "A list from their own story." },
+  { src: "maya-stars-w", title: "Five stars to color", text: "Read it, then tell what happened." },
+  { src: "maya-front-c", title: "Their name", text: "On the cover, in the title." },
+  { src: "maya-page2-w", title: "Your message", text: "Printed at the front." },
 ];
 
 const PAGE_SIZE = { width: 760, height: 1175 };
@@ -54,12 +54,13 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="ap-sec ap-gray" id="inside">
-        <h2>Look inside. <span>A story they love, in words picked for their level.</span></h2>
+      <section className="ap-sec ap-sun" id="inside">
+        <h2>Look <em className="red">inside</em></h2>
+        <p className="ap-line">A story they love, in words picked for their level.</p>
         <ul className="ap-shelf" tabIndex={0} aria-label="Sample pages. Scroll sideways to see more.">
           {INSIDE.map((p) => (
             <li key={p.src}>
-              <p><b>{p.title}</b> {p.text}</p>
+              <h3>{p.title}</h3><p>{p.text}</p>
               <Image src={`/art/${p.src}.webp`} {...PAGE_SIZE} sizes="260px" alt={`Sample page: ${p.title} ${p.text}`} />
             </li>
           ))}
@@ -67,7 +68,7 @@ export default function Home() {
       </section>
 
       <section className="ap-sec" id="how">
-        <h2>Order in minutes. <span>We do the rest.</span></h2>
+        <h2>You tell us. <em>We make it.</em></h2>
         <ol className="ap-steps">
           <li><h3>Tell us about them</h3><p>Tell us what they love. Add a photo, or just describe them. No photo is OK.</p></li>
           <li><h3>We write and draw it</h3><p>A new story, in words picked for their level. We check every page.</p></li>
@@ -75,14 +76,16 @@ export default function Home() {
         </ol>
       </section>
 
-      <section className="ap-sec ap-gray" id="levels">
-        <h2>Four levels. <span>Easy enough to feel proud.</span></h2>
+      <section className="ap-sec ap-sky" id="levels">
+        <h2>Easy enough to feel <em className="red">proud</em></h2>
+        <p className="ap-line">Four levels. Pick the one that fits today.</p>
         <Levels />
         <p className="ap-link"><Link href="/reading-approach">How we choose every word</Link></p>
       </section>
 
       <section className="ap-sec" id="formats">
-        <h2>Pick their book. <span>Every one is made to order.</span></h2>
+        <h2>Pick their <em>book</em></h2>
+        <p className="ap-line">Every one is made to order.</p>
         <Shop plans={plans} digital={DIGITAL_COPY.priceCents / 100} />
         <p className="ap-small ap-ship">{SHIPPING_NOTE}</p>
       </section>
@@ -103,7 +106,7 @@ export default function Home() {
       </section>
 
       <section className="ap-sec ap-faq" id="faq">
-        <h2>Questions? <span>Answers.</span></h2>
+        <h2>Questions? <em>Answers.</em></h2>
         <div className="faq-list">
           <details>
             <summary>How long until I get my book?</summary>

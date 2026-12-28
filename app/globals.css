@@ -1346,3 +1346,6 @@ label.offer { cursor: pointer; }
 .word-pages canvas { border-radius: 6px; }
 @media (max-width: 480px) { .word-pages { grid-template-columns: 1fr; } }
 .order-summary-card a, .ship-box a, .word-pages a { text-decoration: underline; }
+.section-heading h2.painted { font-family: var(--font-book), sans-serif; font-weight: 400; letter-spacing: 0 !important; word-spacing: -.14em; font-size: clamp(2.3rem, 5vw, 3.6rem); }
+.painted em { font-style: normal; color: #1a5fb4; }
+.form-section .section-heading p { color: #1b1d22; font-size: 1.25rem; }

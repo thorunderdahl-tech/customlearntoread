@@ -1,12 +1,17 @@
 /* Home page. White space, one idea per screen, one action color. The books bring the play. */
-.ap { --blue: #1a5fb4; --gray: #f5f5f7; --ink: #1b1d22; --quiet: #6b6e76; color: var(--ink); }
+.ap { --blue: #1a5fb4; --gray: #f5f5f7; --ink: #1b1d22; --quiet: #6b6e76; --red: #cf3f32; --sun: #fdf0c4; --sky: #e3effb; color: var(--ink); }
 .ap section { scroll-margin-top: 64px; }
 .ap h1, .ap h2, .ap h3 { margin: 0; color: var(--ink); text-wrap: balance; }
 .ap h1 { font-size: clamp(2.3rem, 5.2vw, 4.5rem); line-height: 1.04; letter-spacing: -0.035em; font-weight: 700; }
-.ap h2 { font-size: clamp(1.75rem, 3.4vw, 2.75rem); line-height: 1.12; letter-spacing: -0.028em; font-weight: 700; }
-.ap h2 span { color: var(--quiet); }
+/* Headlines use the painted letters from our covers, with one word in a cover color. The line under a headline is dark and
+ * full size. It is never the same sentence fading to gray. */
+.ap h2 { font-family: var(--font-book), sans-serif; font-size: clamp(2.1rem, 4.6vw, 3.6rem); line-height: 1.06; letter-spacing: 0 !important; word-spacing: -.14em; font-weight: 400; }
+.ap h2 em { font-style: normal; color: var(--blue); }
+.ap h2 em.red { color: var(--red); }
+.ap .ap-line { color: var(--ink); font-size: clamp(1.15rem, 1.8vw, 1.45rem); line-height: 1.35; margin-top: 10px; }
 .ap h3 { font-size: 1.22rem; letter-spacing: -0.012em; font-weight: 650; }
-.ap p { color: var(--quiet); margin: 0; }
+.ap p { color: #3b3e46; margin: 0; }
+.ap .ap-small { color: #5b5e66; }
 .ap-small { font-size: .92rem; }
 .ap a:not(.button) { color: var(--blue); font-weight: 550; }
 .ap a:not(.button):hover { text-decoration: underline; text-underline-offset: 4px; }
@@ -34,6 +39,8 @@
 
 .ap-sec { padding: clamp(52px, 7vw, 100px) 0; }
 .ap-gray { background: var(--gray); }
+.ap-sun { background: var(--sun); }
+.ap-sky { background: var(--sky); }
 .ap-sec > *:not(.ap-shelf):not(.ap-loves) { width: min(1104px, 100% - 40px); margin-inline: auto; }
 
 .ap-loves, .ap-shelf, .ap-steps { list-style: none; margin: 0; }
@@ -43,21 +50,24 @@
 .ap-loves i { width: 100%; aspect-ratio: 900 / 1391; display: grid; place-items: center; background: #f6f6f7; font-style: normal; font-weight: 300; font-size: 3rem; color: var(--blue); }
 .ap-loves button:hover .name-cover { transform: translateY(-4px); }
 
-.ap-lesson { margin-top: 26px !important; font-size: 1.06rem; }
-.ap-lesson b { color: var(--ink); font-weight: 650; }
+.ap-sec .ap-lesson { margin-top: 26px; font-size: 1.12rem; line-height: 1.5; background: var(--sun); border-radius: 22px; padding: 22px 26px; }
+.ap-lesson b { color: var(--ink); font-weight: 700; font-size: 1.22rem; }
 
 .ap-shelf { display: flex; gap: 18px; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none; padding: 30px max(20px, (100% - 1104px) / 2) 30px; scroll-padding-left: max(20px, (100% - 1104px) / 2); }
 .ap-shelf li { flex: 0 0 clamp(262px, 70vw, 312px); scroll-snap-align: start; background: #fff; border-radius: 22px; padding: 24px 24px 0; display: flex; flex-direction: column; overflow: hidden; }
-.ap-shelf p { font-size: 1.12rem; line-height: 1.32; min-height: 2.64em; margin-bottom: 20px; }
-.ap-shelf b { color: var(--ink); font-weight: 650; }
+.ap-shelf h3 { font-size: 1.32rem; margin-bottom: 4px; }
+.ap-shelf p { font-size: 1.05rem; line-height: 1.35; margin-bottom: 20px; }
 .ap-shelf img { width: 84%; height: auto; margin: auto auto 26px; border-radius: 2px 6px 6px 2px; box-shadow: 0 10px 24px -10px #1b1d2247, 0 0 0 1px #1b1d2214; }
 
 .ap-steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: clamp(24px, 4vw, 56px); padding: 34px 0 0; counter-reset: s; }
-.ap-steps li { counter-increment: s; border-top: 1px solid #d9dade; padding-top: 18px; }
-.ap-steps li::before { content: counter(s); color: var(--blue); font-weight: 700; font-size: 1.22rem; }
-.ap-steps h3 { margin: 6px 0; }
+.ap-steps li { counter-increment: s; --c: var(--blue); --t: #fff; }
+.ap-steps li:nth-child(2) { --c: var(--red); }
+.ap-steps li:nth-child(3) { --c: #f6c021; --t: var(--ink); }
+.ap-steps li::before { content: counter(s); display: grid; place-items: center; width: 62px; height: 62px; border-radius: 50%; background: var(--c); color: var(--t); font-family: var(--font-book), sans-serif; font-size: 2.1rem; }
+.ap-steps h3 { margin: 16px 0 6px; font-size: 1.4rem; }
+.ap-steps p { font-size: 1.08rem; }
 
-.ap-seg { display: flex; background: #e6e6ea; border-radius: 99px; padding: 4px; margin: 28px 0 30px; max-width: 470px; }
+.ap-seg { display: flex; background: #c9dcf0; border-radius: 99px; padding: 4px; margin: 28px 0 30px; max-width: 470px; }
 .ap-seg button { flex: 1; font: inherit; font-weight: 600; font-size: .98rem; color: var(--ink); background: none; border: 0; border-radius: 99px; min-height: 44px; padding: 0 4px; cursor: pointer; }
 .ap-seg button[aria-pressed="true"] { background: #fff; box-shadow: 0 1px 5px #1b1d2229; }
 .ap-level { display: grid; grid-template-columns: minmax(0, 340px) minmax(0, 1fr); gap: clamp(26px, 6vw, 84px); align-items: center; }
@@ -84,7 +94,7 @@
 .ap-shop input { position: absolute; opacity: 0; }
 .ap-total { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; margin: 4px 0 16px; }
 .ap-total strong { font-size: 2.3rem; letter-spacing: -0.03em; font-weight: 700; }
-.ap-total span { color: var(--quiet); }
+.ap-total span { color: #3b3e46; }
 .ap-shop-pick .ap-small { text-align: center; margin-top: 12px; }
 .ap-ship { margin-top: 32px !important; }
 
@@ -93,11 +103,13 @@
 .ap-quotes { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(28px, 5vw, 64px); align-items: start; border-top: 1px solid #d9dade; padding-top: clamp(36px, 5vw, 60px); }
 .ap-quotes figure { margin: 0; }
 .ap-quotes blockquote { margin: 0 0 12px; font-size: clamp(1.5rem, 2.4vw, 2rem); line-height: 1.2; letter-spacing: -0.022em; font-weight: 650; }
-.ap-quotes figcaption { color: var(--quiet); }
+.ap-quotes figcaption { color: #3b3e46; }
 .ap-three { background: var(--gray); padding: clamp(36px, 5vw, 60px) 0; }
 .ap .ap-three > * { width: min(1104px, 100% - 40px); margin-inline: auto; }
 .ap-three ul { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: clamp(20px, 4vw, 56px); margin-top: 26px; }
-.ap-three li { border-top: 3px solid var(--blue); padding-top: 14px; }
+.ap-three li { border-top: 6px solid var(--blue); padding-top: 16px; }
+.ap-three li:nth-child(2) { border-color: var(--red); }
+.ap-three li:nth-child(3) { border-color: #f6c021; }
 .ap-three h3 { margin-bottom: 6px; }
 .ap-three p { font-size: 1.06rem; }
 .ap-trust h3 { margin-bottom: 8px; }
