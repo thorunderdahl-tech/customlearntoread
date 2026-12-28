@@ -1,10 +1,6 @@
 // "What do they love?" on the order form. One book is about one thing, so a set of three asks for three.
 
-export const IDEAS: [string, string[]][] = [
-  ["Sports", ["Soccer", "Hockey", "Football", "Basketball", "Baseball", "Gymnastics", "Dance", "Swimming"]],
-  ["Animals", ["Dogs", "Cats", "Horses", "Dinosaurs", "Bunnies", "Sharks", "Bears", "Turtles"]],
-  ["More ideas", ["Trucks", "Trains", "Space", "Princesses", "Unicorns", "Superheroes", "Camping", "Fishing", "Music", "Building"]],
-];
+export const IDEAS = ["Soccer", "Hockey", "Football", "Basketball", "Baseball", "Dance", "Gymnastics", "Dogs", "Cats", "Horses", "Dinosaurs", "Sharks", "Trucks", "Space", "Princesses", "Unicorns", "Superheroes", "Fishing"];
 
 /** "Hockey, dogs and Grandma" is three things. */
 export function splitLoves(t: string): string[] {

@@ -78,18 +78,24 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "We lost track of a photo. Please go back, remove your photos and add them again." }, { status: 400 });
     }
     // Photos need a signed agreement on file. A copy we can't read back is the same as no copy.
-    let signed: SignedConsent | null = null;
-    if (refs.photos.length + refs.themes.length) {
-      const ref = consentFrom(req, owner);
-      signed = ref ? await readConsent(ref).catch(() => null) : null;
-      if (!signed) return NextResponse.json({ error: "Please go back and sign the photo agreement, or take the photos off and tell us how they look instead.", sign: true }, { status: 400 });
+    // Photos of the child and photos of things are signed for separately.
+    const signed: SignedConsent[] = [];
+    for (const [kind, list] of [["child", refs.photos], ["things", refs.themes]] as const) {
+      if (!list.length) continue;
+      const ref = consentFrom(req, owner, kind);
+      const copy = ref ? await readConsent(ref).catch(() => null) : null;
+      if (copy) signed.push(copy);
+      else if (kind === "things") return NextResponse.json({ error: "Please go back and sign for the photos of things they love, or take those photos off.", signThings: true }, { status: 400 });
+      else return NextResponse.json({ error: "Please go back and sign the photo agreement, or take the photos off and tell us how they look instead.", sign: true }, { status: 400 });
+    }
+    if (signed.length) {
       const shipsTo = shipsToNoPhotoState(body.shipping_address);
-      body.consent_record = [consentSummary(signed), shipsTo && SHIP_WARNING(shipsTo)].filter(Boolean).join("\n");
+      body.consent_record = [...signed.map(consentSummary), shipsTo && SHIP_WARNING(shipsTo)].filter(Boolean).join("\n");
     } else delete body.consent_record;
-    const link = (orderId: string | null) =>
-      signed && orderId
-        ? linkConsent(signed, { orderId, email: body.parent_email, child: String(body.child_name).slice(0, 80), photos: refs.photos.length + refs.themes.length }).catch((e) => console.error("photo agreement could not be tied to the order (it is still saved):", e?.message || e))
-        : undefined;
+    const link = (orderId: string | null) => orderId
+      ? Promise.all(signed.map((c) => linkConsent(c, { orderId, email: body.parent_email, child: String(body.child_name).slice(0, 80), photos: (c.kind === "things" ? refs.themes : refs.photos).length })
+          .catch((e) => console.error("photo agreement could not be tied to the order (it is still saved):", e?.message || e))))
+      : undefined;
     const links = (list: ReturnType<typeof sent>) => list.map((r) => photoLink(r!, siteUrl));
     const photos = links(refs.photos);
     const themePhotos = links(refs.themes);

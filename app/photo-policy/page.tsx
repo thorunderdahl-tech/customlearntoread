@@ -1,4 +1,4 @@
-import { AGREEMENT, CONSENT_VERSION } from "@/lib/photoConsent";
+import { AGREEMENT, THINGS_AGREEMENT, CONSENT_VERSION } from "@/lib/photoConsent";
 
 export const metadata = { title: "Photo and Face Data Policy" };
 
@@ -31,6 +31,12 @@ export default function PhotoPolicy() {
         anyone who lives in Illinois or Washington, or photos sent from either
         state. We&apos;re happy to make those books from a written description. If
         we learn that a photo came from there, we delete it.
+      </p>
+
+      <p>
+        <strong>Pets, toys and places:</strong> you can add photos of things your
+        child loves too. Those can&apos;t have people in them, and you need to have
+        taken them or have permission to use them.
       </p>
 
       <h2>What we collect</h2>
@@ -98,6 +104,8 @@ export default function PhotoPolicy() {
         <li>{AGREEMENT.keep}</li>
         <li>{AGREEMENT.sign}</li>
       </ol>
+      <p>For photos of a pet, a toy or a place, you sign this instead:</p>
+      <ol>{Object.values(THINGS_AGREEMENT).map((t) => <li key={t}>{t}</li>)}</ol>
     </div>
   );
 }

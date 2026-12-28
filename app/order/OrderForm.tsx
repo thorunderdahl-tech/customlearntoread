@@ -11,9 +11,9 @@ import { cameFrom } from "@/lib/cameFrom";
 import { LESSONS, lessonText } from "@/lib/lessons";
 import type { Look } from "@/lib/photoLook";
 import { MAX_CHILD_PHOTOS, MAX_THEME_PHOTOS, parsePhotoRef } from "@/lib/photos";
-import { CONSENT_VERSION, consentProblem, takesPhotos } from "@/lib/photoConsent";
+import { CONSENT_VERSION, consentProblem, takesPhotos, thingsProblem } from "@/lib/photoConsent";
 import { IDEAS, splitLoves, topicNudge } from "@/lib/orderIdeas";
-import PhotoAgreement, { PhotoInfo, readyToSign } from "./PhotoAgreement";
+import PhotoAgreement, { PhotoInfo, readyForThings, ThingsAgreement } from "./PhotoAgreement";
 
 type LookKey = "hair" | "eyes" | "skin_tone" | "glasses" | "clothing" | "photo_note";
 const LOOK_KEYS: LookKey[] = ["hair", "eyes", "skin_tone", "glasses", "clothing", "photo_note"];
@@ -61,6 +61,11 @@ type FormState = {
   /** The photo agreement, signed before any photo leaves the phone. `agreed` holds the version our server saved. */
   /** How they want us to draw their child. Empty until they pick. */
   draw: "" | "photos" | "words";
+  /** The short agreement for photos of things: nobody in them, and theirs to use. */
+  things_ok: boolean;
+  things_name: string;
+  things_agreed: string;
+  favorite_color: string;
   photo_state: string;
   photo_who: boolean;
   photo_use: boolean;
@@ -136,6 +141,10 @@ const initial: FormState = {
   friends_code: "",
   consent: false,
   draw: "",
+  things_ok: false,
+  things_name: "",
+  things_agreed: "",
+  favorite_color: "",
   photo_state: "",
   photo_who: false,
   photo_use: false,
@@ -219,10 +228,11 @@ export default function OrderForm() {
             topics: [0, 1, 2].map((i) => String((Array.isArray(draft.topics) ? draft.topics : splitLoves(String(draft.loves || "")))[i] || "")),
             // Boxes checked under older wording don't count for today's.
             ...(draft.agreed === CONSENT_VERSION ? {} : { photo_who: false, photo_use: false, photo_name: "" }),
+            ...(draft.things_agreed === CONSENT_VERSION ? {} : { things_ok: false, things_name: "", things_agreed: "" }),
             // Photos added before today's agreement come off the form. They need a signature first.
             agreed: draft.agreed === CONSENT_VERSION ? draft.agreed : "",
             photos: draft.agreed === CONSENT_VERSION && Array.isArray(draft.photos) ? draft.photos.filter(parsePhotoRef) : [],
-            theme_photos: draft.agreed === CONSENT_VERSION && Array.isArray(draft.theme_photos) ? draft.theme_photos.filter(parsePhotoRef) : [],
+            theme_photos: draft.things_agreed === CONSENT_VERSION && Array.isArray(draft.theme_photos) ? draft.theme_photos.filter(parsePhotoRef) : [],
             extra_people: Array.isArray(draft.extra_people) ? draft.extra_people : [],
             from_photo: draft.from_photo && typeof draft.from_photo === "object" ? draft.from_photo : {},
             product: FOR_SALE.some((p) => p.id === draft.product) ? draft.product : s.product,
@@ -340,14 +350,14 @@ export default function OrderForm() {
     setState((s) => ({ ...s, [key]: value }));
   }
 
-  async function uploadPhoto(file: File) {
+  async function uploadPhoto(file: File, target: "photos" | "theme_photos") {
     const small = await shrink(file);
     if (small.size > 4 * 1024 * 1024) throw new Error("That photo is too large. Please try a smaller one, or a JPG.");
     const fd = new FormData();
     fd.append("file", small, "photo.jpg");
-    const res = await fetch("/api/photo", { method: "POST", body: fd });
+    const res = await fetch(`/api/photo${target === "theme_photos" ? "?of=things" : ""}`, { method: "POST", body: fd });
     const data = await res.json().catch(() => ({}));
-    if (data.sign) setState((s) => ({ ...s, agreed: "" }));
+    if (data.sign) setState((s) => (target === "photos" ? { ...s, agreed: "" } : { ...s, things_agreed: "" }));
     if (!res.ok || !data.url) throw new Error(data.error || "The photo didn't upload. Please try again.");
     return data.url as string;
   }
@@ -389,30 +399,32 @@ export default function OrderForm() {
     }
   }
 
+  const mayUploadThings = state.things_agreed === CONSENT_VERSION;
   const mayUpload = state.agreed === CONSENT_VERSION && takesPhotos(state.photo_state);
 
   /** Saves the signed agreement on our server. Runs when they add the first photo, and nothing uploads until it has worked. */
-  async function signAgreement(): Promise<boolean> {
-    const answers = { version: CONSENT_VERSION, state: state.photo_state, who: state.photo_who, use: state.photo_use, name: state.photo_name };
-    const problem = consentProblem(answers);
-    if (problem) { setError(problem); setErrorAt("sign"); return false; }
+  async function signAgreement(target: "photos" | "theme_photos" = "photos"): Promise<boolean> {
+    const things = target === "theme_photos", at = things ? "things" : "sign";
+    const answers = things ? { kind: "things", version: CONSENT_VERSION, things: state.things_ok, name: state.things_name } : { version: CONSENT_VERSION, state: state.photo_state, who: state.photo_who, use: state.photo_use, name: state.photo_name };
+    const problem = things ? thingsProblem(answers) : consentProblem(answers);
+    if (problem) { setError(problem); setErrorAt(at); return false; }
     setSigning(true); setError(null); setErrorAt("");
     try {
       const res = await fetch("/api/photo/consent", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(answers) });
       const d = await res.json().catch(() => ({}));
       if (!res.ok || !d.ok) throw new Error(d.error || "We couldn't save that. Please try again.");
-      setState((s) => ({ ...s, agreed: CONSENT_VERSION }));
+      setState((s) => (things ? { ...s, things_agreed: CONSENT_VERSION } : { ...s, agreed: CONSENT_VERSION }));
       return true;
-    } catch (e: any) { setError(e?.message || "We couldn't save that. Please try again."); setErrorAt("sign"); return false; }
+    } catch (e: any) { setError(e?.message || "We couldn't save that. Please try again."); setErrorAt(at); return false; }
     finally { setSigning(false); }
   }
 
-  /** Takes every photo off the form and out of our storage, for example when the answers change. */
+  /** Takes the photos of the child off the form and out of our storage, for example when the answers change. */
   function undoAgreement() {
-    for (const url of [...state.photos, ...state.theme_photos]) takeBack(url);
+    for (const url of state.photos) takeBack(url);
     readingUrl.current = ""; setReading("idle"); setPeople([]); setPicked(null);
     setState((s) => {
-      const next = { ...s, agreed: "", photo_who: false, photo_use: false, photo_name: "", photos: [], theme_photos: [], from_photo: {} };
+      const next = { ...s, agreed: "", photo_who: false, photo_use: false, photo_name: "", photos: [], from_photo: {} };
       for (const k of LOOK_KEYS) if (s.from_photo[k] && s[k] === s.from_photo[k]) next[k] = "";
       return next;
     });
@@ -423,7 +435,7 @@ export default function OrderForm() {
     const files = Array.from(list || []);
     if (!files.length) return;
     setError(null); setErrorAt("");
-    if (!mayUpload && !(await signAgreement())) return;
+    if (!(target === "photos" ? mayUpload : mayUploadThings) && !(await signAgreement(target))) return;
     setUploading(true);
     try {
       const remaining = (target === "photos" ? MAX_CHILD_PHOTOS : MAX_THEME_PHOTOS) - state[target].length;
@@ -438,13 +450,14 @@ export default function OrderForm() {
       }
       // Each photo shows as soon as it's in, so one that fails doesn't lose the others.
       for (const [i, file] of toUpload.entries()) {
-        const url = await uploadPhoto(file);
+        const url = await uploadPhoto(file, target);
         setState((s) => ({ ...s, [target]: [...s[target], url] }));
         if (target === "photos" && !state.photos.length && i === 0) void readPhoto(url);
       }
-      if (files.length > remaining) { setError(`We can take up to ${target === "photos" ? MAX_CHILD_PHOTOS : MAX_THEME_PHOTOS} photos here, so we added the first ${remaining}.`); setErrorAt(target === "photos" ? "photo" : ""); }
+      if (files.length > remaining) { setError(`We can take up to ${target === "photos" ? MAX_CHILD_PHOTOS : MAX_THEME_PHOTOS} photos here, so we added the first ${remaining}.`); setErrorAt(target === "photos" ? "photo" : "things"); }
     } catch (e: any) {
       setError(e?.message || "Photo upload failed.");
+      setErrorAt(target === "photos" ? "photo" : "things");
     } finally {
       setUploading(false);
       if (fileInputRef.current) fileInputRef.current.value = "";
@@ -473,6 +486,7 @@ export default function OrderForm() {
   }
 
   const hasCode = codeOk && !isSubscription;
+  const noPhotos = state.photo_state !== "" && !takesPhotos(state.photo_state);
   const showPhotos = state.draw === "photos" || state.photos.length > 0;
   const showLook = editLook || (state.draw === "words" && !state.photos.length);
   const looks = [state.hair, state.eyes, state.skin_tone, state.glasses, state.clothing].filter((x) => x.trim());
@@ -571,14 +585,14 @@ export default function OrderForm() {
       // The friends & family code is single-book only — never send it on a
       // subscription (the field is hidden then, but stale state could linger
       // if the shopper typed a code and then switched plans).
-      const { from_photo: _notSent, photo_state: _a, photo_who: _b, photo_use: _c, photo_name: _d, agreed: _e, draw: _f, topics: _g, lesson, lesson_note, ...answers } = state;
+      const { from_photo: _notSent, photo_state: _a, photo_who: _b, photo_use: _c, photo_name: _d, agreed: _e, draw: _f, topics: _g, things_ok: _h, things_name: _i, things_agreed: _j, favorite_color, lesson, lesson_note, ...answers } = state;
       const payload = {
         ...answers,
         lesson: lessonText(lesson, lesson_note),
         came_from: cameFrom(),
         parent_name: hasCode ? state.parent_name : "",
         theme_1: topics[0] || "", theme_2: topics[1] || "", theme_3: topics[2] || "",
-        special_details: [bookCount === 3 ? `One topic per book. ${topics.map((t, i) => `Book ${i + 1}: ${t}`).join(". ")}.` : "", state.special_details].filter(Boolean).join("\n"),
+        special_details: [bookCount === 3 ? `One topic per book. ${topics.map((t, i) => `Book ${i + 1}: ${t}`).join(". ")}.` : "", favorite_color.trim() && `Favorite color: ${favorite_color.trim()}`, state.special_details].filter(Boolean).join("\n"),
         digital_copy: withCopy, extra_people: people, shipping_address, friends_code: hasCode ? state.friends_code : "" };
       const res = await fetch("/api/checkout", {
         method: "POST",
@@ -607,7 +621,7 @@ export default function OrderForm() {
     return (
       <label key={i} className={bookCount === 3 && topicBox === i ? "on" : undefined}>
         {bookCount === 3 ? `Book ${i + 1} is about` : "This book is about"}
-        <input type="text" value={state.topics[i]} onFocus={() => setTopicBox(i)} onChange={(e) => setTopic(i, e.target.value)} placeholder={["Soccer, or our dog Bella", "Dinosaurs", "Fishing with Grandpa"][i]} maxLength={100} required aria-required="true" />
+        <input type="text" value={state.topics[i]} onFocus={() => setTopicBox(i)} onChange={(e) => setTopic(i, e.target.value)} placeholder="Type the topic here" maxLength={100} required aria-required="true" />
         {nudge && (
           <span className="hint" role="status">
             {nudge === "which-sport" ? "Which sport? Soccer, hockey, dance? We'll build the story around it."
@@ -836,16 +850,12 @@ export default function OrderForm() {
                   </div>
                 )}
                 {topicBoxes}
-                {IDEAS.map(([group, ideas]) => (
-                  <div key={group} className="idea-group">
-                    <span>{group}</span>
-                    <div className="idea-chips" role="group" aria-label={group}>
-                      {ideas.map((x) => (
-                        <button key={x} type="button" aria-pressed={topics.some((t) => t.toLowerCase() === x.toLowerCase())} onClick={() => tapIdea(x)}>{x}</button>
-                      ))}
-                    </div>
-                  </div>
-                ))}
+                <p className="ideas-lead" id="ideas">Here are some ideas:</p>
+                <div className="idea-chips" role="group" aria-labelledby="ideas">
+                  {IDEAS.map((x) => (
+                    <button key={x} type="button" aria-pressed={topics.some((t) => t.toLowerCase() === x.toLowerCase())} onClick={() => tapIdea(x)}>{x}</button>
+                  ))}
+                </div>
               </fieldset>
 
               {problem("loves")}
@@ -874,14 +884,20 @@ export default function OrderForm() {
               <details className="more">
                 <summary>Add more details (optional)</summary>
                 <label>
+                  Favorite color
+                  <input type="text" value={state.favorite_color} onChange={(e) => update("favorite_color", e.target.value)} placeholder="Green" maxLength={40} />
+                </label>
+                <label>
                   Names and details that matter
                   <textarea value={state.special_details} onChange={(e) => update("special_details", e.target.value)} rows={3} placeholder={"Our dog Bella is brown and loves tennis balls. His jersey number is 55. He calls his grandma Nana."} />
                 </label>
               <div className="photo-upload">
                 <p className="photo-upload-label">Photos of the things they love (optional, up to 3)</p>
-                <p className="photo-upload-hint">A real pet, stuffed animal or place? Add a photo and we can draw that one.</p>
-                {!mayUpload && !readyToSign(state) && <p className="hint">{state.photo_state && !takesPhotos(state.photo_state) ? "We can't take photos for this order. Tell us about them in the box above." : <button type="button" className="linkish" onClick={() => { update("draw", "photos"); document.getElementById("draw")?.scrollIntoView({ behavior: "smooth" }); }}>Sign the photo agreement first</button>}</p>}
-                {(mayUpload || readyToSign(state)) && <div className="photo-thumbs">
+                <p className="photo-upload-hint">A pet, a favorite toy or a place? Add a photo and we can draw that one.</p>
+                {noPhotos ? <p className="hint">We can&apos;t take photos for this order. Tell us about them in the box above.</p> : <>
+                {!mayUploadThings && <ThingsAgreement state={state} update={(change) => { if (error) { setError(null); setErrorAt(""); } setState((s) => ({ ...s, ...change })); }} problem={problem("things")} />}
+                {mayUploadThings && problem("things")}
+                {(mayUploadThings || readyForThings(state)) && <div className="photo-thumbs">
                   {state.theme_photos.map((url, i) => (
                     <div key={url} className="photo-thumb">
                       <Image src={url} width={140} height={140} alt={`Theme reference photo ${i + 1}`} unoptimized />
@@ -904,6 +920,7 @@ export default function OrderForm() {
                     </label>
                   )}
                 </div>}
+                </>}
               </div>
               </details>
 

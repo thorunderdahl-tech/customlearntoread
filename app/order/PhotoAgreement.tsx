@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { AGREEMENT, STATES, consentProblem, CONSENT_VERSION, takesPhotos } from "@/lib/photoConsent";
+import { AGREEMENT, STATES, THINGS_AGREEMENT, thingsProblem, consentProblem, CONSENT_VERSION, takesPhotos } from "@/lib/photoConsent";
 
 type Answers = { photo_state: string; photo_who: boolean; photo_use: boolean; photo_name: string };
 
@@ -77,6 +77,30 @@ export default function PhotoAgreement({ child, state, update, onFiles, onWhy, o
   );
 }
 
+type Things = { things_ok: boolean; things_name: string };
+export const readyForThings = (a: Things) => thingsProblem({ version: CONSENT_VERSION, things: a.things_ok, name: a.things_name }) === null;
+
+/** Signed before photos of a pet, a toy or a place. The photo button shows up below it once it's filled in. */
+export function ThingsAgreement({ state, update, problem }: { state: Things; update: (change: Partial<Things>) => void; problem: React.ReactNode }) {
+  return (
+    <div className="photo-agree">
+      <div className="agree-item">
+        <label className="check-row">
+          <input type="checkbox" checked={state.things_ok} onChange={(e) => update({ things_ok: e.target.checked })} />
+          <span>{THINGS_AGREEMENT.things}</span>
+        </label>
+        <p className="fine">{THINGS_AGREEMENT.use} <a href="/photo-policy" target="_blank" rel="noopener">Photo policy</a></p>
+      </div>
+      <label className="signature">
+        Signature
+        <input type="text" value={state.things_name} autoComplete="name" maxLength={80} placeholder="Type your full name" aria-describedby="things-note" onChange={(e) => update({ things_name: e.target.value })} onKeyDown={(e) => { if (e.key === "Enter") e.preventDefault(); }} />
+      </label>
+      <p className="fine" id="things-note">{THINGS_AGREEMENT.sign}{!readyForThings(state) && " Your photo button shows up here next."}</p>
+      {problem}
+    </div>
+  );
+}
+
 /** The pop-out behind "Why we ask": plain words first, then the exact agreement. */
 export function PhotoInfo({ onClose }: { onClose: () => void }) {
   const close = useRef<HTMLButtonElement>(null);
@@ -103,7 +127,7 @@ export function PhotoInfo({ onClose }: { onClose: () => void }) {
         <h4>Who sees the photos?</h4>
         <p>We do, and so do the AI services and the storage company that help us make your book. They&apos;re kept in private storage. We don&apos;t sell them, post them, use them in ads or use them to train AI.</p>
         <h4>When are they deleted?</h4>
-        <p>We keep them for two weeks after your book arrives, in case something needs fixing. Then we delete our copies, and we finish within 30 days of the day it arrived. AI services may hold a copy a little longer. The exact times are below.</p>
+        <p>We keep them for two weeks after your book arrives, in case something needs fixing. Then we delete our copies, and we finish within 30 days of the day it arrived. The exact times are below.</p>
         <details className="more">
           <summary>The exact words you&apos;re signing</summary>
           <ol>{Object.values(AGREEMENT).map((t) => <li key={t}>{t}</li>)}</ol>

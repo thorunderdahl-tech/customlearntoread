@@ -1324,9 +1324,8 @@ label.offer { cursor: pointer; }
 .topics { border: 0; padding: 0; margin: 0; min-width: 0; display: grid; gap: 14px; }
 .topics legend { margin-bottom: 12px; }
 .topics label.on input { border-color: var(--blue); }
-.idea-group { display: grid; gap: 7px; }
-.idea-group > span { font-size: .86rem; font-weight: 700; color: var(--muted); }
-.idea-group .idea-chips { margin: 0; }
+.topics .ideas-lead { margin: 0 0 -4px; color: var(--muted); }
+.topics .idea-chips { margin: 0; }
 .idea-chips button[aria-pressed="true"] { border-color: var(--blue); background: var(--blue); color: #fff; }
 
 /* The order box, and the ways to add to it */

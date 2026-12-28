@@ -18,7 +18,9 @@ export async function POST(req: NextRequest) {
   }
   if (req.headers.get("sec-fetch-site") === "cross-site") return NextResponse.json({ error: "Not allowed" }, { status: 403 });
   const owner = ownerFrom(req);
-  if (!owner || !consentFrom(req, owner)) return NextResponse.json({ error: "Please sign the photo agreement first.", sign: true }, { status: 403 });
+  // Photos of things need their own signature. Anything else counts as a photo of the child.
+  const kind = req.nextUrl.searchParams.get("of") === "things" ? "things" : "child";
+  if (!owner || !consentFrom(req, owner, kind)) return NextResponse.json({ error: "Please sign the photo agreement first.", sign: true }, { status: 403 });
   try {
     if (tooMany(`photo:${callerIp(req.headers)}`, 20, 60 * 60 * 1000)) {
       return NextResponse.json({ error: "That's a lot of photos. Please try again in an hour." }, { status: 429 });

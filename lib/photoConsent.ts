@@ -31,7 +31,15 @@ export const AGREEMENT = {
   sign: "Typing my name is my signature on this whole agreement.",
 } as const;
 
-export type ConsentInput = { version?: unknown; state?: unknown; who?: unknown; use?: unknown; name?: unknown };
+/** Signed on its own before photos of a pet, a toy or a place. Nobody's face, so it's short. */
+export const THINGS_AGREEMENT = {
+  things: "There are no people in these photos, and I took them or have permission to use them.",
+  use: "Custom Learn to Read may store them and share them with the AI services that help draw this book, for that purpose only. I'm not sending them from Illinois or Washington.",
+  keep: AGREEMENT.keep,
+  sign: "Typing my name is my signature.",
+} as const;
+
+export type ConsentInput = { kind?: unknown; things?: unknown; version?: unknown; state?: unknown; who?: unknown; use?: unknown; name?: unknown };
 
 export const cleanSignature = (v: unknown) => (typeof v === "string" ? v.replace(/[<>{}\u0000-\u001f]/g, " ").replace(/\s+/g, " ").trim().slice(0, 80) : "");
 
@@ -46,14 +54,25 @@ export function consentProblem(c: ConsentInput): string | null {
   return null;
 }
 
-export type SignedConsent = { id: string; owner: string; at: string; version: string; name: string; childState: string; text: typeof AGREEMENT };
+/** The same check for photos of things they love. */
+export function thingsProblem(c: ConsentInput): string | null {
+  if (c.things !== true) return "Please check the box before you add a photo.";
+  if (!/\p{L}{2,}.*\s+\p{L}+/u.test(cleanSignature(c.name))) return "Please type your first and last name to sign.";
+  if (c.version !== CONSENT_VERSION) return "Our photo agreement was just updated. Please reload the page and sign it again.";
+  return null;
+}
+
+/** "child" covers photos of the child. "things" covers pets, toys and places, with nobody in them. One never stands in for the other. */
+export type ConsentKind = "child" | "things";
+export type SignedConsent = { kind?: ConsentKind; id: string; owner: string; at: string; version: string; name: string; childState: string; text: typeof AGREEMENT | typeof THINGS_AGREEMENT };
 
 /** What goes on the order, for a person to read. The full signed copy is the file it names. */
-export const consentSummary = (c: SignedConsent) =>
-  `Photo agreement signed by ${c.name} on ${c.at.slice(0, 16).replace("T", " ")} UTC. Child lives in ${c.childState === "XX" ? "another country" : c.childState}. Wording ${c.version}. Signed copy: ${c.owner}/${c.id}`;
+export const consentSummary = (c: SignedConsent) => c.kind === "things"
+  ? `Photo agreement (no people) signed by ${c.name} on ${c.at.slice(0, 16).replace("T", " ")} UTC, for photos of things they love. Wording ${c.version}. Signed copy: ${c.owner}/${c.id}`
+  : `Photo agreement signed by ${c.name} on ${c.at.slice(0, 16).replace("T", " ")} UTC. Child lives in ${c.childState === "XX" ? "another country" : c.childState}. Wording ${c.version}. Signed copy: ${c.owner}/${c.id}`;
 
 /** "Jane Doe on 2026-12-27", read back from the summary. Empty when nothing was signed. */
-export const signedBy = (summary: unknown) => /^Photo agreement signed by (.+? on \d{4}-\d{2}-\d{2})/.exec(String(summary || ""))?.[1] || "";
+export const signedBy = (summary: unknown) => /^Photo agreement(?: \(no people\))? signed by (.+? on \d{4}-\d{2}-\d{2})/.exec(String(summary || ""))?.[1] || "";
 
 /** A mailing address in a no-photo state isn't proof that the child lives there, but a person should ask. */
 export function shipsToNoPhotoState(address: unknown): string {
