@@ -21,7 +21,7 @@ export default function ReadingApproachPage() {
   return (
     <div className="center-narrow">
       <p className="eyebrow">Our reading levels</p>
-      <h1>How we choose every word.</h1>
+      <h1 className="painted">How we choose every <em>word</em></h1>
       <p>
         You pick the level. We write the story to fit it, then check every word before
         anything is drawn.

@@ -42,7 +42,7 @@ export default function TopicPage({ params, searchParams }: Props) {
       </div>
 
       <section className="promise">
-        <h2>Words picked for their level</h2>
+        <h2 className="painted">Words picked for their <em>level</em></h2>
         <p>You pick the level. We write every page to match it, and check every word.</p>
         <div style={{ display: "flex", flexWrap: "wrap", gap: 28, justifyContent: "center", margin: "26px 0 4px" }}>
           {[["Just starting", t.one], ["Reading short sentences", t.three]].map(([k, line]) => (
@@ -54,8 +54,8 @@ export default function TopicPage({ params, searchParams }: Props) {
         </div>
       </section>
 
-      <section className="section muted">
-        <div className="section-heading"><h2>Story ideas to steal</h2></div>
+      <section className="section muted sun">
+        <div className="section-heading"><h2 className="painted">Story ideas to <em className="red">steal</em></h2></div>
         <ul style={{ maxWidth: 520, margin: "0 auto", padding: "0 0 0 20px", fontSize: "1.15rem", lineHeight: 1.9 }}>
           {t.ideas.map((i) => <li key={i}>{i}</li>)}
         </ul>
@@ -66,7 +66,7 @@ export default function TopicPage({ params, searchParams }: Props) {
       </section>
 
       <section className="section">
-        <div className="section-heading"><h2>Questions</h2></div>
+        <div className="section-heading"><h2 className="painted">Questions? <em>Answers.</em></h2></div>
         <div className="faq-list">{faq.map((f) => <details key={f.q}><summary>{f.q}</summary><p>{f.a}</p></details>)}</div>
         <p style={{ textAlign: "center", marginTop: 28 }}>
           More books: {TOPICS.filter((x) => x.slug !== t.slug).map((x, i) => <span key={x.slug}>{i > 0 && ", "}<Link href={`/for/${x.slug}`}>{x.label.toLowerCase()}</Link></span>)}

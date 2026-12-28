@@ -158,7 +158,7 @@ export default function GiftCard() {
   return (
     <div className="gift">
       <div>
-        <h1>A card to give them now</h1>
+        <h1 className="painted">A card to give them <em className="red">now</em></h1>
         <p>Their book takes a little time to make. Print this and hand it over today. It&apos;s free.</p>
         <label>Their first name
           <input id="gift-child" value={child} onChange={(e) => { setChild(cleanName(e.target.value)); setNote(""); }} autoComplete="off" autoCapitalize="words" />

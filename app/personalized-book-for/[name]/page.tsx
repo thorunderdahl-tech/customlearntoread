@@ -86,8 +86,7 @@ export default function PersonalizedBookForName({ params }: { params: { name: st
       </div>
 
       <section className="promise">
-        <p className="eyebrow">More than a name on the cover</p>
-        <h2>Made about {name}. For {name}. At their reading level.</h2>
+        <h2 className="painted">More than a <em>name</em> on the cover</h2>
         <p>
           Most &quot;personalized&quot; books just swap in a name. We build {name}&apos;s
           whole story around what they love — their best friend, their dog, the
@@ -101,10 +100,9 @@ export default function PersonalizedBookForName({ params }: { params: { name: st
         </div>
       </section>
 
-      <section className="section muted">
+      <section className="section muted sun">
         <div className="section-heading">
-          <p className="eyebrow">Questions</p>
-          <h2>Making {name}&apos;s book</h2>
+          <h2 className="painted">Making <em className="red">{name}&apos;s</em> book</h2>
         </div>
         <div className="faq-list">
           {faq.map((f) => (

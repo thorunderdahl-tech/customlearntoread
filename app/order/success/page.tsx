@@ -28,7 +28,7 @@ export default function SuccessPage({
     <div className="center-narrow">
       <ClearDraft />
       <p className="eyebrow">Order confirmed</p>
-      <h1>You&apos;re all set.</h1>
+      <h1 className="painted">You&apos;re all <em>set!</em></h1>
       {friendsOrder ? (
         <p>
           Thanks so much — your friends &amp; family code worked, so there&apos;s

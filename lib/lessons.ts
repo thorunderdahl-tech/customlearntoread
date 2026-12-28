@@ -2,9 +2,11 @@
 export const LESSONS: { label: string; ask: string }[] = [
   { label: "Making friends", ask: "Recess is hard right now" },
   { label: "Sharing", ask: "There's a new baby at home" },
-  { label: "Not getting your way", ask: "Losing at games is hard" },
+  { label: "When things don't go your way", ask: "Losing at games is hard" },
   { label: "Meeting new people", ask: "First day of swim class" },
   { label: "Getting ready for a change", ask: "New school in January" },
+  { label: "Being brave", ask: "Sleeping in a new room" },
+  { label: "Being kind", ask: "Including a new kid at recess" },
   { label: "Trying again", ask: "Learning to ride a bike" },
   { label: "Something else", ask: "Tell us in a few words" },
 ];

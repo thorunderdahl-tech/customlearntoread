@@ -11,7 +11,7 @@ export default function AboutPage() {
     <>
       <section className="about-hero">
         <p className="eyebrow">About us</p>
-        <h1>The book that finally got him to read.</h1>
+        <h1 className="painted">The book that finally got him to <em>read</em></h1>
         <p className="lede">
           We&apos;re a small family making personalized books for kids learning
           to read. Here&apos;s why.
@@ -82,7 +82,7 @@ export default function AboutPage() {
       </section>
 
       <section className="about-cta">
-        <h2>Ready to make one for your reader?</h2>
+        <h2 className="painted">Ready to make one for <em className="red">your</em> reader?</h2>
         <Link className="button primary" href="/order">
           Create my book
         </Link>

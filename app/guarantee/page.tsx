@@ -10,7 +10,7 @@ export default function GuaranteePage() {
   return (
     <div className="center-narrow">
       <p className="eyebrow">Our promise</p>
-      <h1>The love-it guarantee</h1>
+      <h1 className="painted">The <em className="red">love-it</em> guarantee</h1>
       <p>
         Every book is made from scratch for one child &mdash; so if anything
         isn&apos;t right, we&apos;ll make it right. Here&apos;s exactly what that

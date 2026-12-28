@@ -199,7 +199,7 @@ export default function WordCards() {
   return (
     <div className="gift">
       <div>
-        <h1>{mine ? `${d!.child}'s Go Fish cards` : "Go Fish, with words from their book"}</h1>
+        <h1 className="painted">{mine ? <>{d!.child}&apos;s <em>Go Fish</em> cards</> : <><em>Go Fish,</em> with words from their book</>}</h1>
         {mine
           ? <p>Every word on these cards is in {d!.child}&apos;s book. Print them, cut them out and play.</p>
           : <p>Every book comes with free cards to print. Each word on them is one your child reads in the story. These are from Maya&apos;s sample book. Yours will have your child&apos;s name and words.</p>}

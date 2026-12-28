@@ -178,8 +178,8 @@ export default function Home() {
           <details>
             <summary>Can the story help with something, like sharing or making friends?</summary>
             <p>
-              Yes. Pick a lesson when you order, such as making friends, sharing, not getting
-              your way, meeting new people, a big change, or trying again. It&apos;s optional and
+              Yes. Pick a lesson when you order, such as making friends, being brave, being kind,
+              when things don&apos;t go your way, a big change, or trying again. It&apos;s optional and
               free. The story shows it through what your child does, without preaching.
             </p>
           </details>

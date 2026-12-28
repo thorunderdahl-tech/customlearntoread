@@ -18,7 +18,7 @@ export default function PersonalizedBooksIndex() {
     <>
       <section className="center-narrow">
         <p className="eyebrow">Personalized beginning-reader books</p>
-        <h1>A custom book for every little reader</h1>
+        <h1 className="painted">A custom book for every little <em>reader</em></h1>
         <p>
           Pick a name to see a personalized learn-to-read book made for them — or
           just{" "}
@@ -32,7 +32,7 @@ export default function PersonalizedBooksIndex() {
 
       <section className="section muted">
         <div className="section-heading">
-          <h2>Popular names</h2>
+          <h2 className="painted">Popular <em className="red">names</em></h2>
           <p>Don&apos;t see your child&apos;s name? Every name works — just start an order.</p>
         </div>
         <ul className="name-grid">
