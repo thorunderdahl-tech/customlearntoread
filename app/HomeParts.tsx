@@ -105,7 +105,7 @@ export function NameAndLoves() {
             </button>
           </li>
         </ul>
-        <p className="ap-lesson"><b>Want it to help with something?</b> Add a lesson, like sharing, making friends or tryouts. The story shows it. It never preaches.</p>
+        <p className="ap-lesson"><b>Want it to help with something?</b> Add a lesson, like sharing, making friends or trying again. The story shows it. It never preaches.</p>
       </section>
     </>
   );

@@ -620,8 +620,8 @@ export default function OrderForm() {
     const nudge = topicNudge(state.topics[i]);
     return (
       <label key={i} className={bookCount === 3 && topicBox === i ? "on" : undefined}>
-        {bookCount === 3 ? `Book ${i + 1} is about` : "This book is about"}
-        <input type="text" value={state.topics[i]} onFocus={() => setTopicBox(i)} onChange={(e) => setTopic(i, e.target.value)} placeholder="Type the topic here" maxLength={100} required aria-required="true" />
+        {bookCount === 3 ? `What is book ${i + 1} about?` : "What is the book about?"}
+        <input type="text" value={state.topics[i]} onFocus={() => setTopicBox(i)} onChange={(e) => setTopic(i, e.target.value)} placeholder={`For example: ${["soccer", "sharks", "space"][i]}`} maxLength={100} required aria-required="true" />
         {nudge && (
           <span className="hint" role="status">
             {nudge === "which-sport" ? "Which sport? Soccer, hockey, dance? We'll build the story around it."
@@ -850,7 +850,7 @@ export default function OrderForm() {
                   </div>
                 )}
                 {topicBoxes}
-                <p className="ideas-lead" id="ideas">Here are some ideas:</p>
+                <p className="ideas-lead" id="ideas">Tap a topic kids love, or type your own.</p>
                 <div className="idea-chips" role="group" aria-labelledby="ideas">
                   {IDEAS.map((x) => (
                     <button key={x} type="button" aria-pressed={topics.some((t) => t.toLowerCase() === x.toLowerCase())} onClick={() => tapIdea(x)}>{x}</button>
@@ -1191,7 +1191,7 @@ export default function OrderForm() {
           {(state.photos.length + state.theme_photos.length) > 0 && (
             <p className="summary-row"><strong>Photos:</strong> {state.photos.length + state.theme_photos.length} attached</p>
           )}
-          {!isDigital && <p className="summary-shipping"><span aria-hidden="true">&#10004;</span> Free: US shipping and a gift message inside the book</p>}
+          {!isDigital && <p className="summary-shipping"><span aria-hidden="true">&#10004;</span> Free: US shipping, a gift message inside the book, and <a href="/word-cards" target="_blank" rel="noopener">Go Fish cards to print</a> with words from the story</p>}
           {!isDigital && <p className="summary-row">Made to order. Most books arrive about {SHIPS_WITHIN} after you order.</p>}
         </div>
         {upgrades.length > 0 && (

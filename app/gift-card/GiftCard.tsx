@@ -119,8 +119,9 @@ export default function GiftCard() {
         const title = css.getPropertyValue("--font-book") || "sans-serif", body = css.getPropertyValue("--font-body") || "sans-serif";
         const cover = coverByKey(key)!;
         const [art, present] = await Promise.all([load(`/art/cover-${key}.webp`), load("/art/present.webp"),
-          // The backup fonts live on the reader's own device and may be missing, which is fine.
-          ...[`80px ${title}`, `500 40px ${body}`, `700 40px ${body}`].map((f) => document.fonts.load(f).catch(() => null))]);
+          // Only the first name in each list. The backup is Arial, and on a phone without it asking for both fails right
+          // away, so the card could be drawn before its letters arrive.
+          ...[["80px", title], ["500 40px", body], ["700 40px", body]].map(([size, f]) => document.fonts.load(`${size} ${f.split(",")[0]}`).catch(() => null))]);
         if (!on || !front.current || !inside.current) return;
         const next: Card = { child: child.trim() || cover.who, from: from.trim(), cover, art, present, title, body };
         const p = panels(next);

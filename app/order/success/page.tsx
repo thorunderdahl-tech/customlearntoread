@@ -63,6 +63,10 @@ export default function SuccessPage({
         finished pictures first, we&apos;ll email those before we make the rest,
         so allow extra time.
       </p>
+      <p>
+        When the book ships, that email also has your free{" "}
+        <a href="/word-cards">Go Fish cards to print</a>, made from the words in the story.
+      </p>
       <h2>Need to change something?</h2>
       {friendsOrder ? (
         <p>

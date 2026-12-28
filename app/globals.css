@@ -1342,3 +1342,7 @@ label.offer { cursor: pointer; }
 @media (max-width: 900px) { .order-layout { grid-template-columns: minmax(0, 1fr); } .order-summary { position: static; } }
 .photo-first .photo-count { margin: 0; color: var(--ink); }
 .summary-billed a { color: var(--blue); font-weight: 700; margin-right: 6px; }
+.word-pages { grid-template-columns: 1fr 1fr; align-items: start; }
+.word-pages canvas { border-radius: 6px; }
+@media (max-width: 480px) { .word-pages { grid-template-columns: 1fr; } }
+.order-summary-card a, .ship-box a, .word-pages a { text-decoration: underline; }

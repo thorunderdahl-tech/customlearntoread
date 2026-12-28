@@ -173,10 +173,10 @@ export default function Home() {
           <summary>More questions</summary>
           <div className="faq-list">
           <details>
-            <summary>Can the story help with something, like sharing or tryouts?</summary>
+            <summary>Can the story help with something, like sharing or making friends?</summary>
             <p>
               Yes. Pick a lesson when you order, such as making friends, sharing, not getting
-              your way, meeting new people, a big change, or tryouts. It&apos;s optional and
+              your way, meeting new people, a big change, or trying again. It&apos;s optional and
               free. The story shows it through what your child does, without preaching.
             </p>
           </details>

@@ -20,6 +20,13 @@ export async function PATCH(req: NextRequest) {
       if ((await getOrderRecord(id))?.fields?.["Other copies deleted on"] !== on) throw new Error('That didn\'t save. The Orders table needs a column named "Other copies deleted on".');
       return NextResponse.json({ ok: true, on });
     }
+    if (typeof body?.bookWords === "string") {
+      const words = body.bookWords.trim().slice(0, 2000);
+      await updateOrderRecord(id, { "Book words": words });
+      // A missing column is dropped quietly, and the family would never get their cards. So check.
+      if (String((await getOrderRecord(id))?.fields?.["Book words"] || "").trim() !== words) throw new Error('That didn\'t save. The Orders table needs a text column named "Book words".');
+      return NextResponse.json({ ok: true, words });
+    }
     if (!status || !FULFILLMENT_STATUSES.includes(status)) {
       return NextResponse.json({ error: "Invalid status" }, { status: 400 });
     }

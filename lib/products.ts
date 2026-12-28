@@ -160,7 +160,7 @@ export const productByName = (name: string): Product | undefined =>
 // Optional extras offered on the final order step. Priced inline at checkout via
 // Stripe `price_data`, so no extra Stripe Price IDs are needed. All add-ons are
 // one-time charges and only appear for one-time orders (not the monthly club).
-export type AddOnId = "digital_copy" | "read_along" | "extra_character" | "practice_cards" | "rush";
+export type AddOnId = "digital_copy" | "read_along" | "extra_character" | "rush";
 
 export type AddOn = {
   id: AddOnId;
@@ -192,14 +192,6 @@ export const ADDONS: AddOn[] = [
     blurb: "A grandparent, brother, sister or friend, drawn to look like them. They're in every book you order. After you pay, reply to your order email with their name and how they look.",
     priceCents: 1500,
     priceLabel: "+$15",
-  },
-  {
-    id: "practice_cards",
-    name: "Reading practice pack",
-    blurb: "Cut-out flashcards and a matching game built from your book's own words.",
-    priceCents: 0,
-    priceLabel: "Coming soon",
-    comingSoon: true,
   },
   {
     id: "rush",

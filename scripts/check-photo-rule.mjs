@@ -18,6 +18,7 @@ const { photoVerdicts, parsePhotoRef, photoLink, photoPath, photoKey, isPublicPh
 const { cleanPeople } = await load("lib/photoLook.ts");
 const { trackingLink } = await load("lib/shipped.ts");
 await load("lib/products.ts");
+const W = await load("lib/wordCards.ts");
 const { emailDrafts, emailHtml, unfinished } = await load("lib/orderEmails.ts");
 const C = await load("lib/photoConsent.ts");
 
@@ -53,6 +54,33 @@ assert.equal(verdict(40, paid(40)), "keep");
 assert.equal(at(89).do, "keep"); assert.equal(at(90).do, "warn"); assert.equal(at(179).do, "warn"); assert.equal(at(180).do, "delete"); assert.equal(at(180).why, "limit");
 assert.equal(photoVerdicts([{ key: U, savedAt: NaN }], [], now)[0].do, "keep", "a date we can't read");
 assert.equal(verdict(300, order({ createdTime: "2026-07-01T00:00:00Z", status: "Abandoned" })), "keep", "from before the rule: a person decides");
+
+// The free Go Fish deck: every word twice, no page with holes, and the link survives an email.
+const LIST = "far ice sister\nnow play right\nwait skated wide\nwall puck back\nstick held slid\ncalled one want";
+const words = W.cleanWords(LIST);
+assert.equal(words.length, 18);
+for (let n = W.MIN_WORDS; n <= W.MAX_WORDS; n++) {
+  const list = Array.from({ length: n }, (_, i) => "w" + String.fromCharCode(97 + i)), d = W.deck(list);
+  assert.equal(d.length % 9, 0, `${n} words fill their pages`);
+  for (const w of list) assert.equal(d.filter((c) => c.word === w).length, 2, w);
+  assert.equal(d.filter((c) => c.kind === "name").length, 2);
+  assert.equal(d.filter((c) => c.kind === "blank").length % 2, 0);
+}
+assert.equal(W.deck(words).length, 45);
+assert.deepEqual(W.cleanWords("The the  don\u2019t, I 12 <b>cat</b> supercalifragilistic"), ["The", "don't", "I", "b", "cat"]);
+const link = W.cardsLink("Zo\u00eb", words);
+assert.deepEqual(W.readCardsLink(new URL(link).hash), { child: "Zo\u00eb", words });
+assert.equal(new URL(link).search, "", "the name never reaches a server");
+assert.equal(W.readCardsLink("#n=Mia"), null);
+{
+  const at = (f, kind) => emailDrafts({ "Child name": "Mia", ...f }).find((d) => d.kind === kind).body;
+  const one = at({ "Book words": LIST.replace("\nwall", "\n\nwall") }, "shipped");
+  assert.equal(one.split("/word-cards#").length, 2, "a gap in one book's list doesn't lose words");
+  assert.deepEqual(W.readCardsLink(new URL(/https:\S+word-cards#\S+/.exec(one)[0]).hash).words, words);
+  assert.equal(at({ Product: "Paperback Set of 3", "Book words": [LIST, LIST, LIST].join("\n\n") }, "shipped").split("/word-cards#").length, 4);
+  assert.ok(!at({}, "shipped").includes("word-cards") && !unfinished(at({}, "shipped")));
+  assert.ok(unfinished(at({}, "cards")) && !unfinished(at({ "Book words": LIST }, "cards")));
+}
 
 // The agreement.
 const ok = { version: C.CONSENT_VERSION, state: "MN", who: true, use: true, name: "Ana Ruiz" };
@@ -95,7 +123,7 @@ for (const f of [{}, { "Child name": "Mia", "Parent name": "Ana Ruiz", Product: 
   for (const d of emailDrafts(f)) {
     assert.ok(d.subject && d.body && d.label && d.when, d.kind);
     assert.ok(!/undefined|null|NaN/.test(d.subject + d.body), d.kind);
-    assert.equal(!!unfinished(d.body), ["question", "preview", "delay", "sorry", "digital"].includes(d.kind), d.kind);
+    assert.equal(!!unfinished(d.body), ["question", "preview", "delay", "sorry", "digital", "cards"].includes(d.kind), d.kind);
   }
 assert.ok(emailHtml(emailDrafts({ "Child name": "<i>Mia" })[0].body).includes("&lt;i&gt;Mia"));
 assert.equal(emailDrafts({ "Child name": "Mia", Product: "Single Paperback" })[0].subject, "We're making Mia's book");

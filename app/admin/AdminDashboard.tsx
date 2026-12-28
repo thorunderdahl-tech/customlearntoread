@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { FULFILLMENT_STATUSES, isTestOrder, type AirtableOrder } from "@/lib/airtable";
 import { emailDrafts } from "@/lib/orderEmails";
+import { cardsLink, MAX_WORDS, MIN_WORDS, wordLists } from "@/lib/wordCards";
 import { hasDigitalCopy } from "@/lib/products";
 import OldPhotos from "./OldPhotos";
 
@@ -357,6 +358,49 @@ function Row({ k, v }: { k: string; v: string }) {
   );
 }
 
+/** Every family gets free Go Fish cards. All they need is the word list from the back of the book. */
+function CardsBox({ order, onChange }: { order: AirtableOrder; onChange: (f: Record<string, any>) => void }) {
+  const saved = field(order, "Book words");
+  const [text, setText] = useState(saved);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState("");
+  if (["", "Pending payment", "Abandoned", "Cancelled", "Delivered"].includes(field(order, "Status")) && !saved) return null;
+  const child = field(order, "Child name") || "My";
+  const books = /set of 3/i.test(field(order, "Product")) ? 3 : 1;
+  const lists = wordLists(text, books === 3);
+
+  async function save() {
+    setBusy(true);
+    setMsg("");
+    try {
+      const res = await fetch("/api/admin/orders", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: order.id, bookWords: text }) });
+      const j = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(j.error || "That didn't save. Please try again.");
+      onChange({ "Book words": j.words });
+      setMsg("Saved. The link goes out with the shipping email.");
+    } catch (e: any) {
+      setMsg(e?.message || "That didn't save. Please try again.");
+    }
+    setBusy(false);
+  }
+  return (
+    <div className="ship-box">
+      <label>
+        Go Fish cards: paste the words from the back of the book
+        <textarea value={text} onChange={(e) => { setText(e.target.value); setMsg(""); }} rows={4} placeholder="far ice sister now play right" />
+      </label>
+      <p className="muted">
+        {lists.length
+          ? lists.map((l, i) => <span key={i}>{lists.length > 1 && `Book ${i + 1}: `}{l.length} words. <a href={cardsLink(child, l, "")} target="_blank" rel="noreferrer">Look at the cards</a>{" "}</span>)
+          : `Between ${MIN_WORDS} and ${MAX_WORDS} words.`}
+        {books === 3 && " Three books: leave an empty line between each list."}
+      </p>
+      {text.trim() !== saved.trim() && lists.length > 0 && <button className="admin-btn admin-btn-dark" disabled={busy} onClick={save}>{busy ? "Saving..." : "Save the words"}</button>}
+      {msg && <p role="status"><strong>{msg}</strong></p>}
+    </div>
+  );
+}
+
 /** Shipped and arrived: the two moments the family's email and photo clock depend on. */
 function ShipBox({ order, onChange }: { order: AirtableOrder; onChange: (f: Record<string, any>) => void }) {
   const [tracking, setTracking] = useState(field(order, "Tracking link"));
@@ -415,6 +459,7 @@ function ShipBox({ order, onChange }: { order: AirtableOrder; onChange: (f: Reco
             Tracking link (optional)
             <input type="url" inputMode="url" placeholder="https://" value={tracking} onChange={(e) => setTracking(e.target.value)} />
           </label>
+          {!field(order, "Book words") && <p><strong>No Go Fish cards yet.</strong> Paste the word list above first, so the link goes in this email.</p>}
           <button className="admin-btn admin-btn-dark" disabled={busy} onClick={() => send("/api/admin/ship", "POST", { id: order.id, tracking }, { Status: "Shipped", "Shipped on": field(order, "Shipped on") || today, "Tracking link": tracking, "Emails sent": field(order, "Emails sent") }, (j) => (j.emailed ? "Marked shipped, and the family has been emailed." : `Marked shipped. No email went out: ${j.why}`))}>
             It shipped: email {child}&rsquo;s family
           </button>
@@ -497,6 +542,7 @@ function OrderModal({ order, onClose, onChange }: { order: AirtableOrder; onClos
         </div>
 
         <p className="muted" style={{ margin: "0 0 14px" }}>{nextStep(order).text}</p>
+        <CardsBox order={order} onChange={onChange} />
         <ShipBox order={order} onChange={onChange} />
         <EmailBox order={order} onChange={onChange} />
 
