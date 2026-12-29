@@ -1,6 +1,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { FOR_SALE, FUN_PACK, money, READ_ALONG, SHIPPING_NOTE, SHIPS_WITHIN } from "@/lib/products";
+import FamilyStory from "./FamilyStory";
 import { NameAndLoves, Shop, StickyCreate, type Plan } from "./HomeParts";
 import "./home.css";
 
@@ -34,6 +35,10 @@ export default function Home() {
       <NameAndLoves />
       <StickyCreate from={plans.paperback_single.price} />
 
+      <section className="ap-sec ap-gray">
+        <FamilyStory title={<>We made the first one for <em>our son</em></>} />
+      </section>
+
       <section className="ap-sec" id="formats">
         <h2>Pick their <em>book</em></h2>
         <p className="ap-line">Every one is made to order.</p>
@@ -55,16 +60,16 @@ export default function Home() {
         <ol className="ap-steps">
           <li><h3>Tell us about them</h3><p>With photos, or just in words.</p></li>
           <li><h3>We write and draw it</h3><p>We check every page.</p></li>
-          <li><h3>It comes in the mail</h3><p>In about {SHIPS_WITHIN}.</p></li>
+          <li><h3>It comes in the mail</h3><p>Allow about {SHIPS_WITHIN}.</p></li>
         </ol>
       </section>
 
       <section className="ap-sec ap-gray">
         <div className="ap-trust">
           <div>
-            <h3>Made by a Minnesota family</h3>
-            <p>Our son read his book proudly. Then he read it again. Then he read it to anyone who walked through our door.</p>
-            <Link href="/about">Read our story</Link>
+            <h3>See two pictures before we print</h3>
+            <p>Check &ldquo;Let me see two pictures before you print&rdquo; when you order. It&apos;s free, with one round of changes. We wait for your answer, so it takes longer.</p>
+            <Link href="/guarantee">How it works</Link>
           </div>
           <div>
             <h3>If we make a mistake, we fix it</h3>
@@ -129,7 +134,7 @@ export default function Home() {
           <details>
             <summary>Can I see the pictures before you make the whole book?</summary>
             <p>
-              Yes, if you&apos;d like. On the last step of your order, check &ldquo;Show me two pictures first.&rdquo; Then we&apos;ll email you two
+              Yes, if you&apos;d like. On the last step of your order, check &ldquo;Let me see two pictures before you print.&rdquo; Then we&apos;ll email you two
               finished pictures first. It adds time, because we wait for your answer before
               making the rest.
             </p>

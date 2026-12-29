@@ -35,7 +35,7 @@ export default function GuaranteePage() {
 
       <h2>Want to see it first?</h2>
       <p>
-        On the last step of your order, check &ldquo;Show me two pictures first.&rdquo; We&apos;ll email you two pictures before we
+        On the last step of your order, check &ldquo;Let me see two pictures before you print.&rdquo; We&apos;ll email you two pictures before we
         make the rest. You get one free round of changes, so tell us everything at once. After that,
         we finish and print the book. Fixing our own mistakes is always free and never counts as your round.
       </p>

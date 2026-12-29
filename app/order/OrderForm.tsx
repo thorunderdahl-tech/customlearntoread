@@ -255,7 +255,7 @@ export default function OrderForm() {
       // Corrupt or unavailable storage — start fresh.
     }
     // Picks made on the home page a moment ago: a name, something they love, or a book.
-    let picked: { child?: string; love?: string; plan?: string } = {};
+    let picked: { child?: string; love?: string; plan?: string; level?: number } = {};
     try {
       picked = JSON.parse(sessionStorage.getItem("clr_start") || "{}") || {};
       sessionStorage.removeItem("clr_start");
@@ -269,6 +269,8 @@ export default function OrderForm() {
         topics: picked.love && !s.topics.some((t) => t.toLowerCase().includes(picked.love!.toLowerCase())) ? [picked.love, s.topics[1], s.topics[2]] : s.topics,
       }));
     }
+    const level = LEVEL_STRINGS[Number(picked.level) || 0];
+    if (level) setState((s) => ({ ...s, reading_level: level }));
     const plan = picked.plan || params.get("plan");
     if (plan && FOR_SALE.some((p) => p.id === plan)) {
       setState((s) => ({ ...s, product: plan as ProductId }));
@@ -720,7 +722,7 @@ export default function OrderForm() {
                 {!state.photos.length && <>
                   <div className="draw-pick" role="group" aria-label="How should we draw them?">
                     <button type="button" aria-pressed={state.draw === "photos"} onClick={() => update("draw", "photos")}><b>Add photos</b><small>For the closest likeness. A parent or guardian signs first.</small></button>
-                    <button type="button" aria-pressed={state.draw === "words"} onClick={() => update("draw", "words")}><b>Just describe them</b><small>A few taps. No photo, nothing to sign.</small></button>
+                    <button type="button" aria-pressed={state.draw === "words"} onClick={() => update("draw", "words")}><b>Just describe them</b><small>A few taps. No photo needed.</small></button>
                   </div>
                 </>}
                 {showPhotos && !state.photos.length && <p className="photo-count"><strong>More photos, closer likeness.</strong> We suggest 3 with different expressions, and you can add up to {MAX_CHILD_PHOTOS}.</p>}
@@ -818,7 +820,7 @@ export default function OrderForm() {
                   ))}
                   <label>
                     Anything else? (optional)
-                    <input value={state.look_notes} onChange={(e) => update("look_notes", e.target.value)} placeholder="Freckles, glasses, a favorite purple hat" maxLength={300} />
+                    <input value={state.look_notes} onChange={(e) => update("look_notes", e.target.value)} placeholder="Freckles, glasses" maxLength={300} />
                   </label>
                 </div>
               )}
@@ -1018,8 +1020,8 @@ export default function OrderForm() {
               <label className="check-row see-first">
                 <input type="checkbox" checked={state.preview_first} onChange={(e) => update("preview_first", e.target.checked)} />
                 <span>
-                  <strong>Show me two pictures first</strong>
-                  <span className="hint">Free, with one round of changes. It adds time, because we wait for your answer.</span>
+                  <strong>Let me see two pictures before you print</strong>
+                  <span className="hint">Free, with one round of changes. We wait for your answer, so it takes longer.</span>
                 </span>
               </label>
 
@@ -1182,7 +1184,7 @@ export default function OrderForm() {
           ) : (
             <p className="code-ask"><button type="button" className="linkish" onClick={() => setCodeOpen(true)}>Have a code?</button></p>
           )}
-            {!isDigital && <p className="ship-line"><strong>Free US shipping.</strong> Most books arrive in about {SHIPS_WITHIN}.</p>}
+            {!isDigital && <p className="ship-line"><strong>Free US shipping.</strong> Allow about {SHIPS_WITHIN}.</p>}
           </>}
 
           <div className="step-nav">
@@ -1283,7 +1285,7 @@ export default function OrderForm() {
             <p className="summary-row"><strong>Photos:</strong> {state.photos.length + state.theme_photos.length} attached</p>
           )}
           {!isDigital && <p className="summary-shipping"><span aria-hidden="true">&#10004;</span> Free: US shipping, and a gift message inside the book</p>}
-          {!isDigital && <p className="summary-row">Made to order. Most books arrive about {SHIPS_WITHIN} after you order.</p>}
+          {!isDigital && <p className="summary-row">Made to order. Allow about {SHIPS_WITHIN}.</p>}
         </div>
       </aside>
     </div>

@@ -174,3 +174,6 @@ body:has(.ap #levels) .footer-signup { display: none; }
 .hr-story img { width: 100%; height: auto; border-radius: 22px; }
 .hr-story p { font-size: 1.18rem; line-height: 1.5; margin: 14px 0; }
 @media (max-width: 800px) { .hr-story { grid-template-columns: minmax(0, 1fr); } }
+.ap .ap-level .ap-btn { margin-top: 20px; }
+.ap .ap-see { position: relative; padding-left: 30px; margin: 0 0 18px; font-size: 1.02rem; }
+.ap-see::before { content: ""; position: absolute; left: 6px; top: 3px; width: 7px; height: 13px; border: solid #1a5fb4; border-width: 0 2.5px 2.5px 0; transform: rotate(42deg); }

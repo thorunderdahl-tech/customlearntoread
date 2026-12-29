@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import Image from "next/image";
 import Link from "next/link";
 import { FOR_SALE, SHIPPING_NOTE, SHIPS_WITHIN } from "@/lib/products";
 import { Levels, Shop, StickyCreate, type Plan } from "../HomeParts";
+import FamilyStory from "../FamilyStory";
 import LovesHero from "./LovesHero";
 import "../home.css";
 
@@ -22,30 +22,23 @@ export default function HatesReading() {
   );
   return (
     <div className="ap">
-      <LovesHero foot={`From ${plans.paperback_single.price}. 32 color pages. Free US shipping. Most arrive in about ${SHIPS_WITHIN}.`} />
+      <LovesHero foot={`From ${plans.paperback_single.price}. 32 color pages. Free US shipping. Allow about ${SHIPS_WITHIN}.`} />
       <StickyCreate from={plans.paperback_single.price} />
 
       <section className="ap-sec">
-        <div className="hr-story">
-          <Image src="/family.jpg" width={1600} height={1200} sizes="(max-width: 800px) 90vw, 520px" alt="Our family at the hockey rink" />
-          <div>
-            <h2>Our son didn&apos;t <em className="red">care</em></h2>
-            <p>The books we brought home were technically right. He still didn&apos;t want them. So we made one about him and the things he loves.</p>
-            <p>He read it. Then he read it again. Then he read it to anyone who walked through our door.</p>
-            <Link href="/about">Read our story</Link>
-          </div>
-        </div>
+        <FamilyStory title={<>Our son didn&apos;t <em className="red">care</em></>} />
       </section>
 
       <section className="ap-sec ap-gray" id="levels">
         <h2>Start with a page they can <em>read</em></h2>
+        <p className="ap-line">Easy words don&apos;t have to mean a baby book. We ask their age too, and we write the story and draw them to fit it.</p>
         <Levels />
       </section>
 
       <section className="ap-sec ap-sky">
         <h2>When it comes in the <em className="red">mail</em></h2>
         <ol className="ap-steps">
-          <li><h3>Don&apos;t say a word</h3><p>Just leave it on their pillow.</p></li>
+          <li><h3>Let them find it</h3><p>Leave it on their pillow.</p></li>
           <li><h3>Say the tricky words first</h3><p>They&apos;re listed on page 2.</p></li>
           <li><h3>Let them read to the dog</h3><p>Dogs don&apos;t correct anybody. Then they color a star in the back.</p></li>
         </ol>
@@ -75,10 +68,6 @@ export default function HatesReading() {
       <section className="ap-sec ap-faq" id="faq">
         <h2>Questions? <em>Answers.</em></h2>
         <div className="faq-list">
-          <details>
-            <summary>They&apos;re older, but they read easy words. Will it feel like a baby book?</summary>
-            <p>You pick the level by what they can read, not by their age. We ask their age too, and we write the story and draw them to fit it.</p>
-          </details>
           <details>
             <summary>What if they love a video game or a show?</summary>
             <p>We can&apos;t use characters, games, shows or teams that belong to someone else. Tell us what they like about it, such as building, battles or tiny monsters, and we&apos;ll write a new story about that.</p>

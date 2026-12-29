@@ -11,7 +11,7 @@ import NameCover from "./NameCover";
 const PAGE = { width: 760, height: 1175 };
 
 /** Carries what a parent picked on the home page to the order form. Kept in this browser tab only, never in the web address. */
-export function start(go: (to: string) => void, picked: { child?: string; love?: string; plan?: string }) {
+export function start(go: (to: string) => void, picked: { child?: string; love?: string; plan?: string; level?: number }) {
   try {
     sessionStorage.setItem("clr_start", JSON.stringify(picked));
   } catch {
@@ -86,7 +86,7 @@ export function NameAndLoves() {
     <>
       <Hero
         title={<><span>Their <em className="red">favorite</em> thing.</span> <span>Words they can <em>read.</em></span> <span>And they&rsquo;re the <em>star!</em></span></>}
-        foot={`From $49. 32 color pages. Free US shipping. Most arrive in about ${SHIPS_WITHIN}.`}
+        foot={`From $49. 32 color pages. Free US shipping. Allow about ${SHIPS_WITHIN}.`}
         cover={cover} name={name} onName={setName} onCover={setKey}
       />
       <section className="ap-sec" id="levels">
@@ -111,6 +111,7 @@ const LEVELS = [
 ];
 
 export function Levels() {
+  const go = useRouter().push;
   const [n, setN] = useState(1);
   const l = LEVELS[n - 1];
   return (
@@ -126,6 +127,7 @@ export function Levels() {
           <h3>{l.who}</h3>
           <p>{l.words}</p>
           <p>Not sure? Pick the easier one. Early wins matter most.</p>
+          <button type="button" className="ap-btn" onClick={() => start(go, { level: n })}>Make a Level {n} book</button>
         </div>
       </div>
     </div>
@@ -161,6 +163,7 @@ export function Shop({ plans }: { plans: Record<string, Plan> }) {
           <strong>{plans[id].price}</strong>
           <span>Free US shipping{three && ". Three stories, one star."}</span>
         </div>
+        <p className="ap-see">See two pictures before we print, free. Just check the box when you order.</p>
         <button type="button" className="ap-btn wide" onClick={() => start(go, { plan: id })}>Create {three ? "their books" : "their book"}</button>
         <button type="button" className="ap-textlink" onClick={() => start(go, { plan: "hardcover_set" })}>Want a hardcover gift set? Three for {plans.hardcover_set.price}</button>
       </div>
