@@ -240,6 +240,8 @@ input, textarea, select {
 }
 input:focus, textarea:focus, select:focus { outline: 2px solid var(--blue); border-color: var(--blue); }
 textarea { resize: vertical; min-height: 80px; }
+/* An iPhone zooms in, and stays zoomed, when a box with letters under 16px is tapped. Keep every box at 16px or more on touch screens. */
+@media (pointer: coarse) { input:not([type="checkbox"]):not([type="radio"]), textarea, select { font-size: max(16px, 1em); } }
 
 .format-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
 .format-option {

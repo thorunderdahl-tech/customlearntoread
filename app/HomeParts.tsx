@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { COVERS, cleanName, coverByKey, type CoverArt } from "@/lib/covers";
@@ -20,22 +20,33 @@ function start(go: (to: string) => void, picked: { child?: string; love?: string
 
 /** The top of a landing page: type a name, pick what they love, and see both on a cover. */
 export function Hero({ title, sub, foot, cover, name, onName, onCover }: {
-  title: string; sub: string; foot: string; cover: CoverArt; name: string; onName: (s: string) => void; onCover?: (key: string) => void;
+  title: ReactNode; sub: string; foot: string; cover: CoverArt; name: string; onName: (s: string) => void; onCover?: (key: string) => void;
 }) {
   const go = useRouter().push;
   const [chose, setChose] = useState(!onCover);
   const shown = name.trim();
+  // On the home page two more covers stand behind the big one, so a parent sees it can be about anything, all with the name they typed.
+  const at = COVERS.findIndex((c) => c.key === cover.key);
+  const behind = onCover ? [COVERS[(at + 2) % COVERS.length], COVERS[(at + 6) % COVERS.length]] : [];
   return (
-    <section className="ap-hero">
-      <div className="ap-hero-copy">
-        <h1>{title}</h1>
-        <p className="ap-sub">{sub}</p>
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            start(go, { child: shown, love: chose ? cover.loves : undefined });
-          }}
-        >
+    <div className="ap-top">
+      <section className={onCover ? "ap-hero fan" : "ap-hero"}>
+        <div className="ap-hero-copy">
+          <h1>{title}</h1>
+          <p className="ap-sub">{sub}</p>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              start(go, { child: shown, love: chose ? cover.loves : undefined });
+            }}
+          >
+            <label htmlFor="ap-name">See their name on the cover</label>
+            <div className="ap-field">
+              <input id="ap-name" value={name} onChange={(e) => onName(cleanName(e.target.value))} placeholder="First name" autoComplete="off" autoCapitalize="words" enterKeyHint="go" />
+              <button className="ap-btn" type="submit">{shown ? "Make this book" : "Create a book"}</button>
+            </div>
+          </form>
+          <p className="ap-small">{foot}</p>
           {onCover && (
             <div className="ap-pick" role="group" aria-label="What do they love?">
               {COVERS.map((c) => (
@@ -43,24 +54,21 @@ export function Hero({ title, sub, foot, cover, name, onName, onCover }: {
               ))}
             </div>
           )}
-          <label htmlFor="ap-name">See their name on the cover</label>
-          <div className="ap-field">
-            <input id="ap-name" value={name} onChange={(e) => onName(cleanName(e.target.value))} placeholder="First name" autoComplete="off" autoCapitalize="words" enterKeyHint="go" />
-            <button className="ap-btn" type="submit">{shown ? "Make this book" : "Create a book"}</button>
+        </div>
+        <div className="ap-hero-art">
+          <div className="ap-stack">
+            {behind.map((c) => <div key={c.key} className="ap-cover back" aria-hidden="true"><NameCover cover={c} name={name} sizes="(max-width: 800px) 40vw, 300px" /></div>)}
+            <div className="ap-cover"><NameCover cover={cover} name={name} priority sizes="(max-width: 800px) 52vw, 400px" /></div>
           </div>
-        </form>
-        <p className="ap-small">{foot}</p>
-      </div>
-      <div className="ap-hero-art">
-        <div className="ap-cover"><NameCover cover={cover} name={name} priority sizes="(max-width: 800px) 52vw, 400px" /></div>
-        <p className="ap-small">Sample art. Your book shows your child and what they love.</p>
-      </div>
-    </section>
+          <p className="ap-small">Sample art. Your book shows your child and what they love.</p>
+        </div>
+      </section>
+    </div>
   );
 }
 
 /** Topic and name pages: the same top as the home page, opened on one cover or one name. */
-export function LandingHero({ coverKey, child = "", choose = false, ...rest }: { title: string; sub: string; foot: string; coverKey: string; child?: string; choose?: boolean }) {
+export function LandingHero({ coverKey, child = "", choose = false, ...rest }: { title: ReactNode; sub: string; foot: string; coverKey: string; child?: string; choose?: boolean }) {
   const [name, setName] = useState(child);
   const [key, setKey] = useState(coverKey);
   return <Hero {...rest} cover={coverByKey(key)!} name={name} onName={setName} onCover={choose ? setKey : undefined} />;
@@ -74,9 +82,9 @@ export function NameAndLoves() {
   return (
     <>
       <Hero
-        title="Turn what they love into a book they can read"
-        sub="A story starring your child, drawn to look like them and written at their reading level."
-        foot="From $49. Free US shipping. Every book is made to order."
+        title={<><span>They star in it.</span> <span>They can <em className="red">read</em> it.</span></>}
+        sub="A real printed book about your child and what they love, in words picked for their reading level."
+        foot="From $49. Free US shipping."
         cover={coverByKey(key)!} name={name} onName={setName} onCover={setKey}
       />
       <section className="ap-three" aria-label="What makes it different">
