@@ -1,10 +1,10 @@
-import { SHIPPING_NOTE } from "@/lib/products";
-import { cardsLink, wordLists } from "@/lib/wordCards";
+import { extrasFrom, SHIPPING_NOTE } from "@/lib/products";
+import { cardsLink, packLink, wordLists } from "@/lib/wordCards";
 import { signedBy } from "@/lib/photoConsent";
 
 /** Every email a family can get. The first goes out by itself. The rest are written and waiting on the
  * order page, where Thor or Lydia can read, change and send them. Edit the words here. */
-export type EmailKind = "received" | "photo" | "question" | "preview" | "delay" | "shipped" | "arrived" | "digital" | "sorry" | "cards";
+export type EmailKind = "received" | "photo" | "question" | "preview" | "delay" | "shipped" | "arrived" | "digital" | "sorry" | "cards" | "pack";
 export type EmailDraft = { kind: EmailKind; label: string; when: string; subject: string; body: string };
 
 type Fields = Record<string, any>;
@@ -18,8 +18,13 @@ export function emailDrafts(f: Fields): EmailDraft[] {
   const several = /set of 3/i.test(get(f, "Product"));
   const book = several ? "books" : "book";
   const track = get(f, "Tracking link");
-  // The free Go Fish deck. One link for each book, once its word list is on the order.
-  const decks = wordLists(String(f?.["Book words"] ?? ""), several).map((w) => cardsLink(get(f, "Child name") || "My", w));
+  // Paid printables. The server adds the order's id and key (see withPrintKey), so only an order that bought them has a working link.
+  const bought = extrasFrom(get(f, "Add-ons"));
+  const paid = { id: get(f, "Order id"), key: get(f, "Print key") };
+  const loves = ["Theme 1", "Theme 2", "Theme 3"].map((k) => get(f, k)).filter(Boolean).join(", ");
+  const pack = bought.funPack ? packLink(get(f, "Child name") || "My", loves, paid) : "";
+  // One Go Fish link for each book, once its word list is on the order.
+  const decks = bought.goFish ? wordLists(String(f?.["Book words"] ?? ""), several).map((w) => cardsLink(get(f, "Child name") || "My", w, paid)) : [];
   const cards = decks.map((u, i) => (decks.length > 1 ? `Book ${i + 1}: ${u}` : u)).join("\n\n");
   const bye = "Thank you,\nThor and Lydia\nCustom Learn to Read";
   const looksFirst = get(f, "Preview first") === "Yes";
@@ -38,7 +43,7 @@ export function emailDrafts(f: Fields): EmailDraft[] {
     {
       kind: "received", label: "We got your order", when: "Sent by itself after payment",
       subject: `We're making ${own} ${book}`,
-      body: `${hi}\n\nThank you! We have everything we need to start ${own} ${book}.\n\nHere's what happens next:\n\n${steps.map((x, n) => `${n + 1}. ${x}`).join("\n")}\n\n${SHIPPING_NOTE}${looksFirst ? " Time spent waiting for your answer adds to that." : ""}\n\nIs it a gift? Print a free card with ${child === "your child" ? "their" : `${child}'s`} name on it, so you have something to hand over now: https://customlearntoread.com/gift-card\n\nWe'll email you when it ships. If you need to change anything, just reply to this email.\n\n${photoLine}${bye}`,
+      body: `${hi}\n\nThank you! We have everything we need to start ${own} ${book}.\n\nHere's what happens next:\n\n${steps.map((x, n) => `${n + 1}. ${x}`).join("\n")}\n\n${SHIPPING_NOTE}${looksFirst ? " Time spent waiting for your answer adds to that." : ""}\n\n${pack ? `Your fun pack is ready to print now, with a card to hand over while we make the ${book}: ${pack}\n\n` : ""}${bought.goFish ? `Your Go Fish cards use the words in ${own} story, so we'll email them when the ${book} ship${several ? "" : "s"}.\n\n` : ""}We'll email you when it ships. If you need to change anything, just reply to this email.\n\n${photoLine}${bye}`,
     },
     {
       kind: "photo", label: "Ask for better photos", when: "When we can't see their face well",
@@ -63,12 +68,7 @@ export function emailDrafts(f: Fields): EmailDraft[] {
     {
       kind: "shipped", label: "It shipped", when: "Sent when you tap “It shipped”",
       subject: `${own.replace(/^./, (c) => c.toUpperCase())} ${book} ${several ? "are" : "is"} on the way`,
-      body: `${hi}\n\n${own.replace(/^./, (c) => c.toUpperCase())} ${book} left the printer and ${several ? "are" : "is"} headed to you.${track ? `\n\nTrack the package: ${track}` : ""}\n\nFor the first read, let ${child} go slowly and sound out each word. At the back there's a list of words to read, and five stars to color, one for each time ${child} reads it.\n\n${cards ? `Here are your free Go Fish cards to print. Every word on them is in the story:\n\n${cards}\n\n` : ""}If anything isn't right when it arrives, reply to this email and we'll fix it.\n\n${bye}`,
-    },
-    {
-      kind: "cards", label: "Their Go Fish cards", when: "When the book is finished, if the cards didn't go out with the shipping email",
-      subject: `${own.replace(/^./, (c) => c.toUpperCase())} Go Fish cards are ready to print`,
-      body: `${hi}\n\nHere are ${own} free Go Fish cards. Every word on them is in the story, so each game is reading practice too:\n\n${cards || "[Add the word list to this order first]"}\n\nPrint the pages, cut on the dashed lines and play. The rules are on one of the cards.\n\n${bye}`,
+      body: `${hi}\n\n${own.replace(/^./, (c) => c.toUpperCase())} ${book} left the printer and ${several ? "are" : "is"} headed to you.${track ? `\n\nTrack the package: ${track}` : ""}\n\nFor the first read, let ${child} go slowly and sound out each word. At the back there's a list of words to read, and five stars to color, one for each time ${child} reads it.\n\n${cards ? `Here are your Go Fish cards to print. Every word on them is in the story:\n\n${cards}\n\n` : ""}If anything isn't right when it arrives, reply to this email and we'll fix it.\n\n${bye}`,
     },
     {
       kind: "arrived", label: "How did it go?", when: "About a week after it arrives",
@@ -81,6 +81,16 @@ export function emailDrafts(f: Fields): EmailDraft[] {
       body: `${hi}\n\nThank you for telling us, and we're sorry. That isn't the ${book} we wanted ${child} to open.\n\nHere's what we'd like to do: [reprint it with the fix, at no cost / send a refund].\n\nYou don't need to send anything back. Does that work for you?\n\n${bye}`,
     },
   ];
+  if (bought.funPack) out.splice(6, 0, {
+    kind: "pack", label: "Their fun pack to print", when: "Sent by itself if they add it later. The first order email has the link too",
+    subject: `${own.replace(/^./, (c) => c.toUpperCase())} fun pack is ready to print`,
+    body: `${hi}\n\nHere is ${own} fun pack: a reading certificate, four bookmarks, a reading path to color, and a card to give now.\n\n${pack}\n\nOpen the link, tap Save, and print. Thick paper works best for the bookmarks.\n\n${bye}`,
+  });
+  if (bought.goFish) out.splice(6, 0, {
+    kind: "cards", label: "Their Go Fish cards", when: "When the book is finished, if the cards didn't go out with the shipping email",
+    subject: `${own.replace(/^./, (c) => c.toUpperCase())} Go Fish cards are ready to print`,
+    body: `${hi}\n\nHere are ${own} Go Fish cards. Every word on them is in the story, so each game is reading practice too:\n\n${cards || "[Add the word list to this order first]"}\n\nPrint the pages, cut on the dashed lines and play. The rules are on one of the cards.\n\n${bye}`,
+  });
   if (/digital/i.test(`${get(f, "Add-ons")} ${get(f, "Product")}`))
     out.splice(5, 0, {
       kind: "digital", label: "The digital copy is ready", when: "When the digital book is finished",

@@ -1,4 +1,5 @@
 import { listOrders, airtableConfigured, type AirtableOrder } from "@/lib/airtable";
+import { withPrintKey } from "@/lib/printKey";
 import AdminDashboard from "./AdminDashboard";
 
 export const dynamic = "force-dynamic";
@@ -16,6 +17,7 @@ export default async function AdminPage() {
   } else {
     try {
       orders = await listOrders();
+      for (const o of orders) o.fields = await withPrintKey(o);
     } catch (e: any) {
       loadError = e?.message || "Failed to load orders from Airtable.";
     }

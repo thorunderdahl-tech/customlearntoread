@@ -4,6 +4,9 @@ import { getStripe } from "@/lib/stripe";
 import { SHIP_WARNING, shipsToNoPhotoState } from "@/lib/photoConsent";
 import { Resend } from "resend";
 import type Stripe from "stripe";
+import { extrasFrom } from "@/lib/products";
+import { emailDrafts, emailHtml } from "@/lib/orderEmails";
+import { withPrintKey } from "@/lib/printKey";
 import { photosFromMetadata } from "@/lib/checkout";
 import { updateOrderRecord, getOrderRecord, createOrderRecord, orderToAirtableFields, listOrders, airtableConfigured, isTestOrder } from "@/lib/airtable";
 
@@ -44,6 +47,13 @@ export async function POST(req: NextRequest) {
             const fields: Record<string, string> = { "Add-ons": merged };
             if (meta.dedication_message) fields["Dedication"] = meta.dedication_message;
             await updateOrderRecord(meta.airtable_record_id, fields);
+            // The fun pack is ready the moment it's paid for, so its link goes straight out.
+            const to = String(existing?.fields?.["Parent email"] || "");
+            if (existing && to && process.env.RESEND_API_KEY && extrasFrom(meta.add_ons).funPack) {
+              const d = emailDrafts({ ...(await withPrintKey(existing)), "Add-ons": merged }).find((x) => x.kind === "pack")!;
+              const { error } = await new Resend(process.env.RESEND_API_KEY).emails.send({ from: process.env.FROM_EMAIL || "orders@customlearntoread.com", to, subject: d.subject, html: emailHtml(d.body), text: d.body });
+              if (error) console.error("fun pack email failed", error.message);
+            }
           } catch (e) {
             console.error("addon: airtable update failed", e);
           }

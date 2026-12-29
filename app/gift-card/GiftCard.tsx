@@ -2,8 +2,10 @@
 
 import { useEffect, useRef, useState } from "react";
 import { track } from "@vercel/analytics";
-import { COVERS, COVER_SIZE, INK, LINE_BOX, NAME_BOX, cleanName, coverByKey, fitSize, lineY, nameY, type CoverArt, type Ink } from "@/lib/covers";
+import { COVERS, COVER_SIZE, INK, LINE_BOX, NAME_BOX, cleanName, coverByKey, coverFor, fitSize, lineY, nameY, type CoverArt, type Ink } from "@/lib/covers";
+import Link from "next/link";
 import { onePagePdf } from "@/lib/onePagePdf";
+import { sampleMark } from "@/lib/sampleMark";
 
 // One letter page, printed on one side and folded twice. Each of its four panels is PW by PH.
 // Everything is drawn in the browser, so the child's name never leaves the page.
@@ -91,7 +93,7 @@ function blank(el: HTMLCanvasElement, w: number, h: number) {
   return c;
 }
 
-export default function GiftCard() {
+export default function GiftCard({ paid, price }: { paid: boolean; price: string }) {
   const [child, setChild] = useState("");
   const [from, setFrom] = useState("");
   const [key, setKey] = useState("dinosaurs");
@@ -101,7 +103,14 @@ export default function GiftCard() {
   const inside = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
-    // Right after an order, the card opens with their name and cover already on it.
+    // The paid link carries their name and what they love after the #. Right after an order, this tab remembers them too.
+    const link = new URLSearchParams(window.location.hash.slice(1));
+    if (link.get("n")) {
+      setChild(cleanName(link.get("n")!));
+      const known = coverFor(link.get("l") || "");
+      if (known) setKey(known.key);
+      return;
+    }
     try {
       const g = JSON.parse(sessionStorage.getItem("clr_gift") || "{}");
       if (typeof g.child === "string") setChild(cleanName(g.child));
@@ -129,16 +138,17 @@ export default function GiftCard() {
         const c = blank(inside.current, PW * 2, PH);
         put(c, p.left, 0, 0); put(c, p.right, PW, 0);
         c.fillStyle = "#1b1d2214"; c.fillRect(PW - 1, 0, 2, PH);
+        if (!paid) { sampleMark(front.current.getContext("2d")!, PW, PH); sampleMark(c, PW * 2, PH); }
         setCard(next);
       } catch {
         if (on) setNote("The card didn't load. Please refresh the page.");
       }
     })();
     return () => { on = false; };
-  }, [child, from, key]);
+  }, [child, from, key, paid]);
 
   async function save() {
-    if (!card) return;
+    if (!card || !paid) return;
     if (!child.trim()) { setNote("Add their first name first."); document.getElementById("gift-child")?.focus(); return; }
     setNote("");
     // Folded top to back, then left to back: the front is bottom right, and the top half is upside down.
@@ -159,7 +169,7 @@ export default function GiftCard() {
     <div className="gift">
       <div>
         <h1 className="painted">A card to give them <em className="red">now</em></h1>
-        <p>Their book takes a little time to make. Print this and hand it over today. It&apos;s free.</p>
+        <p>Their book takes a little time to make. Print this and hand it over today.{!paid && ` It comes in the fun pack, ${price} with any book.`}</p>
         <label>Their first name
           <input id="gift-child" value={child} onChange={(e) => { setChild(cleanName(e.target.value)); setNote(""); }} autoComplete="off" autoCapitalize="words" />
         </label>
@@ -169,7 +179,7 @@ export default function GiftCard() {
         <label>Who it&apos;s from (optional)
           <input value={from} onChange={(e) => setFrom(e.target.value.slice(0, 26))} placeholder="Grandma and Grandpa" autoComplete="off" />
         </label>
-        <button type="button" className="button primary" onClick={() => void save()} disabled={!card}>Save the card to print</button>
+        {paid ? <button type="button" className="button primary" onClick={() => void save()} disabled={!card}>Save the card to print</button> : <Link className="button primary" href="/order">Make their book</Link>}
         {note && <p role="status" style={{ marginTop: 12 }}>{note}</p>}
         <ol>
           <li>Print one page, one side. Any paper works.</li>

@@ -1,7 +1,7 @@
-// The free Go Fish deck, made from the word list on the last pages of a child's book. Every word is on two cards.
+// The Go Fish deck (a paid extra), made from the word list on the last pages of a child's book. Every word is on two cards.
 //
 // The name and the words travel in the part of the link after the #. Browsers never send that part to a website,
-// so nothing about the child is stored or logged here. app/word-cards draws the cards on the family's own device.
+// so nothing about the child is stored or logged here. The part before the # says which order it is, and a key shows it was paid for. app/word-cards draws the cards on the family's own device.
 
 export const MIN_WORDS = 6;
 export const MAX_WORDS = 24;
@@ -21,8 +21,12 @@ export function cleanWords(text: string): string[] {
 /** An order for three books has three lists, with an empty line between them. */
 export const wordLists = (text: string, several = false) => (several ? text.split(/\n\s*\n/) : [text]).map(cleanWords).filter((l) => l.length >= MIN_WORDS);
 
-export const cardsLink = (child: string, words: string[], site = "https://customlearntoread.com") =>
-  `${site}/word-cards#${new URLSearchParams({ n: child, w: words.join(" ") })}`;
+export type PrintKey = { id: string; key: string };
+export const printQuery = (p: PrintKey) => (p.id && p.key ? `?${new URLSearchParams({ o: p.id, k: p.key })}` : "");
+export const packLink = (child: string, loves: string, paid: PrintKey, site = "https://customlearntoread.com", page = "fun-pack") =>
+  `${site}/${page}${printQuery(paid)}#${new URLSearchParams({ n: child, l: loves })}`;
+export const cardsLink = (child: string, words: string[], paid: PrintKey, site = "https://customlearntoread.com") =>
+  `${site}/word-cards${printQuery(paid)}#${new URLSearchParams({ n: child, w: words.join(" ") })}`;
 
 export function readCardsLink(hash: string): { child: string; words: string[] } | null {
   const p = new URLSearchParams(hash.replace(/^#/, ""));

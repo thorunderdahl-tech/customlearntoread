@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { FULFILLMENT_STATUSES, isTestOrder, type AirtableOrder } from "@/lib/airtable";
 import { emailDrafts } from "@/lib/orderEmails";
 import { cardsLink, MAX_WORDS, MIN_WORDS, wordLists } from "@/lib/wordCards";
-import { hasDigitalCopy } from "@/lib/products";
+import { extrasFrom, hasDigitalCopy } from "@/lib/products";
 import OldPhotos from "./OldPhotos";
 
 type Props = { initialOrders: AirtableOrder[]; loadError: string | null; deskUrl?: string };
@@ -213,7 +213,7 @@ export default function AdminDashboard({ initialOrders, loadError, deskUrl }: Pr
               <button key={o.id} type="button" className={`todo-card${step.yours ? " yours" : ""}`} onClick={() => setSelected(o)}>
                 <strong>{field(o, "Child name") || "No name"}{field(o, "Age") && `, ${field(o, "Age")}`}</strong>
                 <span className="next">{step.text}</span>
-                <span className="muted">{field(o, "Product")}{hasDigitalCopy(field(o, "Add-ons")) ? " + digital copy" : ""} · ordered {ago(daysSince(o.createdTime))}</span>
+                <span className="muted">{field(o, "Product")}{hasDigitalCopy(field(o, "Add-ons")) ? " + digital copy" : ""}{extrasFrom(field(o, "Add-ons")).coloringBook ? " + coloring book" : ""} · ordered {ago(daysSince(o.createdTime))}</span>
               </button>
             );
           })}
@@ -358,13 +358,14 @@ function Row({ k, v }: { k: string; v: string }) {
   );
 }
 
-/** Every family gets free Go Fish cards. All they need is the word list from the back of the book. */
+/** Families who bought Go Fish cards need the word list from the back of the book. */
 function CardsBox({ order, onChange }: { order: AirtableOrder; onChange: (f: Record<string, any>) => void }) {
   const saved = field(order, "Book words");
   const [text, setText] = useState(saved);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
   if (["", "Pending payment", "Abandoned", "Cancelled", "Delivered"].includes(field(order, "Status")) && !saved) return null;
+  if (!extrasFrom(field(order, "Add-ons")).goFish) return null;
   const child = field(order, "Child name") || "My";
   const books = /set of 3/i.test(field(order, "Product")) ? 3 : 1;
   const lists = wordLists(text, books === 3);
@@ -391,7 +392,7 @@ function CardsBox({ order, onChange }: { order: AirtableOrder; onChange: (f: Rec
       </label>
       <p className="muted">
         {lists.length
-          ? lists.map((l, i) => <span key={i}>{lists.length > 1 && `Book ${i + 1}: `}{l.length} words. <a href={cardsLink(child, l, "")} target="_blank" rel="noreferrer">Look at the cards</a>{" "}</span>)
+          ? lists.map((l, i) => <span key={i}>{lists.length > 1 && `Book ${i + 1}: `}{l.length} words. <a href={cardsLink(child, l, { id: field(order, "Order id"), key: field(order, "Print key") }, "")} target="_blank" rel="noreferrer">Look at the cards</a>{" "}</span>)
           : `Between ${MIN_WORDS} and ${MAX_WORDS} words.`}
         {books === 3 && " Three books: leave an empty line between each list."}
       </p>
@@ -459,7 +460,7 @@ function ShipBox({ order, onChange }: { order: AirtableOrder; onChange: (f: Reco
             Tracking link (optional)
             <input type="url" inputMode="url" placeholder="https://" value={tracking} onChange={(e) => setTracking(e.target.value)} />
           </label>
-          {!field(order, "Book words") && <p><strong>No Go Fish cards yet.</strong> Paste the word list above first, so the link goes in this email.</p>}
+          {extrasFrom(field(order, "Add-ons")).goFish && !field(order, "Book words") && <p><strong>No Go Fish cards yet.</strong> Paste the word list above first, so the link goes in this email.</p>}
           <button className="admin-btn admin-btn-dark" disabled={busy} onClick={() => send("/api/admin/ship", "POST", { id: order.id, tracking }, { Status: "Shipped", "Shipped on": field(order, "Shipped on") || today, "Tracking link": tracking, "Emails sent": field(order, "Emails sent") }, (j) => (j.emailed ? "Marked shipped, and the family has been emailed." : `Marked shipped. No email went out: ${j.why}`))}>
             It shipped: email {child}&rsquo;s family
           </button>

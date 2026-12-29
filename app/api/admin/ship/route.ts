@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { Resend } from "resend";
 import { getOrderRecord, updateOrderRecord } from "@/lib/airtable";
 import { trackingLink } from "@/lib/shipped";
+import { withPrintKey } from "@/lib/printKey";
 import { emailDrafts, emailHtml } from "@/lib/orderEmails";
 
 export const runtime = "nodejs";
@@ -23,7 +24,7 @@ export async function POST(req: NextRequest) {
     if (already) return NextResponse.json({ ok: true, emailed: false, why: "The customer was already told." });
     if (!email || !process.env.RESEND_API_KEY) return NextResponse.json({ ok: true, emailed: false, why: "There is no email address on this order." });
     const owners = (process.env.OWNER_EMAIL || "").split(",").map((s) => s.trim()).filter(Boolean);
-    const mail = emailDrafts({ ...order.fields, "Tracking link": link || order.fields?.["Tracking link"] || "" }).find((d) => d.kind === "shipped")!;
+    const mail = emailDrafts({ ...(await withPrintKey(order)), "Tracking link": link || order.fields?.["Tracking link"] || "" }).find((d) => d.kind === "shipped")!;
     const { error } = await new Resend(process.env.RESEND_API_KEY).emails.send({
       from: process.env.FROM_EMAIL || "orders@customlearntoread.com",
       to: email,

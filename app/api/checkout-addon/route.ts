@@ -44,7 +44,7 @@ export async function POST(req: NextRequest) {
         },
         quantity: 1,
       })),
-      success_url: `${siteUrl}/order/success?addon=done`,
+      success_url: `${siteUrl}/order/success?addon=done&session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `${siteUrl}/order/success?addon=cancel`,
       allow_promotion_codes: true,
       metadata,

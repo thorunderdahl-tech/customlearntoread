@@ -18,7 +18,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: `${siteUrl}/order`, lastModified: now, priority: 0.9, changeFrequency: "monthly" },
     { url: `${siteUrl}/personalized-book-for`, lastModified: now, priority: 0.8, changeFrequency: "monthly" },
     { url: `${siteUrl}/about`, lastModified: now, priority: 0.7, changeFrequency: "monthly" },
-    { url: `${siteUrl}/gift-card`, lastModified: now, priority: 0.5, changeFrequency: "monthly" },
+    { url: `${siteUrl}/fun-pack`, lastModified: now, priority: 0.5, changeFrequency: "monthly" },
     { url: `${siteUrl}/privacy`, lastModified: now, priority: 0.3, changeFrequency: "yearly" },
     { url: `${siteUrl}/photo-policy`, lastModified: now, priority: 0.3, changeFrequency: "yearly" },
     { url: `${siteUrl}/terms`, lastModified: now, priority: 0.3, changeFrequency: "yearly" },

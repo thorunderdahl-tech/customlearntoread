@@ -1,14 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import { productById, addOnsFor } from "@/lib/products";
+import { productById, addOnsFor, money } from "@/lib/products";
 
 // Immediate post-purchase upsell shown on the confirmation page. Selecting add-ons
 // starts a second Stripe checkout (Stripe Link makes it near one-tap for the card
 // they just used). Dismissible — ignoring it just leaves the normal confirmation.
-export default function UpsellOffers({ productId, orderId, hasCopy = false }: { productId: string; orderId: string; hasCopy?: boolean }) {
+export default function UpsellOffers({ productId, orderId, has = "" }: { productId: string; orderId: string; has?: string }) {
   const product = productById(productId);
-  const addons = product ? addOnsFor(product).filter((a) => !(hasCopy && a.id === "digital_copy")) : [];
+  const addons = product ? addOnsFor(product).filter((a) => !has.includes(a.name)) : [];
   const [sel, setSel] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -51,7 +51,7 @@ export default function UpsellOffers({ productId, orderId, hasCopy = false }: { 
       })}
       {error && <div className="notice error" role="alert">{error}</div>}
       <button type="button" className="button primary" style={{ marginTop: 6 }} onClick={addToOrder} disabled={busy || chosen.length === 0}>
-        {busy ? "Redirecting…" : chosen.length ? `Add to my order, $${total / 100}` : "Pick an extra"}
+        {busy ? "Redirecting…" : chosen.length ? `Add to my order, ${money(total)}` : "Pick an extra"}
       </button>
       <p style={{ fontSize: ".92rem", margin: "10px 0 0" }}>No thanks? Your book is already confirmed. These are optional.</p>
     </div>

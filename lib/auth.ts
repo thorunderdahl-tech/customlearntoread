@@ -92,3 +92,7 @@ export async function verifyTag(value: string, purpose: string, tag: string | un
   const expected = await signTag(value, purpose);
   return !!expected && safeEqual(tag, expected);
 }
+
+/** The key on a family's paid printables (fun pack, gift card, Go Fish cards). One key for each order. */
+export const printKey = (orderId: string) => signTag(orderId, "print");
+export const mayPrint = (q?: { o?: string; k?: string }) => (q?.o ? verifyTag(q.o, "print", q.k) : Promise.resolve(false));

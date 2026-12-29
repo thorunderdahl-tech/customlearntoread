@@ -157,7 +157,7 @@ export async function POST(req: NextRequest) {
     // Extras are decided here from what was ticked, never from text or prices the browser sends.
     const oneTime = !isSubscription && !isDigital;
     const digitalCopy = body.digital_copy === true && oneTime;
-    const extras = priceExtras(oneTime ? { digitalCopy, readAlong: !!body.parent_read_along, people: people.length } : {});
+    const extras = priceExtras(oneTime ? { digitalCopy, readAlong: !!body.parent_read_along, people: people.length, coloringBook: body.coloring_book === true, goFish: body.go_fish === true, funPack: body.fun_pack === true } : {});
     body.add_ons = extras.label;
     lineItems.push(...extras.lineItems);
     // Who they are goes first in the details, so it is never the part that gets cut off.
@@ -207,11 +207,11 @@ export async function POST(req: NextRequest) {
       await link(recordId);
       const text = (v: unknown) => (Array.isArray(v) ? v.join(" ") : v === true ? "Yes" : v == null || v === false ? "" : String(v));
       await sendNewOrderEmails(
-        { ...Object.fromEntries(Object.entries(body).map(([k, v]) => [k, text(v)])), product_name: product.name, photos: photos.join(" "), theme_photos: themePhotos.join(" ") },
+        { ...Object.fromEntries(Object.entries(body).map(([k, v]) => [k, text(v)])), product_name: product.name, airtable_record_id: recordId || "", photos: photos.join(" "), theme_photos: themePhotos.join(" ") },
         { orderType: "Free code", amount: "$0.00", stripeId: "" },
       );
       return NextResponse.json({
-        url: `${siteUrl}/order/success?ff=1${body.parent_read_along ? "&rla=1" : ""}${body.gift_card ? "&card=1" : ""}&pid=${encodeURIComponent(product.id)}${recordId ? `&oid=${recordId}` : ""}`,
+        url: `${siteUrl}/order/success?ff=1${body.parent_read_along ? "&rla=1" : ""}&pid=${encodeURIComponent(product.id)}${recordId ? `&oid=${recordId}` : ""}`,
       });
     }
 
@@ -280,7 +280,7 @@ export async function POST(req: NextRequest) {
       mode: isSubscription ? "subscription" : "payment",
       line_items: lineItems,
       customer_email: body.parent_email,
-      success_url: `${siteUrl}/order/success?session_id={CHECKOUT_SESSION_ID}${body.parent_read_along ? "&rla=1" : ""}${digitalCopy ? "&dc=1" : ""}${body.gift_card ? "&card=1" : ""}&pid=${encodeURIComponent(product.id)}${metadata.airtable_record_id ? `&oid=${metadata.airtable_record_id}` : ""}`,
+      success_url: `${siteUrl}/order/success?session_id={CHECKOUT_SESSION_ID}${body.parent_read_along ? "&rla=1" : ""}${digitalCopy ? "&dc=1" : ""}&pid=${encodeURIComponent(product.id)}${metadata.airtable_record_id ? `&oid=${metadata.airtable_record_id}` : ""}`,
       cancel_url: `${siteUrl}/order/cancel`,
       allow_promotion_codes: true,
       metadata,

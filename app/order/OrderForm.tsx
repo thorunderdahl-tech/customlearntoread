@@ -3,7 +3,7 @@
 import { useEffect, useState, useRef } from "react";
 import { useSearchParams } from "next/navigation";
 import Image from "next/image";
-import { DIGITAL_COPY, EXTRA_CHARACTER, FOR_SALE, MAX_EXTRA_PEOPLE, READ_ALONG, SHIPS_WITHIN, priceExtras, productById, type ProductId } from "@/lib/products";
+import { COLORING_BOOK, DIGITAL_COPY, EXTRA_CHARACTER, FOR_SALE, FUN_PACK, GO_FISH, coloringPrice, money, MAX_EXTRA_PEOPLE, READ_ALONG, SHIPS_WITHIN, priceExtras, productById, type ProductId } from "@/lib/products";
 import { track } from "@vercel/analytics";
 import NameCover from "../NameCover";
 import { cleanName, coverFor } from "@/lib/covers";
@@ -54,8 +54,9 @@ type FormState = {
   shipping_zip: string;
   other_notes: string;
   gift_message: string;
-  /** A free card to print. It opens, ready to save, right after they order. */
-  gift_card: boolean;
+  coloring_book: boolean;
+  go_fish: boolean;
+  fun_pack: boolean;
   friends_code: string;
   consent: boolean;
   /** The photo agreement, signed before any photo leaves the phone. `agreed` holds the version our server saved. */
@@ -137,7 +138,9 @@ const initial: FormState = {
   shipping_zip: "",
   other_notes: "",
   gift_message: "",
-  gift_card: false,
+  coloring_book: false,
+  go_fish: false,
+  fun_pack: false,
   friends_code: "",
   consent: false,
   draw: "",
@@ -191,6 +194,7 @@ export default function OrderForm() {
   const [error, setError] = useState<string | null>(null);
   const [showPhotoInfo, setShowPhotoInfo] = useState(false);
   const [showReadAlongInfo, setShowReadAlongInfo] = useState(false);
+  const [showColoring, setShowColoring] = useState(false);
   const [editLook, setEditLook] = useState(false);
   const [topicBox, setTopicBox] = useState(0); // which book the idea buttons fill in
   const [before, setBefore] = useState<ProductId | null>(null); // the book they had before an upgrade, for Undo
@@ -296,9 +300,10 @@ export default function OrderForm() {
   const sample = coverFor(loves);
   const withCopy = state.digital_copy && !isSubscription && !isDigital;
   const people = state.extra_people.filter((p) => p.name.trim());
-  const extras = priceExtras(isSubscription || isDigital ? {} : { digitalCopy: withCopy, readAlong: state.parent_read_along, people: people.length });
-  const total = (product.priceCents + extras.cents) / 100;
-  const tag = (cents: number) => (hasCode ? "Free" : `$${cents / 100}`);
+  const extras = priceExtras(isSubscription || isDigital ? {} : { digitalCopy: withCopy, readAlong: state.parent_read_along, people: people.length, coloringBook: state.coloring_book, goFish: state.go_fish, funPack: state.fun_pack });
+  const total = money(product.priceCents + extras.cents);
+  const tag = (cents: number) => (hasCode ? "Free" : money(cents));
+  const coloring = coloringPrice();
   const setPerson = (i: number, change: Partial<{ name: string; look: string }>) =>
     update("extra_people", state.extra_people.map((p, n) => (n === i ? { ...p, ...change } : p)));
   const setTopic = (i: number, words: string) => update("topics", state.topics.map((t, n) => (n === i ? words : t)));
@@ -639,15 +644,13 @@ export default function OrderForm() {
     ...(bookCount === 1 ? [upgrade(asCount(3), "Make it three books", `Three stories, one for each thing they love. ${productById(asCount(3))!.perBookLabel}.`)] : []),
     ...(product.id.startsWith("paperback") ? [upgrade(bookCount === 3 ? "hardcover_set" : "hardcover_single", bookCount === 3 ? "Make all three hardcovers" : "Make it a hardcover", "A keepsake cover, ready to give.")] : []),
     ...(state.extra_people.length < MAX_EXTRA_PEOPLE ? [{ name: state.extra_people.length ? "Add a third character" : "Add someone they love", note: "A grandparent, a sibling or a best friend, in the story.", cents: EXTRA_CHARACTER.priceCents, go: addPerson }] : []),
+    ...(!state.coloring_book ? [{ name: "Add their coloring book", note: `24 big pages to color, trace and solve, about them and what they love. ${coloring.note}`.trim(), cents: coloring.cents, go: () => update("coloring_book", true) }] : []),
+    ...(!state.fun_pack ? [{ name: "Add a fun pack to print", note: "A certificate, bookmarks, a reading path and a card to give now. Print it today.", cents: FUN_PACK.priceCents, go: () => update("fun_pack", true) }] : []),
+    ...(!state.go_fish ? [{ name: "Add Go Fish cards to print", note: "Made from the words in their book.", cents: GO_FISH.priceCents, go: () => update("go_fish", true) }] : []),
     ...(!state.parent_read_along ? [{ name: "Add a grown-up line", note: "A second line on each page for you to read aloud.", cents: READ_ALONG.priceCents, go: () => update("parent_read_along", true) }] : []),
     ...(!state.digital_copy ? [{ name: "Add a digital copy", note: "Read it on a phone or tablet.", cents: DIGITAL_COPY.priceCents, go: () => update("digital_copy", true) }] : []),
   ];
-  const upgrades = [
-    ...paidUpgrades,
-    ...(!isDigital && !state.gift_card ? [{ name: "Add a card to give now", note: "With their name on it. Print it at home while we make the book.", cents: 0, go: () => update("gift_card", true) }] : []),
-  ];
-  /** The card page opens with what they've typed so far. It stays in this browser. */
-  const saveCard = () => { try { sessionStorage.setItem("clr_gift", JSON.stringify({ child: cleanName(state.child_name), cover: sample?.key || "" })); } catch { /* They can type it there. */ } };
+  const upgrades = paidUpgrades;
 
   return (
     <div className="order-layout">
@@ -954,6 +957,25 @@ export default function OrderForm() {
                     <span>A digital copy to read on a phone or tablet</span>
                     <strong>{tag(DIGITAL_COPY.priceCents)}</strong>
                   </label>
+                  <label className="check-row extra-row">
+                    <input type="checkbox" checked={state.coloring_book} onChange={(e) => update("coloring_book", e.target.checked)} />
+                    <span>
+                      A matching coloring book, printed and mailed{" "}
+                      <button type="button" className="linkish" onClick={(e) => { e.preventDefault(); e.stopPropagation(); setShowColoring(true); }}>See pages</button>
+                      {coloring.note && !hasCode && <span className="hint">{coloring.note}</span>}
+                    </span>
+                    <strong>{tag(coloring.cents)}</strong>
+                  </label>
+                  <label className="check-row extra-row">
+                    <input type="checkbox" checked={state.fun_pack} onChange={(e) => update("fun_pack", e.target.checked)} />
+                    <span>A fun pack to print: certificate, bookmarks, reading path and a card to give now <a className="linkish" href="/fun-pack" target="_blank" rel="noopener">See it</a></span>
+                    <strong>{tag(FUN_PACK.priceCents)}</strong>
+                  </label>
+                  <label className="check-row extra-row">
+                    <input type="checkbox" checked={state.go_fish} onChange={(e) => update("go_fish", e.target.checked)} />
+                    <span>Go Fish cards to print, with the words in their book <a className="linkish" href="/word-cards" target="_blank" rel="noopener">See them</a></span>
+                    <strong>{tag(GO_FISH.priceCents)}</strong>
+                  </label>
                 </fieldset>
               )}
             </div>
@@ -1127,7 +1149,7 @@ export default function OrderForm() {
                     ? "Place my free order"
                     : isSubscription
                       ? "Subscribe & checkout"
-                      : `Continue to payment, $${total}`}
+                      : `Continue to payment, ${total}`}
               </button>
             )}
           </div>
@@ -1144,6 +1166,19 @@ export default function OrderForm() {
           )}
 
           {showPhotoInfo && <PhotoInfo onClose={() => setShowPhotoInfo(false)} />}
+
+          {showColoring && (
+            <div className="modal-overlay" onClick={() => setShowColoring(false)} role="dialog" aria-modal="true" aria-label="About the coloring book">
+              <div className="modal-card" onClick={(e) => e.stopPropagation()}>
+                <button type="button" className="modal-close" onClick={() => setShowColoring(false)} aria-label="Close">&times;</button>
+                <h3 style={{ marginTop: 0 }}>Their own coloring book</h3>
+                <Image src="/art/coloring-pages.webp" width={992} height={1272} alt="Sample coloring pages: a gingerbread house, words to match with pictures, a hat to trace and big sight words to color" style={{ width: "100%", height: "auto", borderRadius: 10, marginBottom: 14 }} />
+                <p>24 big pages about {state.child_name.trim() || "your child"} and what they love: pictures to color, two mazes, tracing, matching, and sight words, at the same reading level as the book.{bookCount === 3 && " One coloring book for the set."}</p>
+                <p>8.5 by 11 inches, black and white. It comes with the book or in its own envelope.</p>
+                <button type="button" className="button primary" onClick={() => { update("coloring_book", true); setShowColoring(false); }} style={{ marginTop: 8 }}>{state.coloring_book ? "Got it" : `Add it for ${tag(coloring.cents)}`}</button>
+              </div>
+            </div>
+          )}
 
           {showReadAlongInfo && (
             <div className="modal-overlay" onClick={() => setShowReadAlongInfo(false)} role="dialog" aria-modal="true" aria-label="About the grown-up line">
@@ -1164,16 +1199,16 @@ export default function OrderForm() {
           <p className="summary-eyebrow">Your order</p>
           <h3 className="summary-product">{product.name}</h3>
           <p className="summary-price">
-            {hasCode ? "Free" : extras.cents ? `$${total}` : product.priceLabel}
+            {hasCode ? "Free" : extras.cents ? total : product.priceLabel}
           </p>
           {before && before !== product.id && <p className="summary-billed">Upgraded. <button type="button" className="linkish" onClick={() => { update("product", before); setBefore(null); }}>Undo</button></p>}
           {extras.rows.map((r) => (
-            <p key={r.name} className="summary-billed">+ {hasCode ? "" : `$${(r.cents * r.quantity) / 100} `}{r.name.toLowerCase()}{r.quantity > 1 && ` x${r.quantity}`}
+            <p key={r.name} className="summary-billed">+ {hasCode ? "" : `${money(r.cents * r.quantity)} `}{r.name === GO_FISH.name ? r.name : r.name.toLowerCase()}{r.quantity > 1 && ` x${r.quantity}`}
               {r.name === DIGITAL_COPY.name && <> <button type="button" className="linkish" onClick={() => update("digital_copy", false)}>Remove</button></>}
+              {([[COLORING_BOOK.name, "coloring_book"], [GO_FISH.name, "go_fish"], [FUN_PACK.name, "fun_pack"]] as const).map(([name, key]) => r.name === name && <span key={key}> <button type="button" className="linkish" onClick={() => update(key, false)}>Remove</button></span>)}
               {r.name === READ_ALONG.name && <> <button type="button" className="linkish" onClick={() => update("parent_read_along", false)}>Remove</button></>}
             </p>
           ))}
-          {state.gift_card && !isDigital && <p className="summary-billed">+ card to give now, free <a href="/gift-card" target="_blank" rel="opener" onClick={saveCard}>See it</a> <button type="button" className="linkish" onClick={() => update("gift_card", false)}>Remove</button></p>}
           {product.cadence !== "one_time" && <p className="summary-billed">First season $89, then $69 each season · cancel any time</p>}
           {product.perBookLabel && !hasCode && <p className="summary-per">{product.perBookLabel}</p>}
           <hr />
@@ -1191,7 +1226,7 @@ export default function OrderForm() {
           {(state.photos.length + state.theme_photos.length) > 0 && (
             <p className="summary-row"><strong>Photos:</strong> {state.photos.length + state.theme_photos.length} attached</p>
           )}
-          {!isDigital && <p className="summary-shipping"><span aria-hidden="true">&#10004;</span> Free: US shipping, a gift message inside the book, and <a href="/word-cards" target="_blank" rel="noopener">Go Fish cards to print</a> with words from the story</p>}
+          {!isDigital && <p className="summary-shipping"><span aria-hidden="true">&#10004;</span> Free: US shipping, and a gift message inside the book</p>}
           {!isDigital && <p className="summary-row">Made to order. Most books arrive about {SHIPS_WITHIN} after you order.</p>}
         </div>
         {upgrades.length > 0 && (
@@ -1199,7 +1234,7 @@ export default function OrderForm() {
             <p className="summary-eyebrow">Make it even better</p>
             {upgrades.map((u) => (
               <button key={u.name} type="button" onClick={() => { track("Order: tapped an upgrade", { upgrade: u.name }); u.go(); }}>
-                <span><b>{u.name}</b><small>{u.note}</small></span><strong>{u.cents ? `+$${u.cents / 100}` : "Free"}</strong>
+                <span><b>{u.name}</b><small>{u.note}</small></span><strong>{u.cents ? `+${money(u.cents)}` : "Free"}</strong>
               </button>
             ))}
           </div>

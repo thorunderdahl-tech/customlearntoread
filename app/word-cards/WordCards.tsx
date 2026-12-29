@@ -6,6 +6,7 @@ import Link from "next/link";
 import { track } from "@vercel/analytics";
 import { INK, type Ink } from "@/lib/covers";
 import { pagesPdf } from "@/lib/pagesPdf";
+import { sampleMark } from "@/lib/sampleMark";
 import { deck, readCardsLink, type Card } from "@/lib/wordCards";
 
 // The same easy-to-read letters as the word page in the book.
@@ -133,7 +134,7 @@ function drawPage(el: HTMLCanvasElement, cards: Card[], d: Deck, look: Look, sca
   cards.forEach((card, i) => { c.save(); c.translate(X0 + (i % 3) * W, Y0 + Math.floor(i / 3) * H); drawCard(c, card, d, look); c.restore(); });
 }
 
-export default function WordCards() {
+export default function WordCards({ paid, price }: { paid: boolean; price: string }) {
   const [d, setD] = useState<Deck | null>(null);
   const [look, setLook] = useState<Look | null>(null);
   const [busy, setBusy] = useState(false);
@@ -144,11 +145,11 @@ export default function WordCards() {
   const pages = Array.from({ length: Math.ceil(cards.length / 9) }, (_, i) => cards.slice(i * 9, i * 9 + 9));
 
   useEffect(() => {
-    const read = () => { setNote(""); setD(readCardsLink(window.location.hash) || SAMPLE); };
+    const read = () => { setNote(""); setD((paid && readCardsLink(window.location.hash)) || SAMPLE); };
     read();
     window.addEventListener("hashchange", read);
     return () => window.removeEventListener("hashchange", read);
-  }, []);
+  }, [paid]);
 
   useEffect(() => {
     if (!d) return;
@@ -169,12 +170,12 @@ export default function WordCards() {
 
   useEffect(() => {
     if (!d || !look) return;
-    pages.forEach((p, i) => { const el = shown.current[i]; if (el) drawPage(el, p, d, look, 1.4); });
+    pages.forEach((p, i) => { const el = shown.current[i]; if (!el) return; drawPage(el, p, d, look, 1.4); if (!mine) sampleMark(el.getContext("2d")!, 612, 792); });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [d, look]);
 
   async function save() {
-    if (!d || !look) return;
+    if (!d || !look || !mine) return;
     setBusy(true); setNote("");
     try {
       const out: { jpg: Uint8Array; w: number; h: number }[] = [];
@@ -190,7 +191,7 @@ export default function WordCards() {
       a.href = url; a.download = `${d.child} Go Fish cards.pdf`;
       document.body.appendChild(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 60000);
-      track("Word cards: saved", { deck: mine ? "their book" : "sample" });
+      track("Word cards: saved");
       setNote("Saved. Look for \u201cGo Fish cards\u201d in your downloads.");
     } catch { setNote("The cards didn't save. Please try again."); }
     setBusy(false);
@@ -202,15 +203,14 @@ export default function WordCards() {
         <h1 className="painted">{mine ? <>{d!.child}&apos;s <em>Go Fish</em> cards</> : <><em>Go Fish,</em> with words from their book</>}</h1>
         {mine
           ? <p>Every word on these cards is in {d!.child}&apos;s book. Print them, cut them out and play.</p>
-          : <p>Every book comes with free cards to print. Each word on them is one your child reads in the story. These are from Maya&apos;s sample book. Yours will have your child&apos;s name and words.</p>}
-        <button type="button" className="button primary" onClick={() => void save()} disabled={!look || busy}>{busy ? "Making the cards..." : mine ? "Save the cards to print" : "Save the sample to print"}</button>
+          : <p>{price} with any book, to print at home. Each word is one your child reads in the story. These are from Maya&apos;s sample book. Yours will have your child&apos;s name and words.</p>}
+        {mine ? <button type="button" className="button primary" onClick={() => void save()} disabled={!look || busy}>{busy ? "Making the cards..." : "Save the cards to print"}</button> : <Link className="button primary" href="/order">Make their book</Link>}
         {note && <p role="status" style={{ marginTop: 12 }}>{note}</p>}
         <ol>
           <li>Print {pages.length || 5} pages, one side. Thick paper works best.</li>
           <li>Cut on the dashed lines.</li>
           <li>Every word is there twice. Find the pairs!</li>
         </ol>
-        {!mine && <p style={{ marginTop: 20 }}><Link href="/order">Make their book</Link></p>}
       </div>
       <div className="gift-show word-pages">
         {pages.map((_, i) => (

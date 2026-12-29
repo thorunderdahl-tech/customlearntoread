@@ -55,7 +55,7 @@ assert.equal(at(89).do, "keep"); assert.equal(at(90).do, "warn"); assert.equal(a
 assert.equal(photoVerdicts([{ key: U, savedAt: NaN }], [], now)[0].do, "keep", "a date we can't read");
 assert.equal(verdict(300, order({ createdTime: "2026-07-01T00:00:00Z", status: "Abandoned" })), "keep", "from before the rule: a person decides");
 
-// The free Go Fish deck: every word twice, no page with holes, and the link survives an email.
+// The Go Fish deck (paid): every word twice, no page with holes, and the link survives an email.
 const LIST = "far ice sister\nnow play right\nwait skated wide\nwall puck back\nstick held slid\ncalled one want";
 const words = W.cleanWords(LIST);
 assert.equal(words.length, 18);
@@ -68,18 +68,42 @@ for (let n = W.MIN_WORDS; n <= W.MAX_WORDS; n++) {
 }
 assert.equal(W.deck(words).length, 45);
 assert.deepEqual(W.cleanWords("The the  don\u2019t, I 12 <b>cat</b> supercalifragilistic"), ["The", "don't", "I", "b", "cat"]);
-const link = W.cardsLink("Zo\u00eb", words);
+const link = W.cardsLink("Zo\u00eb", words, { id: "rec12345678901234", key: "abc" });
 assert.deepEqual(W.readCardsLink(new URL(link).hash), { child: "Zo\u00eb", words });
-assert.equal(new URL(link).search, "", "the name never reaches a server");
+assert.equal(new URL(link).search, "?o=rec12345678901234&k=abc", "the name and words never reach a server");
 assert.equal(W.readCardsLink("#n=Mia"), null);
 {
-  const at = (f, kind) => emailDrafts({ "Child name": "Mia", ...f }).find((d) => d.kind === kind).body;
+  const draft = (f, kind) => emailDrafts({ "Child name": "Mia", "Order id": "rec12345678901234", "Print key": "abc", ...f }).find((d) => d.kind === kind);
+  const at = (f, kind) => draft({ "Add-ons": "Go Fish cards", ...f }, kind).body;
+  const decks = (t) => (t.match(/word-cards\?o=rec12345678901234&k=abc#/g) || []).length;
   const one = at({ "Book words": LIST.replace("\nwall", "\n\nwall") }, "shipped");
-  assert.equal(one.split("/word-cards#").length, 2, "a gap in one book's list doesn't lose words");
-  assert.deepEqual(W.readCardsLink(new URL(/https:\S+word-cards#\S+/.exec(one)[0]).hash).words, words);
-  assert.equal(at({ Product: "Paperback Set of 3", "Book words": [LIST, LIST, LIST].join("\n\n") }, "shipped").split("/word-cards#").length, 4);
+  assert.equal(decks(one), 1, "a gap in one book's list doesn't lose words");
+  assert.deepEqual(W.readCardsLink(new URL(/https:\S+word-cards\S+/.exec(one)[0]).hash).words, words);
+  assert.equal(decks(at({ Product: "Paperback Set of 3", "Book words": [LIST, LIST, LIST].join("\n\n") }, "shipped")), 3);
   assert.ok(!at({}, "shipped").includes("word-cards") && !unfinished(at({}, "shipped")));
   assert.ok(unfinished(at({}, "cards")) && !unfinished(at({ "Book words": LIST }, "cards")));
+  // Nobody gets a print link they didn't pay for, and everybody who paid does.
+  assert.ok(!/word-cards|fun-pack|gift-card/.test(emailDrafts({ "Child name": "Mia", "Book words": LIST }).map((d) => d.body).join()), "nothing bought, nothing sent");
+  assert.ok(!draft({ "Add-ons": "Digital copy" }, "pack") && !draft({}, "cards"));
+  const pack = /https:\S+/.exec(draft({ "Add-ons": "Printable fun pack", "Theme 1": "Hockey", "Theme 2": "dogs" }, "received").body)[0];
+  assert.equal(pack, "https://customlearntoread.com/fun-pack?o=rec12345678901234&k=abc#n=Mia&l=Hockey%2C+dogs");
+}
+{
+  // What a family pays, what Stripe charges and what the order says agree for every mix of extras.
+  const P = await load("lib/products.ts");
+  const keys = ["digitalCopy", "readAlong", "coloringBook", "goFish", "funPack"];
+  for (let m = 0; m < 32; m++) for (const people of [0, 1, 2]) {
+    const x = { ...Object.fromEntries(keys.map((k, i) => [k, !!(m & (1 << i))])), people }, e = P.priceExtras(x);
+    assert.deepEqual(P.extrasFrom(e.label), x, e.label);
+    assert.equal(e.cents, e.lineItems.reduce((t, l) => t + l.quantity * l.price_data.unit_amount, 0));
+  }
+  assert.equal(P.priceExtras({ goFish: true, funPack: true }).cents, 998);
+  assert.equal(P.coloringPrice(new Date("2027-04-01T04:00:00Z")).cents, 1499, "still March 31 in Minnesota");
+  assert.deepEqual(P.coloringPrice(new Date("2027-04-01T06:00:00Z")), { cents: 1999, note: "" });
+  assert.equal(P.money(4900) + P.money(1499) + P.money(5398), "$49$14.99$53.98");
+  const F = await load("lib/favorites.ts");
+  for (const [t, want] of [["Hockey", "ice-hockey"], ["our dog Bella", "dog-face"], ["Football", "american-football"], ["ice skating", "ice-skate"], ["dirt bikes", "motorcycle"], ["trucks", "delivery-truck"], ["fire trucks", "fire-engine"]]) assert.ok(F.favoritePictures(t).includes(want), t);
+  assert.equal(F.favoritePictures("zzz").length, 3);
 }
 
 // The agreement.
@@ -119,7 +143,7 @@ const [p] = cleanPeople('```json\n{"people":[{"where":"front left","hair":"brown
 assert.deepEqual(p, { where: "front left", hair: "brown b>".replace(">", "").trim(), eyes: "", skin_tone: "fair", glasses: "", clothing: "" });
 assert.equal(trackingLink("javascript:alert(1)"), "");
 // The ready-to-send emails: every one is filled in, safe to show, and never goes out with a blank left in it.
-for (const f of [{}, { "Child name": "Mia", "Parent name": "Ana Ruiz", Product: "Paperback Set of 3", "Add-ons": "Digital copy", "Preview first": "Yes", "Tracking link": "https://t.co/1" }])
+for (const f of [{}, { "Child name": "Mia", "Parent name": "Ana Ruiz", Product: "Paperback Set of 3", "Add-ons": "Digital copy, Go Fish cards, Printable fun pack", "Order id": "rec1", "Print key": "k", "Preview first": "Yes", "Tracking link": "https://t.co/1" }])
   for (const d of emailDrafts(f)) {
     assert.ok(d.subject && d.body && d.label && d.when, d.kind);
     assert.ok(!/undefined|null|NaN/.test(d.subject + d.body), d.kind);

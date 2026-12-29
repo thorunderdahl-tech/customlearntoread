@@ -160,7 +160,19 @@ export const productByName = (name: string): Product | undefined =>
 // Optional extras offered on the final order step. Priced inline at checkout via
 // Stripe `price_data`, so no extra Stripe Price IDs are needed. All add-ons are
 // one-time charges and only appear for one-time orders (not the monthly club).
-export type AddOnId = "digital_copy" | "read_along" | "extra_character" | "rush";
+export type AddOnId = "digital_copy" | "read_along" | "extra_character" | "rush" | "coloring_book" | "go_fish" | "fun_pack";
+
+/** $5, $14.99. Never $14.990000002. */
+export const money = (cents: number) => `$${cents % 100 ? (cents / 100).toFixed(2) : cents / 100}`;
+
+/** The coloring book starts at an introductory price, and goes to its regular price by itself the day after `through`.
+ * We say "intro price", never "was $19.99" or "on sale", because it has never sold for $19.99. The higher price has to
+ * really happen (16 CFR 233.1 and 233.5), so move `through` later only if you mean it, and don't keep moving it. */
+const COLORING = { intro: 1499, regular: 1999, through: "2027-03-31", throughWords: "March 31" };
+export function coloringPrice(now = new Date()) {
+  const intro = now.toLocaleDateString("en-CA", { timeZone: "America/Chicago" }) <= COLORING.through;
+  return { cents: intro ? COLORING.intro : COLORING.regular, note: intro ? `Intro price ${money(COLORING.intro)} through ${COLORING.throughWords}. Then ${money(COLORING.regular)}.` : "" };
+}
 
 export type AddOn = {
   id: AddOnId;
@@ -194,6 +206,30 @@ export const ADDONS: AddOn[] = [
     priceLabel: "+$15",
   },
   {
+    id: "coloring_book",
+    name: "Matching coloring book",
+    blurb: "24 big pages to color, trace and solve, all about your child and what they love. Mazes, matching, sight words and more, at their reading level. Printed and mailed to you.",
+    get priceCents() { return coloringPrice().cents; },
+    get priceLabel() { return `+${money(coloringPrice().cents)}`; },
+    physicalOnly: true,
+  },
+  {
+    id: "go_fish",
+    name: "Go Fish cards",
+    blurb: "A deck to print at home, made from the words in their book. We email it when the book ships.",
+    priceCents: 499,
+    priceLabel: "+$4.99",
+    physicalOnly: true,
+  },
+  {
+    id: "fun_pack",
+    name: "Printable fun pack",
+    blurb: "A reading certificate, four bookmarks and a reading path to color, with their name and favorite things. Plus a card to give now. Print it today.",
+    priceCents: 499,
+    priceLabel: "+$4.99",
+    physicalOnly: true,
+  },
+  {
     id: "rush",
     name: "Rush production",
     blurb: "Jump to the front of the queue — your book is designed first.",
@@ -208,13 +244,18 @@ export const EXTRA_CHARACTER = ADDONS.find((a) => a.id === "extra_character")!;
 export const MAX_EXTRA_PEOPLE = 2; // your child, plus a second and a third character
 export const DIGITAL_COPY = ADDONS.find((a) => a.id === "digital_copy")!;
 
-export type Extras = { digitalCopy?: boolean; readAlong?: boolean; people?: number };
+export const COLORING_BOOK = ADDONS.find((a) => a.id === "coloring_book")!;
+export const GO_FISH = ADDONS.find((a) => a.id === "go_fish")!;
+export const FUN_PACK = ADDONS.find((a) => a.id === "fun_pack")!;
+
+export type Extras = { digitalCopy?: boolean; readAlong?: boolean; people?: number; coloringBook?: boolean; goFish?: boolean; funPack?: boolean };
 /** Turns the ticked extras into what the family pays, what Stripe charges and what the order says. One place, so they agree. */
 export function priceExtras(x: Extras) {
   const people = Math.max(0, Math.min(MAX_EXTRA_PEOPLE, Math.floor(Number(x.people) || 0)));
   const rows = [
     ...(x.digitalCopy ? [{ name: DIGITAL_COPY.name, cents: DIGITAL_COPY.priceCents, quantity: 1 }] : []),
     ...(x.readAlong ? [{ name: READ_ALONG.name, cents: READ_ALONG.priceCents, quantity: 1 }] : []),
+    ...[x.coloringBook && COLORING_BOOK, x.goFish && GO_FISH, x.funPack && FUN_PACK].flatMap((a) => (a ? [{ name: a.name, cents: a.priceCents, quantity: 1 }] : [])),
     ...(people ? [{ name: EXTRA_CHARACTER.name, cents: EXTRA_CHARACTER.priceCents, quantity: people }] : []),
   ];
   return {
@@ -228,7 +269,7 @@ export function priceExtras(x: Extras) {
 export function extrasFrom(addOns: unknown): Extras {
   const t = String(addOns || "");
   const m = t.match(new RegExp(`${EXTRA_CHARACTER.name}(?: x(\\d))?`));
-  return { digitalCopy: t.includes(DIGITAL_COPY.name), readAlong: t.includes(READ_ALONG.name), people: m ? Number(m[1] || 1) : 0 };
+  return { digitalCopy: t.includes(DIGITAL_COPY.name), readAlong: t.includes(READ_ALONG.name), coloringBook: t.includes(COLORING_BOOK.name), goFish: t.includes(GO_FISH.name), funPack: t.includes(FUN_PACK.name), people: m ? Number(m[1] || 1) : 0 };
 }
 export const hasDigitalCopy = (addOns: unknown): boolean => String(addOns || "").includes(DIGITAL_COPY.name);
 

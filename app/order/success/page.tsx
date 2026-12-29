@@ -1,29 +1,45 @@
-import { SHIPPING_NOTE } from "@/lib/products";
+import { getOrderRecord } from "@/lib/airtable";
+import { printKey } from "@/lib/auth";
+import { extrasFrom, SHIPPING_NOTE } from "@/lib/products";
+import { getStripe } from "@/lib/stripe";
+import { packLink } from "@/lib/wordCards";
 import ClearDraft from "./ClearDraft";
 import UpsellOffers from "./UpsellOffers";
 
+export const dynamic = "force-dynamic";
 export const metadata = {
   title: "Order received",
 };
 
-export default function SuccessPage({
-  searchParams,
-}: {
-  searchParams: { rla?: string; pid?: string; oid?: string; addon?: string; ff?: string; dc?: string; card?: string };
-}) {
+type Query = { rla?: string; pid?: string; oid?: string; addon?: string; ff?: string; dc?: string; session_id?: string };
+
+/** The link to print the fun pack, only when this order really paid for one. The name and favorite things come from the order. */
+async function packToPrint(q: Query): Promise<{ link: string; has: string }> {
+  let has = "";
+  try {
+    let id = "", paidFor = "";
+    if (q.session_id) {
+      const s = await getStripe().checkout.sessions.retrieve(q.session_id);
+      if (s.payment_status === "unpaid") return { link: "", has };
+      id = s.metadata?.airtable_record_id || ""; has = paidFor = s.metadata?.add_ons || "";
+    } else if (q.ff === "1" && q.oid) id = q.oid;
+    if (!/^rec\w{14}$/.test(id)) return { link: "", has };
+    const f = (await getOrderRecord(id))?.fields;
+    if (!f) return { link: "", has };
+    if (!q.session_id) paidFor = f.Status === "Paid" ? String(f["Add-ons"] || "") : "";
+    if (!extrasFrom(paidFor).funPack) return { link: "", has };
+    return { has, link: packLink(String(f["Child name"] || ""), ["Theme 1", "Theme 2", "Theme 3"].map((k) => f[k]).filter(Boolean).join(", "), { id, key: await printKey(id) }, "") };
+  } catch (e: any) {
+    console.error("fun pack link:", e?.message || e); // The email has it too.
+    return { link: "", has };
+  }
+}
+
+export default async function SuccessPage({ searchParams }: { searchParams: Query }) {
   const readAlong = searchParams?.rla === "1";
   const addonDone = searchParams?.addon === "done";
   const friendsOrder = searchParams?.ff === "1"; // friends & family code — no payment, no receipt email
-  // First thing on the page if they asked for the card on the order form, further down if not.
-  const giftCard = (
-    <>
-      <h2>{searchParams?.card === "1" ? "Your card is ready" : "Is it a gift?"}</h2>
-      <p>
-        Print a card with their name on it, so you have something to hand over while we make the book.
-      </p>
-      <p><a className="button secondary" href="/gift-card">{searchParams?.card === "1" ? "Open and print the card" : "Make the gift card"}</a></p>
-    </>
-  );
+  const { link: pack, has } = await packToPrint(searchParams || {});
   return (
     <div className="center-narrow">
       <ClearDraft />
@@ -45,9 +61,13 @@ export default function SuccessPage({
       {addonDone && (
         <p><strong>Your add-on is confirmed too</strong> — it&apos;s attached to this order.</p>
       )}
-      {searchParams?.card === "1" && giftCard}
+      {pack && <>
+        <h2>Your fun pack is ready</h2>
+        <p>A certificate, bookmarks, a reading path and a card to give now. The link is in your email too.</p>
+        <p><a className="button primary" href={pack}>Open and print it</a></p>
+      </>}
       {!addonDone && !friendsOrder && searchParams?.pid && (
-        <UpsellOffers productId={searchParams.pid} orderId={searchParams?.oid || ""} hasCopy={searchParams?.dc === "1"} />
+        <UpsellOffers productId={searchParams.pid} orderId={searchParams?.oid || ""} has={has} />
       )}
       {readAlong && (
         <p>
@@ -55,17 +75,12 @@ export default function SuccessPage({
           to read aloud, next to your child&apos;s own line.
         </p>
       )}
-      {searchParams?.card !== "1" && giftCard}
       <h2>What happens next</h2>
       <p>
         {SHIPPING_NOTE}{" "}
         We&apos;ll email you when a printed book ships. If you asked to see two
         finished pictures first, we&apos;ll email those before we make the rest,
         so allow extra time.
-      </p>
-      <p>
-        When the book ships, that email also has your free{" "}
-        <a href="/word-cards">Go Fish cards to print</a>, made from the words in the story.
       </p>
       <h2>Need to change something?</h2>
       {friendsOrder ? (

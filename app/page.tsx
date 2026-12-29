@@ -1,6 +1,6 @@
 import Link from "next/link";
 import Image from "next/image";
-import { DIGITAL_COPY, FOR_SALE, READ_ALONG, SHIPPING_NOTE } from "@/lib/products";
+import { DIGITAL_COPY, FOR_SALE, FUN_PACK, money, READ_ALONG, SHIPPING_NOTE } from "@/lib/products";
 import { Levels, NameAndLoves, Shop, type Plan } from "./HomeParts";
 import "./home.css";
 
@@ -135,7 +135,7 @@ export default function Home() {
           <details>
             <summary>It&apos;s a gift. Will I have something to hand over?</summary>
             <p>
-              Yes. Print our free <Link href="/gift-card">gift card</Link> with their name on it and
+              Yes. Add the <Link href="/fun-pack">printable fun pack</Link> for {money(FUN_PACK.priceCents)}. It has a card with their name on it, so print that and
               give them that while we make the book.
             </p>
           </details>

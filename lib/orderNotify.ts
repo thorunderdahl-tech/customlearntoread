@@ -1,4 +1,5 @@
 import { Resend } from "resend";
+import { withPrintKey } from "@/lib/printKey";
 import { emailDrafts, emailHtml } from "@/lib/orderEmails";
 
 function field(label: string, value?: string) {
@@ -76,7 +77,7 @@ export async function sendNewOrderEmails(meta: Record<string, string>, opts: { o
     console.error("owner order email failed", (e as Error)?.message);
   }
   if (meta.parent_email) {
-    const d = emailDrafts({ "Child name": meta.child_name, "Parent name": meta.parent_name, Product: meta.product_name, "Preview first": meta.preview_first, "Add-ons": meta.add_ons, "Consent record": meta.consent_record })[0];
+    const d = emailDrafts({ ...(await withPrintKey({ id: meta.airtable_record_id || "", fields: {} })), "Theme 1": meta.theme_1, "Theme 2": meta.theme_2, "Theme 3": meta.theme_3, "Child name": meta.child_name, "Parent name": meta.parent_name, Product: meta.product_name, "Preview first": meta.preview_first, "Add-ons": meta.add_ons, "Consent record": meta.consent_record })[0];
     try {
       const { error } = await resend.emails.send({ from, to: meta.parent_email, reply_to: owners, subject: d.subject, html: emailHtml(d.body), text: d.body });
       done.family = !error;
