@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { FOR_SALE, SHIPPING_NOTE } from "@/lib/products";
+import { FOR_SALE, SHIPPING_NOTE, SHIPS_WITHIN } from "@/lib/products";
 import { LandingHero } from "../../HomeParts";
 import "../../home.css";
 import { POPULAR_NAMES, nameToSlug, slugToDisplayName } from "@/lib/names";
@@ -80,7 +80,7 @@ export default function PersonalizedBookForName({ params }: { params: { name: st
         <LandingHero
           title={`A book where ${name} is the hero`}
           sub={`Their name, their look and the things they love, in words picked for their reading level.`}
-          foot={`From $${fromPrice.toFixed(0)}. 32 color pages. Free US shipping.`}
+          foot={`From $${fromPrice.toFixed(0)}. 32 color pages. Free US shipping. Allow about ${SHIPS_WITHIN}.`}
           coverKey="dinosaurs" child={name} choose
         />
       </div>

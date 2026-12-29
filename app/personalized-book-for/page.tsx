@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import "../home.css";
 import Link from "next/link";
 import { LandingHero } from "../HomeParts";
+import { SHIPS_WITHIN } from "@/lib/products";
 import { POPULAR_NAMES, nameToSlug } from "@/lib/names";
 
 const siteUrl =
@@ -19,7 +20,7 @@ export default function PersonalizedBooksIndex() {
   return (
     <>
       <div className="ap" id="top">
-        <LandingHero title={<>A book with their <em>name</em> on it</>} foot="From $49. 32 color pages. Free US shipping." coverKey="dinosaurs" choose />
+        <LandingHero title={<>A book with their <em>name</em> on it</>} foot={`From $49. 32 color pages. Free US shipping. Allow about ${SHIPS_WITHIN}.`} coverKey="dinosaurs" choose />
       </div>
 
       <section className="section">

@@ -13,7 +13,7 @@ import type { Look } from "@/lib/photoLook";
 import { MAX_CHILD_PHOTOS, MAX_THEME_PHOTOS, parsePhotoRef } from "@/lib/photos";
 import { CONSENT_VERSION, consentProblem, takesPhotos, thingsProblem } from "@/lib/photoConsent";
 import { IDEAS, splitLoves, topicNudge } from "@/lib/orderIdeas";
-import PhotoAgreement, { PhotoInfo, readyForThings, ThingsAgreement } from "./PhotoAgreement";
+import PhotoAgreement, { PhotoStart, signProblem, signThingsProblem, ThingsAgreement } from "./PhotoAgreement";
 
 type LookKey = "hair" | "eyes" | "skin_tone" | "glasses" | "clothing" | "photo_note";
 const LOOK_KEYS: LookKey[] = ["hair", "eyes", "skin_tone", "glasses", "clothing", "photo_note"];
@@ -201,7 +201,7 @@ export default function OrderForm() {
   const [step, setStep] = useState(1);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [showPhotoInfo, setShowPhotoInfo] = useState(false);
+  const [asking, setAsking] = useState<"" | "photos" | "theme_photos">(""); // which photo agreement is open
   const [showReadAlongInfo, setShowReadAlongInfo] = useState(false);
   const [showColoring, setShowColoring] = useState(false);
   const [editLook, setEditLook] = useState(false);
@@ -427,10 +427,15 @@ export default function OrderForm() {
       const d = await res.json().catch(() => ({}));
       if (!res.ok || !d.ok) throw new Error(d.error || "We couldn't save that. Please try again.");
       setState((s) => (things ? { ...s, things_agreed: CONSENT_VERSION } : { ...s, agreed: CONSENT_VERSION }));
+      setAsking("");
       return true;
     } catch (e: any) { setError(e?.message || "We couldn't save that. Please try again."); setErrorAt(at); return false; }
     finally { setSigning(false); }
   }
+
+  const openAgreement = (which: "photos" | "theme_photos") => { setError(null); setErrorAt(""); setAsking(which); };
+  /** An answer in the photo agreement. It clears the message about what was missing. */
+  const answer = (change: Partial<typeof state>) => { if (error) { setError(null); setErrorAt(""); } setState((s) => ({ ...s, ...change })); };
 
   /** Takes the photos of the child off the form and out of our storage, for example when the answers change. */
   function undoAgreement() {
@@ -721,12 +726,12 @@ export default function OrderForm() {
                 <p className="draw-title">How should we draw {state.child_name.trim() || "your child"}?</p>
                 {!state.photos.length && <>
                   <div className="draw-pick" role="group" aria-label="How should we draw them?">
-                    <button type="button" aria-pressed={state.draw === "photos"} onClick={() => update("draw", "photos")}><b>Add photos</b><small>For the closest likeness. A parent or guardian signs first.</small></button>
+                    <button type="button" aria-pressed={state.draw === "photos"} onClick={() => update("draw", "photos")}><b>Add photos</b><small>For the closest likeness.</small></button>
                     <button type="button" aria-pressed={state.draw === "words"} onClick={() => update("draw", "words")}><b>Just describe them</b><small>A few taps. No photo needed.</small></button>
                   </div>
                 </>}
                 {showPhotos && !state.photos.length && <p className="photo-count"><strong>More photos, closer likeness.</strong> We suggest 3 with different expressions, and you can add up to {MAX_CHILD_PHOTOS}.</p>}
-                {showPhotos && !mayUpload && <PhotoAgreement child={state.child_name.trim()} state={state} update={(change) => { if (error) { setError(null); setErrorAt(""); } setState((s) => ({ ...s, ...change })); }} onFiles={(f) => void handleFiles(f)} onWhy={() => setShowPhotoInfo(true)} onDescribe={() => update("draw", "words")} busy={signing || uploading} problem={problem("sign")} />}
+                {showPhotos && !mayUpload && <PhotoStart label={`Add a photo of ${state.child_name.trim() || "your child"}`} note="A parent or guardian signs a short agreement first." onOpen={() => openAgreement("photos")} describe={noPhotos ? { child: state.child_name.trim() || "your child", onDescribe: () => update("draw", "words") } : undefined} />}
                 {showPhotos && mayUpload && <>
                 <div className="photo-thumbs">
                   {state.photos.map((url, i) => (
@@ -765,7 +770,7 @@ export default function OrderForm() {
                     <p className="hint">Recent photos, with no hat or sunglasses. Please crop out everyone except {state.child_name.trim() || "your child"}.</p>
                   </div>
                 )}
-                <p className="hint">You signed our photo agreement. Not right? <button type="button" className="linkish" onClick={undoAgreement}>Undo it and remove my photos</button></p>
+                <p className="hint">You signed our <a className="linkish" href="/photo-policy" target="_blank" rel="noopener">photo agreement</a>. Not right? <button type="button" className="linkish" onClick={undoAgreement}>Undo it and remove my photos</button></p>
                 </>}
                 {reading === "waiting" && (
                   <p className="look-note waiting" role="status">Looking at the photo. This takes a few seconds, and you can keep going.</p>
@@ -929,9 +934,9 @@ export default function OrderForm() {
                 <p className="photo-upload-label">Photos of the things they love (optional, up to 3)</p>
                 <p className="photo-upload-hint">A pet, a favorite toy or a place? Add a photo and we can draw that one.</p>
                 {noPhotos ? <p className="hint">We can&apos;t take photos for this order. Tell us about them in the box above.</p> : <>
-                {!mayUploadThings && <ThingsAgreement state={state} update={(change) => { if (error) { setError(null); setErrorAt(""); } setState((s) => ({ ...s, ...change })); }} problem={problem("things")} />}
+                {!mayUploadThings && <PhotoStart label="Add a photo" note="You sign first that no people are in it." onOpen={() => openAgreement("theme_photos")} />}
                 {mayUploadThings && problem("things")}
-                {(mayUploadThings || readyForThings(state)) && <div className="photo-thumbs">
+                {mayUploadThings && <div className="photo-thumbs">
                   {state.theme_photos.map((url, i) => (
                     <div key={url} className="photo-thumb">
                       <Image src={url} width={140} height={140} alt={`Theme reference photo ${i + 1}`} unoptimized />
@@ -1105,7 +1110,7 @@ export default function OrderForm() {
                 </label>
                 <p className="hint">
                   We have kids too. We use what you share only for this book, and we show nothing publicly.{" "}
-                  <button type="button" className="linkish" onClick={() => setShowPhotoInfo(true)}>How we use photos</button>
+                  <a href="/photo-policy" target="_blank" rel="noopener">How we use photos</a>
                 </p>
               </div>
             </div>
@@ -1224,7 +1229,8 @@ export default function OrderForm() {
             </>
           )}
 
-          {showPhotoInfo && <PhotoInfo onClose={() => setShowPhotoInfo(false)} />}
+          {asking === "photos" && <PhotoAgreement child={state.child_name.trim()} state={state} update={answer} onFiles={(f) => void handleFiles(f)} onMissing={() => { setError(signProblem(state)); setErrorAt("sign"); }} onDescribe={() => { setAsking(""); update("draw", "words"); }} onClose={() => setAsking("")} busy={signing || uploading} problem={problem("sign")} />}
+          {asking === "theme_photos" && <ThingsAgreement state={state} update={answer} onFiles={(f) => void handleFiles(f, "theme_photos")} onMissing={() => { setError(signThingsProblem(state)); setErrorAt("things"); }} onClose={() => setAsking("")} busy={signing || uploading} problem={problem("things")} />}
 
           {showColoring && (
             <div className="modal-overlay" onClick={() => setShowColoring(false)} role="dialog" aria-modal="true" aria-label="About the coloring book">

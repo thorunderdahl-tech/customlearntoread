@@ -942,7 +942,7 @@ details[open] summary { margin-bottom: 8px; }
   gap: 4px;
 }
 .photo-add:hover { background: var(--tint); }
-.photo-add span:first-child {
+.photo-add > span[aria-hidden] {
   font-size: 1.8rem;
   font-weight: 300;
   color: var(--blue);
@@ -1296,24 +1296,29 @@ label.offer { cursor: pointer; }
 .offer small { display: block; margin-top: 3px; font-size: .92rem; line-height: 1.45; color: var(--muted); }
 
 /* The photo agreement, signed before any upload */
-.photo-agree { display: grid; gap: 14px; }
-.photo-agree .check-row span { line-height: 1.5; }
-.photo-agree .button { justify-self: start; }
+.photo-start { display: grid; gap: 8px; }
+.photo-start p { margin: 0; }
+.photo-start .photo-add { width: 100%; height: auto; min-height: 96px; font: inherit; }
+.modal-card.photo-agree { display: grid; gap: 16px; max-width: 520px; outline: none; }
+.modal-card.photo-agree { padding-top: 0; }
+.agree-head { position: sticky; top: 0; z-index: 1; display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: 0 calc(-1 * clamp(20px, 3vw, 32px)); padding: 16px clamp(20px, 3vw, 32px) 12px; background: var(--paper); border-bottom: 1px solid var(--line); }
+.agree-head .modal-close { position: static; flex: none; }
+.photo-agree h3 { margin: 0; font-size: 1.35rem; line-height: 1.25; }
 .photo-agree p { margin: 0; }
-.photo-agree a, .agree a { color: var(--blue, #1f62ae); text-decoration: underline; font-weight: 700; }
-
-.photo-agree a, .photo-info a { color: var(--blue); }
-.agree-item .check-row { font-size: .95rem; }
-.photo-agree .fine { margin: 6px 0 0; font-size: .86rem; font-style: italic; line-height: 1.5; color: var(--muted); }
-.agree-item .fine { padding-left: 28px; }
-.photo-agree .fine .linkish { font-style: normal; padding: 0; }
+.photo-agree a, .agree a { color: var(--blue); text-decoration: underline; font-weight: 700; }
+.photo-agree .check-row { font-size: 1rem; }
+.photo-agree .check-row span { line-height: 1.5; }
+.photo-agree .fine { font-size: .92rem; line-height: 1.5; color: var(--muted); }
+.agree-item .fine { margin-top: 6px; padding-left: 28px; }
 .signature input { border: 0; border-bottom: 2px solid var(--ink); border-radius: 0; background: none; font-style: italic; font-size: 1.25rem; padding: 8px 2px; }
-.signature + .fine { margin-top: -6px; }
-.photo-soon { border: 2px dashed var(--line); border-radius: 12px; padding: 18px; text-align: center; color: var(--muted); font-size: .92rem; }
+.signature + .fine { margin-top: -8px; }
+.sign-pick { width: 100%; min-height: 52px; justify-content: center; text-align: center; cursor: pointer; }
+.sign-pick:focus-within { outline: 3px solid var(--blue); outline-offset: 3px; }
+.sign-pick.busy { opacity: .7; }
+.photo-agree .more { font-size: .95rem; line-height: 1.5; }
+.photo-agree .more p { margin-top: 10px; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); border: 0; }
 .photo-add:focus-within { outline: 3px solid var(--blue); outline-offset: 2px; }
-.photo-info h3 { margin-top: 0; } .photo-info h4 { margin: 16px 0 2px; } .photo-info p { margin: 0 0 8px; line-height: 1.5; }
-.photo-info .more { margin: 14px 0; font-size: .92rem; } .photo-info ol { padding-left: 20px; line-height: 1.5; }
 
 /* Photos or words, and one book or three */
 .photo-first { display: grid; gap: 14px; }
@@ -1409,3 +1414,5 @@ body:has(.form-section) .footer-signup, body:has(.form-section) .nav-cta-small, 
 .look-taps .dots { gap: 2px; } .look-taps .dots button { flex: 1 1 0; max-width: 46px; min-width: 0; height: 44px; padding: 0; border: 0; background: none; box-shadow: none; display: grid; place-items: center; } .look-taps .dots i { width: min(100% - 6px, 34px); aspect-ratio: 1; border-radius: 50%; border: 1px solid #0002; } .look-taps .dots button[aria-pressed="true"] i { box-shadow: 0 0 0 2px #fff, 0 0 0 5px var(--blue); width: min(100% - 12px, 30px); }
 .level-pick legend .hint { display: block; font-weight: 400; margin-top: 2px; } .level-pick small { display: block; color: var(--muted); font-size: .86rem; font-weight: 400; }
 .see-first .hint { display: block; font-weight: 400; } .ship-line { text-align: center; margin: 14px 0; }
+
+.photo-first .hint .linkish { text-align: left; }

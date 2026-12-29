@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { FOR_SALE, SHIPPING_NOTE } from "@/lib/products";
+import { FOR_SALE, SHIPPING_NOTE, SHIPS_WITHIN } from "@/lib/products";
 import { LandingHero } from "../../HomeParts";
 import "../../home.css";
 import { TOPICS, cleanPlace, topicBySlug } from "@/lib/topics";
@@ -38,7 +38,7 @@ export default function TopicPage({ params, searchParams }: Props) {
   return (
     <>
       <div className="ap" id="top">
-        <LandingHero title={headline} sub={t.lead} foot={`From $${from.toFixed(0)}. 32 color pages. Free US shipping.`} coverKey={t.cover} />
+        <LandingHero title={headline} sub={t.lead} foot={`From $${from.toFixed(0)}. 32 color pages. Free US shipping. Allow about ${SHIPS_WITHIN}.`} coverKey={t.cover} />
       </div>
 
       <section className="promise">

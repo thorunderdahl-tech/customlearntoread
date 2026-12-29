@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import FooterSignup from "./components/FooterSignup";
 import CameFrom from "./components/CameFrom";
 import Visits from "./components/Visits";
 import SiteHeader from "./components/SiteHeader";
@@ -50,7 +49,6 @@ export default function RootLayout({
         <SiteHeader />
         <main>{children}</main>
         <footer className="site-footer">
-          <FooterSignup />
           <p>CustomLearnToRead. Books that star your child, from a Minnesota family.</p>
           <p className="fine-print">
             <a href="/privacy">Privacy</a> &middot; <a href="/photo-policy">Photos</a> &middot; <a href="/terms">Terms</a> &middot;{" "}
