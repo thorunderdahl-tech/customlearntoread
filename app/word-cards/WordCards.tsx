@@ -19,7 +19,7 @@ const COLORS: Ink[] = ["blue", "red", "yellow"];
 // Yellow is drawn darker here so a small word still reads on white paper.
 const TONE = ["#1f62ae", "#cf3f32", "#a87400"];
 
-const SAMPLE = { child: "Maya", words: "far ice sister now play right wait skated wide wall puck back stick held slid called one want".split(" ") };
+const SAMPLE = { child: "Charlotte", words: "far ice sister now play right wait skated wide wall puck back stick held slid called one want".split(" ") };
 type Deck = { child: string; words: string[] };
 type Look = { reading: string; painted: string; art: HTMLImageElement | null };
 
@@ -158,7 +158,7 @@ export default function WordCards({ paid, price }: { paid: boolean; price: strin
       try {
         const letters = reading.style.fontFamily, title = getComputedStyle(document.documentElement).getPropertyValue("--font-book") || "sans-serif";
         const [art] = await Promise.all([
-          // The girl on the sample is Maya. A real deck never shows a child who isn't them.
+          // The girl on the sample is Charlotte. A real deck never shows a child who isn't them.
           d === SAMPLE ? load("/art/maya-friends.webp") : null,
           letter("400 20px", letters), letter("700 20px", letters), letter("40px", title),
         ]);
@@ -203,7 +203,7 @@ export default function WordCards({ paid, price }: { paid: boolean; price: strin
         <h1 className="painted">{mine ? <>{d!.child}&apos;s <em>Go Fish</em> cards</> : <><em>Go Fish,</em> with words from their book</>}</h1>
         {mine
           ? <p>Every word on these cards is in {d!.child}&apos;s book. Print them, cut them out and play.</p>
-          : <p>{price} with any book, to print at home. Each word is one your child reads in the story. These are from Maya&apos;s sample book. Yours will have your child&apos;s name and words.</p>}
+          : <p>{price} with any book, to print at home. Each word is one your child reads in the story. These are from Charlotte&apos;s sample book. Yours will have your child&apos;s name and words.</p>}
         {mine ? <button type="button" className="button primary" onClick={() => void save()} disabled={!look || busy}>{busy ? "Making the cards..." : "Save the cards to print"}</button> : <Link className="button primary" href="/order">Make their book</Link>}
         {note && <p role="status" style={{ marginTop: 12 }}>{note}</p>}
         <ol>

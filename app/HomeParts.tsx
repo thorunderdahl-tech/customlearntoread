@@ -20,7 +20,7 @@ function start(go: (to: string) => void, picked: { child?: string; love?: string
 
 /** The top of a landing page: type a name, pick what they love, and see both on a cover. */
 export function Hero({ title, sub, foot, cover, name, onName, onCover }: {
-  title: ReactNode; sub: string; foot: string; cover: CoverArt; name: string; onName: (s: string) => void; onCover?: (key: string) => void;
+  title: ReactNode; sub?: string; foot: string; cover: CoverArt; name: string; onName: (s: string) => void; onCover?: (key: string) => void;
 }) {
   const go = useRouter().push;
   const [chose, setChose] = useState(!onCover);
@@ -33,7 +33,7 @@ export function Hero({ title, sub, foot, cover, name, onName, onCover }: {
       <section className={onCover ? "ap-hero fan" : "ap-hero"}>
         <div className="ap-hero-copy">
           <h1>{title}</h1>
-          <p className="ap-sub">{sub}</p>
+          {sub && <p className="ap-sub">{sub}</p>}
           <form
             onSubmit={(e) => {
               e.preventDefault();
@@ -68,7 +68,7 @@ export function Hero({ title, sub, foot, cover, name, onName, onCover }: {
 }
 
 /** Topic and name pages: the same top as the home page, opened on one cover or one name. */
-export function LandingHero({ coverKey, child = "", choose = false, ...rest }: { title: ReactNode; sub: string; foot: string; coverKey: string; child?: string; choose?: boolean }) {
+export function LandingHero({ coverKey, child = "", choose = false, ...rest }: { title: ReactNode; sub?: string; foot: string; coverKey: string; child?: string; choose?: boolean }) {
   const [name, setName] = useState(child);
   const [key, setKey] = useState(coverKey);
   return <Hero {...rest} cover={coverByKey(key)!} name={name} onName={setName} onCover={choose ? setKey : undefined} />;
@@ -79,13 +79,13 @@ export function NameAndLoves() {
   const go = useRouter().push;
   const [name, setName] = useState("");
   const [key, setKey] = useState("dinosaurs");
+  const cover = coverByKey(key)!;
   return (
     <>
       <Hero
-        title={<><span>They star in it.</span> <span>They can <em className="red">read</em> it.</span></>}
-        sub="A real printed book about your child and what they love, in words picked for their reading level."
+        title={<><span>They <em>star</em> in it.</span> <span className="mid">It&apos;s about what they <em className="red">love.</em></span> <span>They can <em>read</em> it!</span></>}
         foot="From $49. Free US shipping."
-        cover={coverByKey(key)!} name={name} onName={setName} onCover={setKey}
+        cover={cover} name={name} onName={setName} onCover={setKey}
       />
       <section className="ap-three" aria-label="What makes it different">
         <h2>More than their <em>name</em> on a cover</h2>
@@ -123,7 +123,7 @@ export function NameAndLoves() {
 const LEVELS = [
   { n: 1, page: "pip-07-w", who: "Just starting to read", words: "1 to 4 words a page", line: "Pip is big." },
   { n: 2, page: "bo-05-w", who: "Sounding out short words", words: "3 to 6 words a page", line: "Up with the sand!" },
-  { n: 3, page: "maya-17-w", who: "Reading short sentences", words: "4 to 10 words a page", line: "Maya gave the puck a soft tap." },
+  { n: 3, page: "charlotte-17-w", who: "Reading short sentences", words: "4 to 10 words a page", line: "Charlotte gave the puck a soft tap." },
   { n: 4, page: "june-27-w", who: "Reading with confidence", words: "6 to 12 words a page", line: "June used it to make a batch of tiny pancakes." },
 ];
 
@@ -160,7 +160,7 @@ export function Shop({ plans, digital }: { plans: Record<string, Plan>; digital:
   return (
     <div className="ap-shop">
       <div className={`ap-shop-art${three ? " three" : ""}`} aria-hidden="true">
-        {(three ? ["pip", "maya", "bo"] : ["maya"]).map((b) => (
+        {(three ? ["pip", "charlotte", "bo"] : ["charlotte"]).map((b) => (
           <Image key={b} src={`/art/${b}-front-c.webp`} width={800} height={1236} sizes="(max-width: 800px) 44vw, 260px" alt="" />
         ))}
       </div>

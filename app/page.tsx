@@ -25,8 +25,8 @@ const INSIDE = [
   { src: "maya-12-w", title: "28 story pages", text: "One clear picture on each." },
   { src: "maya-words-w", title: "Words I can read", text: "A list from their own story." },
   { src: "maya-stars-w", title: "Five stars to color", text: "Read it, then tell what happened." },
-  { src: "maya-front-c", title: "Their name", text: "On the cover, in the title." },
-  { src: "maya-page2-w", title: "Your message", text: "Printed at the front." },
+  { src: "charlotte-front-c", title: "Their name", text: "On the cover, in the title." },
+  { src: "charlotte-page2-w", title: "Your message", text: "Printed at the front." },
 ];
 
 const PAGE_SIZE = { width: 760, height: 1175 };

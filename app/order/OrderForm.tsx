@@ -89,6 +89,7 @@ const US_STATES = [
 // and the /reading-approach page. Keep the friendly descriptor after them so all
 // three customer surfaces share one vocabulary. The order summary splits on " — "
 // (so part[0] stays "Level N"); don't remove that separator.
+// Level 3 still says Maya because it is the exact choice saved with every order. Parents see the "line" in LEVEL_PICKS instead.
 const LEVEL_STRINGS = [
   "",
   "Level 1 — Tiny Reader · brand-new reader · “Pip is big.”",
@@ -100,7 +101,7 @@ const NOT_SURE_LEVEL = "Not sure — we'll match their age";
 const LEVEL_PICKS = [
   { value: LEVEL_STRINGS[1], label: "Level 1: just starting to read", line: "Pip is big." },
   { value: LEVEL_STRINGS[2], label: "Level 2: reads a few easy words", line: "Up with the sand!" },
-  { value: LEVEL_STRINGS[3], label: "Level 3: reads short sentences", line: "Maya gave the puck a soft tap." },
+  { value: LEVEL_STRINGS[3], label: "Level 3: reads short sentences", line: "Charlotte gave the puck a soft tap." },
   { value: LEVEL_STRINGS[4], label: "Level 4: reads easy books alone", line: "June used it to make a batch of tiny pancakes." },
   { value: NOT_SURE_LEVEL, label: "I'm not sure. Match their age", line: "" },
 ];

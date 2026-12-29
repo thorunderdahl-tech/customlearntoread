@@ -15,7 +15,7 @@ const NAVY = "#12213a";
 const TINT = ["#fdf0c4", "#e3effb", "#fbe3df", "#e4f3e6"];
 type Look = { painted: string; body: string; pics: HTMLImageElement[] };
 type Who = { child: string; loves: string };
-const SAMPLE: Who = { child: "Maya", loves: "hockey, dogs, rainbow" };
+const SAMPLE: Who = { child: "Charlotte", loves: "hockey, dogs, rainbow" };
 
 const load = (src: string) => new Promise<HTMLImageElement>((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });
 

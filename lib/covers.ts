@@ -11,7 +11,7 @@ export const COVERS: CoverArt[] = [
   { key: "soccer", label: "Soccer", loves: "Soccer", who: "Noah", name: "red", title: [["Kicks", "blue"], ["It", "yellow"]], match: /soccer/i },
   { key: "space", label: "Space", loves: "Space", who: "Kai", title: [["Blasts", "red"], ["Off", "yellow"]], match: /\bspace\b|rocket|astronaut|planets?\b|\bmoon\b/i },
   { key: "pets", label: "Pets", loves: "Pets", who: "Remy", name: "red", title: [["Finds", "yellow"], ["a Pup", "blue"]], match: /\bpets?\b|\bdogs?\b|pupp(y|ies)|\bcats?\b|kittens?|animals?/i },
-  { key: "hockey", label: "Hockey", loves: "Hockey", who: "Maya", title: [["Skates", "red"], ["Back", "yellow"]], match: /hockey|skat(e|ing)/i },
+  { key: "hockey", label: "Hockey", loves: "Hockey", who: "Charlotte", title: [["Skates", "red"], ["Back", "yellow"]], match: /hockey|skat(e|ing)/i },
   { key: "horses", label: "Horses", loves: "Horses", who: "June", name: "red", title: [["Meets", "blue"], ["Pip", "yellow"]], match: /horse|pony|ponies/i },
   { key: "baseball", label: "Baseball", loves: "Baseball", who: "Olivia", name: "red", title: [["Runs", "blue"], ["Home", "yellow"]], match: /baseball|softball|t-?ball|tee ball/i },
   { key: "basketball", label: "Basketball", loves: "Basketball", who: "Jay", title: [["Jumps", "yellow"], ["High", "red"]], match: /basketball|hoops/i },
