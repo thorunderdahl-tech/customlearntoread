@@ -11,7 +11,7 @@ import NameCover from "./NameCover";
 const PAGE = { width: 760, height: 1175 };
 
 /** Carries what a parent picked on the home page to the order form. Kept in this browser tab only, never in the web address. */
-function start(go: (to: string) => void, picked: { child?: string; love?: string; plan?: string }) {
+export function start(go: (to: string) => void, picked: { child?: string; love?: string; plan?: string }) {
   try {
     sessionStorage.setItem("clr_start", JSON.stringify(picked));
   } catch {
