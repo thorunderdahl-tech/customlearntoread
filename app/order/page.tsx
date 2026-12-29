@@ -8,10 +8,7 @@ export const metadata = {
 export default function OrderPage() {
   return (
     <section className="section form-section">
-      <div className="section-heading">
-        <h2 className="painted">Make their <em>book</em></h2>
-        <p>Three quick steps, and you can skip the last one.</p>
-      </div>
+      <h1 className="sr-only">Make their book</h1>
       <Suspense
         fallback={
           <div className="form-loading">

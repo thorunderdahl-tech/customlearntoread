@@ -4,9 +4,9 @@ import { useState } from "react";
 import Link from "next/link";
 
 const LINKS = [
-  { href: "/#inside", label: "Look inside" },
+  { href: "/#levels", label: "Look inside" },
   { href: "/#how", label: "How it works" },
-  { href: "/#levels", label: "Reading levels" },
+  { href: "/reading-approach", label: "Reading levels" },
   { href: "/#formats", label: "Prices" },
   { href: "/about", label: "Our story" },
   { href: "/#faq", label: "Questions" },

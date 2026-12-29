@@ -1,7 +1,7 @@
 import Link from "next/link";
 import Image from "next/image";
-import { DIGITAL_COPY, FOR_SALE, FUN_PACK, money, READ_ALONG, SHIPPING_NOTE } from "@/lib/products";
-import { Levels, NameAndLoves, Shop, type Plan } from "./HomeParts";
+import { FOR_SALE, FUN_PACK, money, READ_ALONG, SHIPPING_NOTE, SHIPS_WITHIN } from "@/lib/products";
+import { NameAndLoves, Shop, StickyCreate, type Plan } from "./HomeParts";
 import "./home.css";
 
 const productSchema = {
@@ -20,17 +20,6 @@ const productSchema = {
   })),
 };
 
-const INSIDE = [
-  { src: "maya-23-w", title: "Big, clear words", text: "Picked for their level." },
-  { src: "maya-12-w", title: "28 story pages", text: "One clear picture on each." },
-  { src: "maya-words-w", title: "Words I can read", text: "A list from their own story." },
-  { src: "maya-stars-w", title: "Five stars to color", text: "Read it, then tell what happened." },
-  { src: "charlotte-front-c", title: "Their name", text: "On the cover, in the title." },
-  { src: "charlotte-page2-w", title: "Your message", text: "Printed at the front." },
-];
-
-const PAGE_SIZE = { width: 760, height: 1175 };
-
 // The prices of the extras change by themselves on a date, so this page is made again every hour.
 export const revalidate = 3600;
 
@@ -43,36 +32,20 @@ export default function Home() {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(productSchema) }} />
 
       <NameAndLoves />
-
-      <section className="ap-sec ap-sun" id="inside">
-        <h2>Look <em className="red">inside</em></h2>
-        <p className="ap-line">A story they love, in words picked for their level.</p>
-        <ul className="ap-shelf" tabIndex={0} aria-label="Sample pages. Scroll sideways to see more.">
-          {INSIDE.map((p) => (
-            <li key={p.src}>
-              <h3>{p.title}</h3><p>{p.text}</p>
-              <Image src={`/art/${p.src}.webp`} {...PAGE_SIZE} sizes="260px" alt={`Sample page: ${p.title} ${p.text}`} />
-            </li>
-          ))}
-        </ul>
-      </section>
+      <StickyCreate from={plans.paperback_single.price} />
 
       <section className="ap-sec" id="formats">
         <h2>Pick their <em>book</em></h2>
         <p className="ap-line">Every one is made to order.</p>
-        <Shop plans={plans} digital={DIGITAL_COPY.priceCents / 100} />
+        <Shop plans={plans} />
         <p className="ap-small ap-ship">{SHIPPING_NOTE}</p>
       </section>
 
-      <section className="ap-sec ap-sky ap-said" aria-label="What families say">
-        <div className="ap-quotes">
+      <section className="ap-sec ap-sky ap-said" aria-label="What a family said">
+        <div className="ap-quotes one">
           <figure>
             <blockquote>&ldquo;She loves it. They&apos;re amazing. Thank you!!!&rdquo;</blockquote>
             <figcaption>A dad in Minnesota, on his daughter&apos;s book</figcaption>
-          </figure>
-          <figure>
-            <blockquote>&ldquo;The books are perfect, I can&apos;t wait to see my grandson open them up.&rdquo;</blockquote>
-            <figcaption>A grandparent, on books for a grandson</figcaption>
           </figure>
         </div>
       </section>
@@ -80,9 +53,9 @@ export default function Home() {
       <section className="ap-sec" id="how">
         <h2>You tell us. <em>We make it.</em></h2>
         <ol className="ap-steps">
-          <li><h3>Tell us about them</h3><p>Tell us what they love. Add a photo, or just describe them. No photo is OK.</p></li>
-          <li><h3>We write and draw it</h3><p>A new story, in words picked for their level. We check every page.</p></li>
-          <li><h3>It comes in the mail</h3><p>A real printed book, theirs to keep.</p></li>
+          <li><h3>Tell us about them</h3><p>With photos, or just in words.</p></li>
+          <li><h3>We write and draw it</h3><p>We check every page.</p></li>
+          <li><h3>It comes in the mail</h3><p>In about {SHIPS_WITHIN}.</p></li>
         </ol>
       </section>
 
@@ -130,29 +103,8 @@ export default function Home() {
           <details>
             <summary>It&apos;s a gift. Will I have something to hand over?</summary>
             <p>
-              Yes. Add the <Link href="/fun-pack">printable fun pack</Link> for {money(FUN_PACK.priceCents)}. It has a card with their name on it, so print that and
+              Yes. Right after you order, you can add the <Link href="/fun-pack">printable fun pack</Link> for {money(FUN_PACK.priceCents)}. It has a card with their name on it, so print that and
               give them that while we make the book.
-            </p>
-          </details>
-          <details>
-            <summary>What if I don&apos;t know the reading level?</summary>
-            <p>
-              When in doubt, choose the easier level. Confidence matters most
-              for a brand-new reader.
-            </p>
-          </details>
-          <details>
-            <summary>Can I see the pictures before you make the whole book?</summary>
-            <p>
-              Yes, if you&apos;d like. On step 2 of your order, open &ldquo;Notes for us, or see two pictures first&rdquo; and check the box. Then we&apos;ll email you two
-              finished pictures first. It adds time, because we wait for your answer before
-              making the rest.
-            </p>
-          </details>
-          <details>
-            <summary>Can I include a favorite sport, pet, or stuffed animal?</summary>
-            <p>
-              Yes, and you should! Favorite sports, pets, stuffed animals, colors and jersey numbers are free. To draw another person in the story, like a grandparent or a friend, add them on step 1 for $15.
             </p>
           </details>
           <details>
@@ -167,6 +119,27 @@ export default function Home() {
         <details className="ap-more">
           <summary>More questions</summary>
           <div className="faq-list">
+          <details>
+            <summary>What if I don&apos;t know the reading level?</summary>
+            <p>
+              When in doubt, choose the easier level. Confidence matters most
+              for a brand-new reader.
+            </p>
+          </details>
+          <details>
+            <summary>Can I see the pictures before you make the whole book?</summary>
+            <p>
+              Yes, if you&apos;d like. On the last step of your order, open &ldquo;Notes for us, or see two pictures first&rdquo; and check the box. Then we&apos;ll email you two
+              finished pictures first. It adds time, because we wait for your answer before
+              making the rest.
+            </p>
+          </details>
+          <details>
+            <summary>Can I include a favorite sport, pet, or stuffed animal?</summary>
+            <p>
+              Yes, and you should! Favorite sports, pets, stuffed animals, colors and jersey numbers are free. To draw another person in the story, like a grandparent or a friend, add them on step 2 for $15.
+            </p>
+          </details>
           <details>
             <summary>Can the story help with something, like sharing or making friends?</summary>
             <p>
@@ -234,7 +207,7 @@ export default function Home() {
           <details>
             <summary>What is the grown-up line?</summary>
             <p>
-              An extra you can add when you order, for ${READ_ALONG.priceCents / 100}. Each page gets a
+              An extra you can add right after you order, for ${READ_ALONG.priceCents / 100}. Each page gets a
               second, smaller line for a grown-up to read aloud, with richer words and more of the
               story. Your child still reads their own simple line.
             </p>

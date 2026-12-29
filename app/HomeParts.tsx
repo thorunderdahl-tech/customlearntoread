@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -92,27 +92,12 @@ export function NameAndLoves() {
       <section className="ap-sec" id="levels">
         <h2>Which page can they <em>read?</em></h2>
         <Levels />
-        <p className="ap-link"><Link href="/reading-approach">How we choose every word</Link></p>
-      </section>
-      <section className="ap-sec ap-gray" id="loves">
-        <h2>What do they <em className="red">love?</em></h2>
-        <p className="ap-line">Tap one to start their book.</p>
-        <ul className="ap-loves" aria-label="Sample covers. Scroll sideways to see more.">
-          {COVERS.map((c) => (
-            <li key={c.key}>
-              <button type="button" onClick={() => start(go, { child: name.trim(), love: c.loves })}>
-                <NameCover cover={c} name={name} sizes="180px" />
-                {c.label}
-              </button>
-            </li>
+        <ul className="ap-inside" id="inside" aria-label="Every book also has">
+          {[["maya-words-w", "Words I can read"], ["maya-stars-w", "Five stars to color"], ["charlotte-page2-w", "Your message"]].map(([src, title]) => (
+            <li key={src}><Image src={`/art/${src}.webp`} {...PAGE} sizes="(max-width: 800px) 30vw, 200px" alt="" /><b>{title}</b></li>
           ))}
-          <li>
-            <button type="button" onClick={() => start(go, { child: name.trim() })}>
-              <i aria-hidden="true">+</i>
-              Anything else
-            </button>
-          </li>
         </ul>
+        <p className="ap-link"><Link href="/reading-approach">How we choose every word</Link></p>
       </section>
     </>
   );
@@ -149,16 +134,14 @@ export function Levels() {
 
 export type Plan = { id: string; price: string; cents: number };
 
-export function Shop({ plans, digital }: { plans: Record<string, Plan>; digital: number }) {
+export function Shop({ plans }: { plans: Record<string, Plan> }) {
   const go = useRouter().push;
   const [cover, setCover] = useState<"paperback" | "hardcover">("paperback");
-  const [many, setMany] = useState<"single" | "set">("single");
-  const pick = plans[`${cover}_${many}`];
-  const three = many === "set";
+  const pick = plans[`${cover}_single`];
   return (
     <div className="ap-shop">
-      <div className={`ap-shop-art${three ? " three" : ""}`} aria-hidden="true">
-        {(three ? ["pip", "charlotte", "bo"] : ["charlotte"]).map((b) => (
+      <div className="ap-shop-art" aria-hidden="true">
+        {["charlotte"].map((b) => (
           <Image key={b} src={`/art/${b}-front-c.webp`} width={800} height={1236} sizes="(max-width: 800px) 44vw, 260px" alt="" />
         ))}
       </div>
@@ -169,27 +152,35 @@ export function Shop({ plans, digital }: { plans: Record<string, Plan>; digital:
             <label key={c} className={cover === c ? "on" : ""}>
               <input type="radio" name="ap-cover" checked={cover === c} onChange={() => setCover(c)} />
               <b>{c === "paperback" ? "Paperback" : "Hardcover"}</b>
-              <span>{plans[`${c}_${many}`].price}</span>
-            </label>
-          ))}
-        </fieldset>
-        <fieldset>
-          <legend>How many</legend>
-          {(["single", "set"] as const).map((m) => (
-            <label key={m} className={many === m ? "on" : ""}>
-              <input type="radio" name="ap-many" checked={many === m} onChange={() => setMany(m)} />
-              <b>{m === "single" ? "One book" : "Three different books"}</b>
-              <span>{m === "single" ? plans[`${cover}_single`].price : `$${(plans[`${cover}_set`].cents / 300).toFixed(2).replace(".00", "")} each`}</span>
+              <span>{plans[`${c}_single`].price}</span>
             </label>
           ))}
         </fieldset>
         <div className="ap-total" aria-live="polite">
           <strong>{pick.price}</strong>
-          <span>Free US shipping{three ? ". Three stories, same hero." : ""}</span>
+          <span>Free US shipping</span>
         </div>
-        <button type="button" className="ap-btn wide" onClick={() => start(go, { plan: pick.id })}>Create {three ? "their books" : "their book"}</button>
-        <p className="ap-small">Add a digital copy for ${digital} when you order.</p>
+        <button type="button" className="ap-btn wide" onClick={() => start(go, { plan: pick.id })}>Create their book</button>
+        <p className="ap-small">Three different books, one child: from {plans.paperback_set.price}. Pick that when you order.</p>
       </div>
     </div>
   );
+}
+
+/** On a phone, the button follows along once the one at the top has scrolled away. It steps aside near the buy box and the end. */
+export function StickyCreate({ from }: { from: string }) {
+  const go = useRouter().push;
+  const [on, setOn] = useState(false);
+  useEffect(() => {
+    const look = () => {
+      const shop = document.getElementById("formats")?.getBoundingClientRect();
+      const shopHere = !!shop && shop.top < window.innerHeight * 0.8 && shop.bottom > 80;
+      const end = window.innerHeight + window.scrollY > document.documentElement.scrollHeight - 160;
+      setOn(window.scrollY > 700 && !shopHere && !end);
+    };
+    look();
+    window.addEventListener("scroll", look, { passive: true });
+    return () => window.removeEventListener("scroll", look);
+  }, []);
+  return <div className={`ap-sticky${on ? " on" : ""}`}><button type="button" className="ap-btn wide" tabIndex={on ? 0 : -1} onClick={() => start(go, {})}>Create their book, from {from}</button></div>;
 }

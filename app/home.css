@@ -157,3 +157,11 @@
   .ap-trust, .ap-quotes { grid-template-columns: 1fr; gap: 38px; }
 }
 @media (prefers-reduced-motion: reduce) { .ap * { transition: none !important; } }
+.ap-inside { list-style: none; padding: 0; margin-top: 34px !important; display: grid; grid-template-columns: repeat(3, minmax(0, 200px)); gap: clamp(12px, 3vw, 36px); }
+.ap-inside img { width: 100%; height: auto; border-radius: 3px 8px 8px 3px; box-shadow: 0 12px 22px -12px #1b1d2259, 0 0 0 1px #1b1d2214; }
+.ap-inside b { display: block; margin-top: 10px; font-size: .98rem; font-weight: 600; line-height: 1.25; text-align: center; }
+.ap-quotes.one { grid-template-columns: minmax(0, 1fr); }
+.ap-sticky { display: none; }
+@media (max-width: 800px) { .ap-sticky { position: fixed; z-index: 15; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); display: block; opacity: 0; transform: translateY(80px); pointer-events: none; transition: opacity .2s, transform .2s; } .ap-sticky.on { opacity: 1; transform: none; pointer-events: auto; } .ap-sticky .ap-btn { box-shadow: 0 10px 26px #1b1d2255; } }
+@media (prefers-reduced-motion: reduce) { .ap-sticky { transition: none; } }
+body:has(.ap #levels) .footer-signup { display: none; }

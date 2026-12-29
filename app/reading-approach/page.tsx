@@ -94,7 +94,7 @@ export default function ReadingApproachPage() {
 
       <h2>The grown-up line</h2>
       <p>
-        For ${READ_ALONG.priceCents / 100}, you can add a second, smaller line to each page for a grown-up to read aloud.
+        For ${READ_ALONG.priceCents / 100}, you can add a second, smaller line to each page right after you order, for a grown-up to read aloud.
         It has richer words and more of the story. It never changes the words your child reads.
       </p>
 
