@@ -85,14 +85,11 @@ export default async function SuccessPage({ searchParams }: { searchParams: Quer
       <h2>Need to change something?</h2>
       {friendsOrder ? (
         <p>
-          Just reply to the email we sent you. We can update names,
-          spelling, themes, or shipping info before printing begins.
+          Just reply to the email we sent you. We can fix names, spelling or your address any time before the book prints. To change the story or pictures, tell us right away.
         </p>
       ) : (
         <p>
-          Just reply to your confirmation email. We read every reply and can
-          update names, spelling, themes, or shipping info before printing
-          begins.
+          Just reply to your confirmation email. We read every reply. We can fix names, spelling or your address any time before the book prints. To change the story or pictures, tell us right away.
         </p>
       )}
       <p style={{ marginTop: 28 }}>

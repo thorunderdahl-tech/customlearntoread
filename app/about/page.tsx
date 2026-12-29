@@ -63,23 +63,6 @@ export default function AboutPage() {
         </div>
       </section>
 
-      <section className="about-values">
-        <div className="values-grid">
-          <article>
-            <h3>Personal, not just printed.</h3>
-            <p>Every story is built around the things your child actually loves, not just a name swap.</p>
-          </article>
-          <article>
-            <h3>Simple words. Big text.</h3>
-            <p>Made for beginning readers. Confidence comes before challenge. Prefer to read together? You can add optional grown-up read-along lines to any book.</p>
-          </article>
-          <article>
-            <h3>One family at a time.</h3>
-            <p>Made by a family of five in Minnesota - between hockey practices. We read every email and care about every kid.</p>
-          </article>
-        </div>
-      </section>
-
       <section className="about-cta">
         <h2 className="painted">Ready to make one for <em className="red">your</em> reader?</h2>
         <Link className="button primary" href="/order">

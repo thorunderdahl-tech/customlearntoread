@@ -203,7 +203,7 @@ export default function FunPack({ paid, price }: { paid: boolean; price: string 
         </> : <Link className="button primary" href="/order">Make their book</Link>}
         {note && <p role="status" style={{ marginTop: 12 }}>{note}</p>}
         <ol>
-          <li>Print three pages, one side.</li>
+          <li>Print three pages, one side. The card is one more page.</li>
           <li>Cut out the bookmarks.</li>
           <li>After each read, color one stone on the path.</li>
         </ol>

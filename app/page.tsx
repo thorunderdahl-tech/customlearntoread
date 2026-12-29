@@ -41,19 +41,6 @@ export default function Home() {
 
       <NameAndLoves />
 
-      <section className="ap-sec ap-said" aria-label="What families say">
-        <div className="ap-quotes">
-          <figure>
-            <blockquote>&ldquo;She loves it. They&apos;re amazing. Thank you!!!&rdquo;</blockquote>
-            <figcaption>A dad in Minnesota, on his daughter&apos;s book</figcaption>
-          </figure>
-          <figure>
-            <blockquote>&ldquo;The books are perfect, I can&apos;t wait to see my grandson open them up.&rdquo;</blockquote>
-            <figcaption>A grandparent, on books for a grandson</figcaption>
-          </figure>
-        </div>
-      </section>
-
       <section className="ap-sec ap-sun" id="inside">
         <h2>Look <em className="red">inside</em></h2>
         <p className="ap-line">A story they love, in words picked for their level.</p>
@@ -67,6 +54,26 @@ export default function Home() {
         </ul>
       </section>
 
+      <section className="ap-sec" id="formats">
+        <h2>Pick their <em>book</em></h2>
+        <p className="ap-line">Every one is made to order.</p>
+        <Shop plans={plans} digital={DIGITAL_COPY.priceCents / 100} />
+        <p className="ap-small ap-ship">{SHIPPING_NOTE}</p>
+      </section>
+
+      <section className="ap-sec ap-sky ap-said" aria-label="What families say">
+        <div className="ap-quotes">
+          <figure>
+            <blockquote>&ldquo;She loves it. They&apos;re amazing. Thank you!!!&rdquo;</blockquote>
+            <figcaption>A dad in Minnesota, on his daughter&apos;s book</figcaption>
+          </figure>
+          <figure>
+            <blockquote>&ldquo;The books are perfect, I can&apos;t wait to see my grandson open them up.&rdquo;</blockquote>
+            <figcaption>A grandparent, on books for a grandson</figcaption>
+          </figure>
+        </div>
+      </section>
+
       <section className="ap-sec" id="how">
         <h2>You tell us. <em>We make it.</em></h2>
         <ol className="ap-steps">
@@ -76,18 +83,11 @@ export default function Home() {
         </ol>
       </section>
 
-      <section className="ap-sec" id="formats">
-        <h2>Pick their <em>book</em></h2>
-        <p className="ap-line">Every one is made to order.</p>
-        <Shop plans={plans} digital={DIGITAL_COPY.priceCents / 100} />
-        <p className="ap-small ap-ship">{SHIPPING_NOTE}</p>
-      </section>
-
       <section className="ap-sec ap-gray">
         <div className="ap-trust">
           <div>
             <h3>Made by a Minnesota family</h3>
-            <p>Our son needed a book he actually wanted to read, so we made him one.</p>
+            <p>Our son read his book proudly. Then he read it again. Then he read it to anyone who walked through our door.</p>
             <Link href="/about">Read our story</Link>
           </div>
           <div>
@@ -215,7 +215,7 @@ export default function Home() {
           <details>
             <summary>How long is the book, and what are the last pages?</summary>
             <p>
-              Every book is 32 pages: a title page, a dedication, 28 story pages, a list of words
+              Every book is 32 pages: a title page, a page with your message and the words to say together first, 28 story pages, a list of words
               from the story, and a page with five stars. Your child colors a star each time they
               read the book, then tells someone what happened.
             </p>

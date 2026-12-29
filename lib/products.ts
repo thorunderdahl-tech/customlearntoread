@@ -168,7 +168,7 @@ export const money = (cents: number) => `$${cents % 100 ? (cents / 100).toFixed(
 /** The coloring book starts at an introductory price, and goes to its regular price by itself the day after `through`.
  * We say "intro price", never "was $19.99" or "on sale", because it has never sold for $19.99. The higher price has to
  * really happen (16 CFR 233.1 and 233.5), so move `through` later only if you mean it, and don't keep moving it. */
-const COLORING = { intro: 1499, regular: 1999, through: "2027-03-31", throughWords: "March 31" };
+const COLORING = { intro: 1499, regular: 1999, through: "2027-03-31", throughWords: "March 31, 2027" };
 export function coloringPrice(now = new Date()) {
   const intro = now.toLocaleDateString("en-CA", { timeZone: "America/Chicago" }) <= COLORING.through;
   return { cents: intro ? COLORING.intro : COLORING.regular, note: intro ? `Intro price ${money(COLORING.intro)} through ${COLORING.throughWords}. Then ${money(COLORING.regular)}.` : "" };

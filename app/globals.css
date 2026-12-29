@@ -1362,3 +1362,9 @@ h1.painted, h2.painted { font-family: var(--font-book), sans-serif !important; f
 body:has(.form-section) .footer-signup, body:has(.form-section) .nav-cta-small { display: none; }
 .level-lines > span { display: block; margin-top: 4px; }
 .level-lines b { display: inline-block; width: 1.1em; color: var(--blue); }
+.names-more summary { font-weight: 700; font-size: 1.15rem; cursor: pointer; text-align: center; padding: 10px 0; }
+.names-more .name-grid { margin-top: 20px; }
+.center-narrow details.more { margin: 22px 0; border-bottom: 1px solid var(--line); padding-bottom: 14px; }
+.center-narrow details.more summary { font-size: 1.15rem; }
+.intake-form .extras { margin: 4px 0 18px; }
+@media (max-width: 480px) { .draw-pick { grid-template-columns: 1fr; } }

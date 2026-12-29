@@ -5,6 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { COVERS, cleanName, coverByKey, type CoverArt } from "@/lib/covers";
+import { SHIPS_WITHIN } from "@/lib/products";
 import NameCover from "./NameCover";
 
 const PAGE = { width: 760, height: 1175 };
@@ -85,7 +86,7 @@ export function NameAndLoves() {
     <>
       <Hero
         title={<><span>Their <em className="red">favorite</em> thing.</span> <span>Words they can <em>read.</em></span> <span>And they&rsquo;re the <em>star!</em></span></>}
-        foot="32 color pages. From $49. Free US shipping."
+        foot={`From $49. 32 color pages. Free US shipping. Most arrive in about ${SHIPS_WITHIN}.`}
         cover={cover} name={name} onName={setName} onCover={setKey}
       />
       <section className="ap-sec" id="levels">
@@ -112,7 +113,6 @@ export function NameAndLoves() {
             </button>
           </li>
         </ul>
-        <p className="ap-lesson"><b>Want it to help with something?</b><br />Add a lesson, like sharing, making friends or trying again. The story shows it. It never preaches.</p>
       </section>
     </>
   );

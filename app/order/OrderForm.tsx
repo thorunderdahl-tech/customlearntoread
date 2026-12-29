@@ -330,7 +330,7 @@ export default function OrderForm() {
   function addPerson() {
     setState((s) => ({ ...s, extra_people: [...s.extra_people, { name: "", look: "" }] }));
     setError(null); setErrorAt("");
-    setStep(1);
+    setStep(2);
     setTimeout(() => {
       const box = Array.from(document.querySelectorAll<HTMLInputElement>(".extra-person")).pop();
       box?.scrollIntoView({ block: "center", behavior: "smooth" });
@@ -508,10 +508,9 @@ export default function OrderForm() {
       if (faces.length > 1 && picked === null && !state.photo_note.trim())
         return [`There's more than one person in your photo. Tap the one that is ${child}, so we draw the right person.`, "photo"];
       if (!state.photos.length && !state.hair.trim() && !state.look_notes.trim())
-        return [state.draw === "words" ? `Please tell us about ${child}'s hair. The rest helps too, but hair matters most.` : `Please add a photo of ${child}, or tap "Describe them" and tell us how they look.`, "photo"];
+        return [state.draw === "words" ? `Please tell us about ${child}'s hair. The rest helps too, but hair matters most.` : `Please add a photo of ${child}, or tap "Just describe them" and tell us how they look.`, "photo"];
       const empty = topics.findIndex((t) => !t);
       if (empty >= 0) return [bookCount === 3 ? `Please pick what book ${empty + 1} is about.` : `Please pick one thing ${child} loves.`, "loves"];
-      if (state.extra_people.some((p) => !p.name.trim())) return ["Please name the extra character, or tap Remove.", "extras"];
     }
     if (s === 2) {
       if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(state.parent_email.trim())) return ["Please add your email.", "email"];
@@ -520,6 +519,7 @@ export default function OrderForm() {
         if (!state.shipping_street.trim() || !state.shipping_city.trim() || !state.shipping_state.trim() || !/^\d{5}/.test(state.shipping_zip.trim()))
           return ["Please finish the mailing address.", "address"];
       }
+      if (state.extra_people.some((p) => !p.name.trim())) return ["Please name the extra character, or tap Remove.", "extras"];
       if (!state.consent) return ["Please check the box to agree before you order.", "agree"];
     }
     return null;
@@ -644,12 +644,6 @@ export default function OrderForm() {
   const paidUpgrades = isSubscription || isDigital || hasCode ? [] : [
     ...(bookCount === 1 ? [upgrade(asCount(3), "Make it three books", `Three stories, one for each thing they love. ${productById(asCount(3))!.perBookLabel}.`)] : []),
     ...(product.id.startsWith("paperback") ? [upgrade(bookCount === 3 ? "hardcover_set" : "hardcover_single", bookCount === 3 ? "Make all three hardcovers" : "Make it a hardcover", "A keepsake cover, ready to give.")] : []),
-    ...(state.extra_people.length < MAX_EXTRA_PEOPLE ? [{ name: state.extra_people.length ? "Add a third character" : "Add someone they love", note: "A grandparent, a sibling or a best friend, in the story.", cents: EXTRA_CHARACTER.priceCents, go: addPerson }] : []),
-    ...(!state.coloring_book ? [{ name: "Add their coloring book", note: `24 big pages to color, trace and solve, about them and what they love. ${coloring.note}`.trim(), cents: coloring.cents, go: () => update("coloring_book", true) }] : []),
-    ...(!state.fun_pack ? [{ name: "Add a fun pack to print", note: "A certificate, bookmarks, a reading path and a card to give now. Print it today.", cents: FUN_PACK.priceCents, go: () => update("fun_pack", true) }] : []),
-    ...(!state.go_fish ? [{ name: "Add Go Fish cards to print", note: "Made from the words in their book.", cents: GO_FISH.priceCents, go: () => update("go_fish", true) }] : []),
-    ...(!state.parent_read_along ? [{ name: "Add a grown-up line", note: "A second line on each page for you to read aloud.", cents: READ_ALONG.priceCents, go: () => update("parent_read_along", true) }] : []),
-    ...(!state.digital_copy ? [{ name: "Add a digital copy", note: "Read it on a phone or tablet.", cents: DIGITAL_COPY.priceCents, go: () => update("digital_copy", true) }] : []),
   ];
   const upgrades = paidUpgrades;
 
@@ -671,7 +665,7 @@ export default function OrderForm() {
               {codeNote && <p role="status">{codeNote}</p>}
             </div>
           ) : (
-            <p className="code-ask">Have a code for a free book? <button type="button" className="linkish" onClick={() => setCodeOpen(true)}>Enter it here</button></p>
+            <p className="code-ask"><button type="button" className="linkish" onClick={() => setCodeOpen(true)}>Have a code?</button></p>
           )}
           {step === 1 && (
             <div className="card">
@@ -694,17 +688,17 @@ export default function OrderForm() {
                   {LEVEL_PICKS.map((l) => <option key={l.value} value={l.value}>{l.label}</option>)}
                 </select>
                 {levelPick?.line && <span className="hint">A page at this level: &ldquo;{levelPick.line}&rdquo;</span>}
-                {!state.reading_level && <span className="hint level-lines">Which could they read?{LEVEL_PICKS.slice(0, 4).map((l, n) => <span key={l.value}><b>{n + 1}</b> &ldquo;{l.line}&rdquo;</span>)}</span>}
+                {!state.reading_level && <span className="hint level-lines">Which could they read? Buying a gift? Pick the last choice and we&apos;ll match their age.{LEVEL_PICKS.slice(0, 4).map((l, n) => <span key={l.value}><b>{n + 1}</b> &ldquo;{l.line}&rdquo;</span>)}</span>}
               </label>
 
               {problem("level")}
               <div className="photo-upload photo-first" id="draw">
                 <p className="draw-title">How should we draw {state.child_name.trim() || "your child"}?</p>
                 {!state.photos.length && <>
-                  <p className="draw-lead"><strong>No photo? That&apos;s OK!</strong> Describe them, and we&apos;ll draw from your words.</p>
+                  <p className="draw-lead">Send photos, <strong>or just describe them in words.</strong> We can draw from either one.</p>
                   <div className="draw-pick" role="group" aria-label="How should we draw them?">
-                    <button type="button" aria-pressed={state.draw === "photos"} onClick={() => update("draw", "photos")}><b>Add photos</b><small>A parent or guardian signs first</small></button>
-                    <button type="button" aria-pressed={state.draw === "words"} onClick={() => update("draw", "words")}><b>Describe them</b><small>No photo needed</small></button>
+                    <button type="button" aria-pressed={state.draw === "photos"} onClick={() => update("draw", "photos")}><b>Add photos</b><small>For the closest likeness. A parent or guardian signs first.</small></button>
+                    <button type="button" aria-pressed={state.draw === "words"} onClick={() => update("draw", "words")}><b>Just describe them</b><small>Hair, eyes, skin tone. No photo, nothing to sign.</small></button>
                   </div>
                 </>}
                 {showPhotos && !state.photos.length && <p className="photo-count"><strong>More photos, closer likeness.</strong> We suggest 3 with different expressions, and you can add up to {MAX_CHILD_PHOTOS}.</p>}
@@ -850,8 +844,8 @@ export default function OrderForm() {
                 <legend>What do they love?</legend>
                 {!isSubscription && !isDigital && !hasCode && (
                   <div className="draw-pick" role="group" aria-label="How many books?">
-                    <button type="button" aria-pressed={bookCount === 1} onClick={() => pickCount(1)}><b>One book, ${productById(asCount(1))!.priceCents / 100}</b><small>Pick one thing</small></button>
-                    <button type="button" aria-pressed={bookCount === 3} onClick={() => pickCount(3)}><b>Three books, ${productById(asCount(3))!.priceCents / 100}</b><small>Pick three things</small></button>
+                    <button type="button" aria-pressed={bookCount === 1} onClick={() => pickCount(1)}><b>One book, ${productById(asCount(1))!.priceCents / 100}</b><small>One story. Pick one thing</small></button>
+                    <button type="button" aria-pressed={bookCount === 3} onClick={() => pickCount(3)}><b>Three books, ${productById(asCount(3))!.priceCents / 100}</b><small>Three stories. Pick a thing for each</small></button>
                   </div>
                 )}
                 {topicBoxes}
@@ -928,10 +922,49 @@ export default function OrderForm() {
                 </>}
               </div>
               </details>
+            </div>
+          )}
+
+          {step === 2 && sample && (
+            <div className="step-cover">
+              <NameCover cover={sample} name={cleanName(state.child_name)} sizes="110px" level={(Number(/^Level (\d)/.exec(state.reading_level)?.[1]) || 0) as 0 | 1 | 2 | 3 | 4} />
+              <p><strong>Almost done.</strong> <span>{[[state.child_name.trim(), state.child_age.trim() && `age ${state.child_age.trim()}`].filter(Boolean).join(", "), /^Level \d/.exec(state.reading_level)?.[0], bookCount === 1 && topics[0]].filter(Boolean).join(" \u00b7 ")}</span> <span className="hint">Sample cover. We&apos;ll draw {state.child_name.trim() || "your child"} on the real one.</span></p>
+            </div>
+          )}
+          {step === 2 && (
+            <div className="card">
+              <h3 className="legend">Pick {state.child_name.trim() ? `${state.child_name.trim()}'s` : "your"} book</h3>
+              <div className="format-list">
+                {FOR_SALE.map((p) => (
+                  <label key={p.id} className={`format-row${state.product === p.id ? " checked" : ""}`}>
+                    <input type="radio" name="product" value={p.id} checked={state.product === p.id} onChange={() => { setBefore(null); update("product", p.id); }} />
+                    <span className="name">{p.name}{p.bestValue && <em>Best value</em>}</span>
+                    <strong>{hasCode ? "Free" : p.priceLabel}</strong>
+                  </label>
+                ))}
+              </div>
+              {bookCount === 3 && (
+                <fieldset className="topics">
+                  <legend>Three books, three things they love</legend>
+                  {topicBoxes}
+                </fieldset>
+              )}
+              {problem("loves")}
+
+              {/* Everyone else already saw this on step 1 and has it in the order box. */}
+              {hasCode && !isSubscription && !isDigital && (
+                <label className="check-row addon-row">
+                  <input type="checkbox" checked={state.digital_copy} onChange={(e) => update("digital_copy", e.target.checked)} />
+                  <span>
+                    <strong>Add a digital copy{hasCode ? ", free" : ` for ${tag(DIGITAL_COPY.priceCents)}`}</strong>
+                    <span className="hint" style={{ fontWeight: 400 }}>{DIGITAL_COPY.blurb}</span>
+                  </span>
+                </label>
+              )}
 
               {!isSubscription && !isDigital && (
                 <fieldset className="extras">
-                  <legend>Extras (optional)</legend>
+                  <legend>Add something extra? (optional)</legend>
                   {problem("extras")}
                   {state.extra_people.map((p, i) => (
                     <div key={i} className="extra-person">
@@ -979,45 +1012,6 @@ export default function OrderForm() {
                     <strong>{tag(GO_FISH.priceCents)}</strong>
                   </label>
                 </fieldset>
-              )}
-            </div>
-          )}
-
-          {step === 2 && sample && (
-            <div className="step-cover">
-              <NameCover cover={sample} name={cleanName(state.child_name)} sizes="110px" level={(Number(/^Level (\d)/.exec(state.reading_level)?.[1]) || 0) as 0 | 1 | 2 | 3 | 4} />
-              <p><strong>Almost done.</strong> <span>Sample cover. We&apos;ll draw {state.child_name.trim() || "your child"} on the real one.</span></p>
-            </div>
-          )}
-          {step === 2 && (
-            <div className="card">
-              <h3 className="legend">Pick {state.child_name.trim() ? `${state.child_name.trim()}'s` : "your"} book</h3>
-              <div className="format-list">
-                {FOR_SALE.map((p) => (
-                  <label key={p.id} className={`format-row${state.product === p.id ? " checked" : ""}`}>
-                    <input type="radio" name="product" value={p.id} checked={state.product === p.id} onChange={() => { setBefore(null); update("product", p.id); }} />
-                    <span className="name">{p.name}{p.bestValue && <em>Best value</em>}</span>
-                    <strong>{hasCode ? "Free" : p.priceLabel}</strong>
-                  </label>
-                ))}
-              </div>
-              {bookCount === 3 && (
-                <fieldset className="topics">
-                  <legend>Three books, three things they love</legend>
-                  {topicBoxes}
-                </fieldset>
-              )}
-              {problem("loves")}
-
-              {/* Everyone else already saw this on step 1 and has it in the order box. */}
-              {hasCode && !isSubscription && !isDigital && (
-                <label className="check-row addon-row">
-                  <input type="checkbox" checked={state.digital_copy} onChange={(e) => update("digital_copy", e.target.checked)} />
-                  <span>
-                    <strong>Add a digital copy{hasCode ? ", free" : ` for ${tag(DIGITAL_COPY.priceCents)}`}</strong>
-                    <span className="hint" style={{ fontWeight: 400 }}>{DIGITAL_COPY.blurb}</span>
-                  </span>
-                </label>
               )}
 
               <label>

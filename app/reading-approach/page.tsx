@@ -67,7 +67,8 @@ export default function ReadingApproachPage() {
         ))}
       </div>
 
-      <h2>Why the last page asks for two things</h2>
+      <details className="more">
+        <summary>Why read it again?</summary>
       <p>
         Reading takes two skills: getting the words off the page, and understanding them.
         The last page has one step for each.
@@ -89,6 +90,7 @@ export default function ReadingApproachPage() {
         You&apos;re the helper. Sit with your child, help with the words they miss, and ask
         &ldquo;What happened next?&rdquo;
       </p>
+      </details>
 
       <h2>The grown-up line</h2>
       <p>
