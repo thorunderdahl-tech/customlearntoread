@@ -162,6 +162,13 @@ const initial: FormState = {
 const DRAFT_KEY = "clr_order_draft_v2";
 const MAX_PHOTO_BYTES = 30 * 1024 * 1024; // shrunk on the phone before it is sent
 
+const HAIR = [["Blond", "Light brown", "Dark brown", "Black", "Red"], ["Short", "Long"], ["Straight", "Curly", "Coily", "Braids"]];
+const LOOKS: { key: "hair" | "eyes" | "skin_tone"; ask: string; picks: string[]; swatches?: string[] }[] = [
+  { key: "hair", ask: "Hair color", picks: HAIR[0], swatches: ["#e8c86a", "#a9774a", "#5a3a24", "#1f1a18", "#b9552c"] },
+  { key: "hair", ask: "Hair style", picks: [...HAIR[1], ...HAIR[2]] },
+  { key: "skin_tone", ask: "Skin tone", picks: ["Very light", "Light", "Tan", "Light brown", "Brown", "Dark brown"], swatches: ["#f9dfcf", "#efc6a6", "#d9a273", "#b97a4b", "#8a5533", "#573420"] },
+  { key: "eyes", ask: "Eyes", picks: ["Blue", "Green", "Hazel", "Brown"], swatches: ["#5b8fc4", "#6b9a5b", "#a07d3a", "#5b3a22"] },
+];
 const BOOK_NAMES = { paperback_single: "One paperback", paperback_set: "Three paperbacks", hardcover_single: "One hardcover", hardcover_set: "Hardcover gift set" } as const;
 /** Extras are offered on the thank-you page, after they pay. Set this to true to show them as a fourth step, before payment. */
 const EXTRAS_STEP = false;
@@ -511,8 +518,8 @@ export default function OrderForm() {
       if (uploading) return ["One moment, your photo is still uploading.", "photo"];
       if (faces.length > 1 && picked === null && !state.photo_note.trim())
         return [`There's more than one person in your photo. Tap the one that is ${child}, so we draw the right person.`, "photo"];
-      if (!state.photos.length && !state.hair.trim() && !state.look_notes.trim())
-        return [state.draw === "words" ? `Please tell us what ${child} looks like. Hair, eyes and skin tone help most.` : `Please add a photo of ${child}, or tap "Just describe them" and tell us how they look.`, "photo"];
+      if (!state.photos.length && !(state.hair.trim() && state.skin_tone.trim() && state.eyes.trim()) && state.look_notes.trim().length < 20)
+        return [state.draw === "words" ? `Please tap ${child}'s hair, skin tone and eyes, or type how they look.` : `Please add a photo of ${child}, or tap "Just describe them" and tell us how they look.`, "photo"];
       if (state.extra_people.some((p) => !p.name.trim())) return ["Please name the extra character, or tap Remove.", "extras"];
     }
     if (s === 3) {
@@ -624,7 +631,14 @@ export default function OrderForm() {
     }
   }
 
-  const lookMissing = ([["hair", /hair|blond|bald|curl|braid|pony|brunette|redhead|locs|afro/i], ["eye color", /eye/i], ["skin tone", /skin|fair|tan\b|olive|pale|complexion/i]] as const).filter(([, re]) => !re.test(state.look_notes)).map(([w]) => w);
+  const hasLook = (key: "hair" | "eyes" | "skin_tone", w: string) => state[key].toLowerCase().split(", ").includes(w.toLowerCase());
+  /** Hair can be a color and a style, so those add up. Eyes and skin are one each. */
+  function tapLook(key: "hair" | "eyes" | "skin_tone", w: string) {
+    if (hasLook(key, w)) return update(key, state[key].split(", ").filter((x) => x.toLowerCase() !== w.toLowerCase()).join(", "));
+    if (key !== "hair") return update(key, w);
+    const same = HAIR.find((g) => g.includes(w))!;
+    update("hair", [...state.hair.split(", ").filter((x) => x && !same.includes(x)), w].join(", "));
+  }
   const ideaChips = (
     <div className="idea-chips" role="group" aria-label="Topics kids love">
       {IDEAS.map((x) => (
@@ -656,20 +670,6 @@ export default function OrderForm() {
         <div className="step-bar" role="img" aria-label={`Step ${step} of ${TOTAL_STEPS}`}>{Array.from({ length: TOTAL_STEPS }, (_, n) => <i key={n} className={n < step ? "on" : undefined} />)}</div>
 
         <form onSubmit={handleSubmit} className="intake-form" noValidate>
-          {hasCode ? (
-            <p className="code-ok" role="status"><span><strong>Your code works. This book is free.</strong> No payment needed.</span>
-              <button type="button" className="linkish" onClick={() => { setCodeOk(false); setCodeOpen(false); update("friends_code", ""); }}>Remove</button></p>
-          ) : codeOpen ? (
-            <div className="code-box">
-              <label>Your code
-                <input value={state.friends_code} onChange={(e) => { update("friends_code", e.target.value); setCodeNote(""); }} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void tryCode(state.friends_code); } }} maxLength={40} autoComplete="off" autoCapitalize="characters" autoFocus />
-              </label>
-              <button type="button" className="button secondary" onClick={() => void tryCode(state.friends_code)}>Use code</button>
-              {codeNote && <p role="status">{codeNote}</p>}
-            </div>
-          ) : step < 3 ? null : (
-            <p className="code-ask"><button type="button" className="linkish" onClick={() => setCodeOpen(true)}>Have a code?</button></p>
-          )}
           {step === 1 && (
             <div className="card">
               <h3 className="legend painted">Who&apos;s the <em>star?</em></h3>
@@ -706,11 +706,11 @@ export default function OrderForm() {
             <div className="card">
               <h3 className="legend painted">Let&apos;s make it <em>theirs</em></h3>
               <fieldset className="level-pick">
-                <legend>Which could {state.child_name.trim() || "they"} read?</legend>
+                <legend>Which could {state.child_name.trim() || "they"} read without help? <span className="hint">Between two? Pick the easier one.</span></legend>
                 {LEVEL_PICKS.map((l, n) => (
                   <label key={l.value} className={state.reading_level === l.value ? "on" : undefined}>
                     <input type="radio" name="reading_level" value={l.value} checked={state.reading_level === l.value} onChange={() => update("reading_level", l.value)} />
-                    {l.line ? <><b>{n + 1}</b><span>{l.line}</span></> : <span>Not sure? Match their age</span>}
+                    {l.line ? <><b>{n + 1}</b><span>{l.line}<small>{l.label.replace(/^Level \d: /, "").replace(/^./, (c) => c.toUpperCase())}</small></span></> : <span>I&apos;m not sure. Match their age</span>}
                   </label>
                 ))}
               </fieldset>
@@ -720,7 +720,7 @@ export default function OrderForm() {
                 {!state.photos.length && <>
                   <div className="draw-pick" role="group" aria-label="How should we draw them?">
                     <button type="button" aria-pressed={state.draw === "photos"} onClick={() => update("draw", "photos")}><b>Add photos</b><small>For the closest likeness. A parent or guardian signs first.</small></button>
-                    <button type="button" aria-pressed={state.draw === "words"} onClick={() => update("draw", "words")}><b>Just describe them</b><small>Hair, eyes, skin tone. No photo, nothing to sign.</small></button>
+                    <button type="button" aria-pressed={state.draw === "words"} onClick={() => update("draw", "words")}><b>Just describe them</b><small>A few taps. No photo, nothing to sign.</small></button>
                   </div>
                 </>}
                 {showPhotos && !state.photos.length && <p className="photo-count"><strong>More photos, closer likeness.</strong> We suggest 3 with different expressions, and you can add up to {MAX_CHILD_PHOTOS}.</p>}
@@ -803,11 +803,24 @@ export default function OrderForm() {
                 )}
 
               {inWords && (
-                <label className="look-box">
-                  What does {state.child_name.trim() || "your child"} look like?
-                  <textarea value={state.look_notes} onChange={(e) => update("look_notes", e.target.value)} rows={3} placeholder="Curly brown hair, brown eyes, light brown skin, blue glasses" />
-                  {lookMissing.length > 0 && <span className="hint">{state.look_notes.trim() ? "It helps to add " : "Please tell us "}{lookMissing.join(" and ").replace(/^(.*) and (.*) and /, "$1, $2 and ")}.</span>}
-                </label>
+                <div className="look-taps">
+                  {LOOKS.map(({ key, ask, picks, swatches }) => (
+                    <fieldset key={ask}>
+                      <legend>{ask}{swatches && picks.some((w) => hasLook(key, w)) && <span>: {picks.find((w) => hasLook(key, w))}</span>}</legend>
+                      <div className={swatches ? "dots" : undefined}>
+                        {picks.map((w, n) => (
+                          <button key={w} type="button" aria-pressed={hasLook(key, w)} aria-label={swatches ? w : undefined} title={swatches ? w : undefined} onClick={() => tapLook(key, w)}>
+                            {swatches ? <i style={{ background: swatches[n] }} aria-hidden="true" /> : w}
+                          </button>
+                        ))}
+                      </div>
+                    </fieldset>
+                  ))}
+                  <label>
+                    Anything else? (optional)
+                    <input value={state.look_notes} onChange={(e) => update("look_notes", e.target.value)} placeholder="Freckles, glasses, a favorite purple hat" maxLength={300} />
+                  </label>
+                </div>
               )}
               {showLook && (
                 <div className="look-fields">
@@ -995,19 +1008,20 @@ export default function OrderForm() {
                 </label>
               </details>
               <details className="more">
-                <summary>Notes for us, or see two pictures first</summary>
+                <summary>Add a note for us</summary>
                 <label>
                   Anything else we should know?
                   <textarea value={state.other_notes} onChange={(e) => update("other_notes", e.target.value)} rows={2} placeholder="Needed by a certain date, how to say their name, sensory notes" />
                 </label>
-                <label className="check-row">
-                  <input type="checkbox" checked={state.preview_first} onChange={(e) => update("preview_first", e.target.checked)} />
-                  <span>
-                    Show me two finished pictures first
-                    <span className="hint" style={{ fontWeight: 400 }}>You get one free round of changes, so tell us everything at once. We wait for your answer before we make the rest, so the book takes longer.</span>
-                  </span>
-                </label>
               </details>
+
+              <label className="check-row see-first">
+                <input type="checkbox" checked={state.preview_first} onChange={(e) => update("preview_first", e.target.checked)} />
+                <span>
+                  <strong>Show me two pictures first</strong>
+                  <span className="hint">Free, with one round of changes. It adds time, because we wait for your answer.</span>
+                </span>
+              </label>
 
               {hasCode && !isDigital && (
                 <div className="code-address">
@@ -1152,6 +1166,24 @@ export default function OrderForm() {
           )}
 
           {error && !errorAt && <div className="notice error" role="alert">{error}</div>}
+
+          {step === TOTAL_STEPS && <>
+          {hasCode ? (
+            <p className="code-ok" role="status"><span><strong>Your code works. This book is free.</strong> No payment needed.</span>
+              <button type="button" className="linkish" onClick={() => { setCodeOk(false); setCodeOpen(false); update("friends_code", ""); }}>Remove</button></p>
+          ) : codeOpen ? (
+            <div className="code-box">
+              <label>Your code
+                <input value={state.friends_code} onChange={(e) => { update("friends_code", e.target.value); setCodeNote(""); }} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void tryCode(state.friends_code); } }} maxLength={40} autoComplete="off" autoCapitalize="characters" autoFocus />
+              </label>
+              <button type="button" className="button secondary" onClick={() => void tryCode(state.friends_code)}>Use code</button>
+              {codeNote && <p role="status">{codeNote}</p>}
+            </div>
+          ) : (
+            <p className="code-ask"><button type="button" className="linkish" onClick={() => setCodeOpen(true)}>Have a code?</button></p>
+          )}
+            {!isDigital && <p className="ship-line"><strong>Free US shipping.</strong> Most books arrive in about {SHIPS_WITHIN}.</p>}
+          </>}
 
           <div className="step-nav">
             {step > 1 && (

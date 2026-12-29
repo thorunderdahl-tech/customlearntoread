@@ -129,7 +129,7 @@ export default function Home() {
           <details>
             <summary>Can I see the pictures before you make the whole book?</summary>
             <p>
-              Yes, if you&apos;d like. On the last step of your order, open &ldquo;Notes for us, or see two pictures first&rdquo; and check the box. Then we&apos;ll email you two
+              Yes, if you&apos;d like. On the last step of your order, check &ldquo;Show me two pictures first.&rdquo; Then we&apos;ll email you two
               finished pictures first. It adds time, because we wait for your answer before
               making the rest.
             </p>

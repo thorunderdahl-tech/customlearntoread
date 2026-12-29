@@ -62,7 +62,7 @@ export function Hero({ title, sub, foot, cover, name, onName, onCover }: {
             {behind.map((c) => <div key={c.key} className="ap-cover back" aria-hidden="true"><NameCover cover={c} name={name} sizes="(max-width: 800px) 40vw, 300px" /></div>)}
             <div className="ap-cover"><NameCover cover={cover} name={name} priority sizes="(max-width: 800px) 52vw, 400px" /></div>
           </div>
-          <p className="ap-small">Sample art. Your book shows your child and what they love.</p>
+          <p className="ap-small">Sample covers. We write a new story, draw your child, and check every word against their reading level.</p>
         </div>
       </section>
     </div>
@@ -153,6 +153,7 @@ export function Shop({ plans }: { plans: Record<string, Plan> }) {
               <input type="radio" name="ap-book" checked={id === v} onChange={() => setId(v)} />
               <b>{label}</b>
               <span>{plans[v].price}</span>
+              <small>{v === "paperback_set" ? "Three different stories" : "One story"}</small>
             </label>
           ))}
         </fieldset>

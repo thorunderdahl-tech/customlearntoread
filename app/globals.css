@@ -1403,3 +1403,9 @@ body:has(.form-section) .footer-signup, body:has(.form-section) .nav-cta-small, 
 .set-link { display: block; padding: 12px 0; min-height: 44px; margin-bottom: 8px; }
 .step-cover .legend.painted { margin-bottom: 4px; } .step-cover p.hint { margin-top: 4px; }
 .cover-pick small { display: block; color: var(--muted); font-size: .86rem; font-weight: 400; margin-top: 2px; }
+.look-taps { margin-top: 16px; display: grid; gap: 14px; } .look-taps fieldset { border: 0; padding: 0; margin: 0; } .look-taps legend { font-weight: 700; margin-bottom: 7px; } .look-taps fieldset > div { display: flex; flex-wrap: wrap; gap: 7px; }
+.look-taps legend span { font-weight: 400; }
+.look-taps button { font: inherit; font-size: .94rem; font-weight: 550; color: var(--ink); background: #fff; border: 1.5px solid var(--line); border-radius: 99px; min-height: 42px; padding: 0 12px; cursor: pointer; } .look-taps button[aria-pressed="true"] { border-color: var(--blue); background: var(--tint); box-shadow: inset 0 0 0 1px var(--blue); } .look-taps button:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+.look-taps .dots { gap: 2px; } .look-taps .dots button { flex: 1 1 0; max-width: 46px; min-width: 0; height: 44px; padding: 0; border: 0; background: none; box-shadow: none; display: grid; place-items: center; } .look-taps .dots i { width: min(100% - 6px, 34px); aspect-ratio: 1; border-radius: 50%; border: 1px solid #0002; } .look-taps .dots button[aria-pressed="true"] i { box-shadow: 0 0 0 2px #fff, 0 0 0 5px var(--blue); width: min(100% - 12px, 30px); }
+.level-pick legend .hint { display: block; font-weight: 400; margin-top: 2px; } .level-pick small { display: block; color: var(--muted); font-size: .86rem; font-weight: 400; }
+.see-first .hint { display: block; font-weight: 400; } .ship-line { text-align: center; margin: 14px 0; }
