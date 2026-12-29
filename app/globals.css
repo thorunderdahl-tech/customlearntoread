@@ -1383,3 +1383,5 @@ body:has(.form-section) .footer-signup, body:has(.form-section) .nav-cta-small {
 .extra-card > i { flex: none; width: 24px; height: 24px; border-radius: 6px; border: 1.5px solid var(--blue); color: var(--blue); font-style: normal; font-weight: 700; display: grid; place-items: center; line-height: 1; }
 @media (max-width: 480px) { .intake-form .extra-card { flex-wrap: wrap; column-gap: 12px; } .extra-card > span { flex-basis: calc(100% - 100px); } .extra-card > strong { margin-left: 88px; margin-right: auto; } .intake-form .extra-card:not(:has(img)) > span { flex-basis: 100%; } .extra-card:not(:has(img)) > strong { margin-left: 0; } }
 .pay-note a { text-decoration: underline; }
+.story-people { margin: 4px 0 20px; }
+.story-people .draw-title { margin: 0 0 10px; font-weight: 700; font-size: 1.05rem; color: var(--ink); }

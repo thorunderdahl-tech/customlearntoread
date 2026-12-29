@@ -152,7 +152,7 @@ export default function Home() {
           <details>
             <summary>Can I include a favorite sport, pet, or stuffed animal?</summary>
             <p>
-              Yes, and you should! Favorite sports, pets, stuffed animals, colors and jersey numbers are free. To draw another person or character in the story, add them for $15.
+              Yes, and you should! Favorite sports, pets, stuffed animals, colors and jersey numbers are free. To draw another person in the story, like a grandparent or a friend, add them on step 1 for $15.
             </p>
           </details>
           <details>

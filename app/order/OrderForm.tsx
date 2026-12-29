@@ -302,7 +302,7 @@ export default function OrderForm() {
   const people = state.extra_people.filter((p) => p.name.trim());
   const extras = priceExtras(isSubscription || isDigital ? {} : { digitalCopy: withCopy, readAlong: state.parent_read_along, people: people.length, coloringBook: state.coloring_book, goFish: state.go_fish, funPack: state.fun_pack });
   const total = money(product.priceCents + extras.cents);
-  const picked3 = extras.rows.length > 0 || state.extra_people.length > 0; // chose something on the extras step
+  const picked3 = extras.rows.some((r) => r.name !== EXTRA_CHARACTER.name); // chose something on the extras step
   const TOTAL_STEPS = isSubscription || isDigital ? 2 : 3;
   const tag = (cents: number) => (hasCode ? "Free" : money(cents));
   const setPerson = (i: number, change: Partial<{ name: string; look: string }>) =>
@@ -330,7 +330,7 @@ export default function OrderForm() {
   function addPerson() {
     setState((s) => ({ ...s, extra_people: [...s.extra_people, { name: "", look: "" }] }));
     setError(null); setErrorAt("");
-    setStep(3);
+    setStep(1);
     setTimeout(() => {
       const box = Array.from(document.querySelectorAll<HTMLInputElement>(".extra-person")).pop();
       box?.scrollIntoView({ block: "center", behavior: "smooth" });
@@ -511,6 +511,7 @@ export default function OrderForm() {
         return [state.draw === "words" ? `Please tell us about ${child}'s hair. The rest helps too, but hair matters most.` : `Please add a photo of ${child}, or tap "Just describe them" and tell us how they look.`, "photo"];
       const empty = topics.findIndex((t) => !t);
       if (empty >= 0) return [bookCount === 3 ? `Please pick what book ${empty + 1} is about.` : `Please pick one thing ${child} loves.`, "loves"];
+      if (state.extra_people.some((p) => !p.name.trim())) return ["Please name the extra character, or tap Remove.", "extras"];
     }
     if (s === 2) {
       if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(state.parent_email.trim())) return ["Please add your email.", "email"];
@@ -521,7 +522,6 @@ export default function OrderForm() {
       }
       if (!state.consent) return ["Please check the box to agree before you order.", "agree"];
     }
-    if (s === 3 && state.extra_people.some((p) => !p.name.trim())) return ["Please name the extra character, or tap Remove.", "extras"];
     return null;
   }
 
@@ -567,7 +567,7 @@ export default function OrderForm() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    for (const n of [1, 2, 3]) {
+    for (const n of [1, 2]) {
       const err = validateStep(n);
       // A set picked on this step has its topic boxes right here too, so there's no need to go back.
       if (err) return showProblem(err[1] === "loves" && bookCount === 3 ? 2 : n, err);
@@ -880,6 +880,32 @@ export default function OrderForm() {
                 ))}
               </fieldset>
 
+              {!isSubscription && !isDigital && (
+                <div className="story-people">
+                  <p className="draw-title">Is anyone else in the story?</p>
+                  {problem("extras")}
+                  {state.extra_people.map((p, i) => (
+                    <div key={i} className="extra-person">
+                      <p><strong>{i === 0 ? "Second" : "Third"} character, {tag(EXTRA_CHARACTER.priceCents)}</strong>
+                        <button type="button" className="linkish" onClick={() => setState((s) => ({ ...s, extra_people: s.extra_people.filter((_, n) => n !== i) }))}>Remove</button></p>
+                      <label>Who are they?<input type="text" value={p.name} onChange={(e) => setPerson(i, { name: e.target.value })} placeholder="Grandpa Joe" maxLength={60} /></label>
+                      <label>How do they look?<input type="text" value={p.look} onChange={(e) => setPerson(i, { look: e.target.value })} placeholder="Gray beard, round glasses, red cap" maxLength={160} /></label>
+                    </div>
+                  ))}
+                  {state.extra_people.length < MAX_EXTRA_PEOPLE && (
+                    <button type="button" className="extra-card extra-add" onClick={addPerson}>
+                      <Image src="/art/extra-person.webp" width={240} height={240} sizes="84px" alt="" />
+                      <span>
+                        <b>{state.extra_people.length ? "Add a third character" : "Add someone they love"}</b>
+                        <small>Optional. A grandparent, a sibling or a best friend, drawn to look like them.{bookCount === 3 && " In all three books."}</small>
+                      </span>
+                      <strong>{hasCode ? "Free" : `+${money(EXTRA_CHARACTER.priceCents)}`}</strong>
+                      <i aria-hidden="true">+</i>
+                    </button>
+                  )}
+                </div>
+              )}
+
               <details className="more">
                 <summary>Add more details (optional)</summary>
                 <label>
@@ -1114,26 +1140,6 @@ export default function OrderForm() {
                   <strong>{tag(COLORING_BOOK.priceCents)}</strong>
                   <input type="checkbox" checked={state.coloring_book} onChange={(e) => update("coloring_book", e.target.checked)} />
                 </label>
-                {problem("extras")}
-                {state.extra_people.map((p, i) => (
-                  <div key={i} className="extra-person">
-                    <p><strong>{i === 0 ? "Second" : "Third"} character, {tag(EXTRA_CHARACTER.priceCents)}</strong>
-                      <button type="button" className="linkish" onClick={() => setState((s) => ({ ...s, extra_people: s.extra_people.filter((_, n) => n !== i) }))}>Remove</button></p>
-                    <label>Who are they?<input type="text" value={p.name} onChange={(e) => setPerson(i, { name: e.target.value })} placeholder="Grandpa Joe" maxLength={60} /></label>
-                    <label>How do they look?<input type="text" value={p.look} onChange={(e) => setPerson(i, { look: e.target.value })} placeholder="Gray beard, round glasses, red cap" maxLength={160} /></label>
-                  </div>
-                ))}
-                {state.extra_people.length < MAX_EXTRA_PEOPLE && (
-                  <button type="button" className="extra-card extra-add" onClick={addPerson}>
-                    <Image src="/art/extra-person.webp" width={240} height={240} sizes="84px" alt="" />
-                    <span>
-                      <b>{state.extra_people.length ? "A third character" : "Someone they love, in the story"}</b>
-                      <small>A grandparent, a sibling or a best friend.</small>
-                    </span>
-                    <strong>{tag(EXTRA_CHARACTER.priceCents)}</strong>
-                    <i aria-hidden="true">+</i>
-                  </button>
-                )}
               </div>
             </div>
           )}
