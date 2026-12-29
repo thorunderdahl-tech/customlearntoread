@@ -210,6 +210,13 @@ export const ADDONS: AddOn[] = [
     priceLabel: "+$15",
   },
   {
+    id: "read_along",
+    name: "Grown-up read-aloud line",
+    blurb: "A second, smaller line on each page for you to read aloud. It never changes the words your child reads.",
+    priceCents: 1200,
+    priceLabel: "+$12",
+  },
+  {
     id: "coloring_book",
     name: "Matching coloring book",
     blurb: "24 big pages to color, trace and solve, all about your child and what they love. Mazes, matching, sight words and more, at their reading level. Printed and mailed to you.",
@@ -246,7 +253,7 @@ export const ADDONS: AddOn[] = [
 ];
 
 /** Extras offered on the order form, before payment. The names mark them on an order. */
-export const READ_ALONG = { id: "read_along" as const, name: "Grown-up read-aloud line", priceCents: 1200 };
+export const READ_ALONG = ADDONS.find((a) => a.id === "read_along")!;
 export const EXTRA_CHARACTER = ADDONS.find((a) => a.id === "extra_character")!;
 export const MAX_EXTRA_PEOPLE = 2; // your child, plus a second and a third character
 export const DIGITAL_COPY = ADDONS.find((a) => a.id === "digital_copy")!;

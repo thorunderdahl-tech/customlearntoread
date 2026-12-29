@@ -45,6 +45,7 @@ export async function POST(req: NextRequest) {
             const prior = (existing?.fields?.["Add-ons"] as string) || "";
             const merged = [prior, meta.add_ons].filter((s) => s && s.trim()).join(", ");
             const fields: Record<string, string> = { "Add-ons": merged };
+            if (extrasFrom(meta.add_ons).readAlong) fields["Parent read-along"] = "Yes"; // the book maker reads this one
             if (meta.dedication_message) fields["Dedication"] = meta.dedication_message;
             await updateOrderRecord(meta.airtable_record_id, fields);
             // The fun pack is ready the moment it's paid for, so its link goes straight out.

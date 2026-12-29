@@ -165,3 +165,4 @@
 @media (max-width: 800px) { .ap-sticky { position: fixed; z-index: 15; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); display: block; opacity: 0; transform: translateY(80px); pointer-events: none; transition: opacity .2s, transform .2s; } .ap-sticky.on { opacity: 1; transform: none; pointer-events: auto; } .ap-sticky .ap-btn { box-shadow: 0 10px 26px #1b1d2255; } }
 @media (prefers-reduced-motion: reduce) { .ap-sticky { transition: none; } }
 body:has(.ap #levels) .footer-signup { display: none; }
+.ap-textlink { display: block; margin: 8px auto 0; font: inherit; font-weight: 550; color: var(--blue); background: none; border: 0; min-height: 44px; padding: 8px; cursor: pointer; text-decoration: underline; text-underline-offset: 4px; }

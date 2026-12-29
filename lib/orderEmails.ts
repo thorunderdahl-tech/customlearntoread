@@ -1,4 +1,4 @@
-import { extrasFrom, SHIPPING_NOTE } from "@/lib/products";
+import { extrasFrom, FUN_PACK, GO_FISH, money, SHIPPING_NOTE } from "@/lib/products";
 import { cardsLink, packLink, wordLists } from "@/lib/wordCards";
 import { signedBy } from "@/lib/photoConsent";
 
@@ -25,6 +25,9 @@ export function emailDrafts(f: Fields): EmailDraft[] {
   const pack = bought.funPack ? packLink(get(f, "Child name") || "My", loves, paid) : "";
   // One Go Fish link for each book, once its word list is on the order.
   const decks = bought.goFish ? wordLists(String(f?.["Book words"] ?? ""), several).map((w) => cardsLink(get(f, "Child name") || "My", w, paid)) : [];
+  // One order's own page of extras. Only the order's key opens it.
+  const more = paid.id && paid.key ? `https://customlearntoread.com/order/extras?o=${paid.id}&k=${paid.key}` : "";
+  const toPrint = [!bought.funPack && `a fun pack to print (${money(FUN_PACK.priceCents)})`, !bought.goFish && `Go Fish cards with the words in the ${book} (${money(GO_FISH.priceCents)})`].filter(Boolean) as string[];
   const cards = decks.map((u, i) => (decks.length > 1 ? `Book ${i + 1}: ${u}` : u)).join("\n\n");
   const bye = "Thank you,\nThor and Lydia\nCustom Learn to Read";
   const looksFirst = get(f, "Preview first") === "Yes";
@@ -43,7 +46,7 @@ export function emailDrafts(f: Fields): EmailDraft[] {
     {
       kind: "received", label: "We got your order", when: "Sent by itself after payment",
       subject: `We're making ${own} ${book}`,
-      body: `${hi}\n\nThank you! We have everything we need to start ${own} ${book}.\n\nHere's what happens next:\n\n${steps.map((x, n) => `${n + 1}. ${x}`).join("\n")}\n\n${SHIPPING_NOTE}${looksFirst ? " Time spent waiting for your answer adds to that." : ""}\n\n${pack ? `Your fun pack is ready to print now, with a card to hand over while we make the ${book}: ${pack}\n\n` : ""}${bought.goFish ? `Your Go Fish cards use the words in ${own} story, so we'll email them when the ${book} ship${several ? "" : "s"}.\n\n` : ""}We'll email you when it ships. If you need to change anything, just reply to this email.\n\n${photoLine}${bye}`,
+      body: `${hi}\n\nThank you! We have everything we need to start ${own} ${book}.\n\nHere's what happens next:\n\n${steps.map((x, n) => `${n + 1}. ${x}`).join("\n")}\n\n${SHIPPING_NOTE}${looksFirst ? " Time spent waiting for your answer adds to that." : ""}\n\n${pack ? `Your fun pack is ready to print now, with a card to hand over while we make the ${book}: ${pack}\n\n` : ""}${bought.goFish ? `Your Go Fish cards use the words in ${own} story, so we'll email them when the ${book} ship${several ? "" : "s"}.\n\n` : ""}${more ? `Want to add something? You can still get ${toPrint.length ? `${toPrint.join(", ")} and more` : "a few extras"} here: ${more}\n\n` : ""}We'll email you when it ships. If you need to change anything, just reply to this email.\n\n${photoLine}${bye}`,
     },
     {
       kind: "photo", label: "Ask for better photos", when: "When we can't see their face well",
@@ -68,7 +71,7 @@ export function emailDrafts(f: Fields): EmailDraft[] {
     {
       kind: "shipped", label: "It shipped", when: "Sent when you tap “It shipped”",
       subject: `${own.replace(/^./, (c) => c.toUpperCase())} ${book} ${several ? "are" : "is"} on the way`,
-      body: `${hi}\n\n${own.replace(/^./, (c) => c.toUpperCase())} ${book} left the printer and ${several ? "are" : "is"} headed to you.${track ? `\n\nTrack the package: ${track}` : ""}\n\nFor the first read, let ${child} go slowly and sound out each word. At the back there's a list of words to read, and five stars to color, one for each time ${child} reads it.\n\n${cards ? `Here are your Go Fish cards to print. Every word on them is in the story:\n\n${cards}\n\n` : ""}If anything isn't right when it arrives, reply to this email and we'll fix it.\n\n${bye}`,
+      body: `${hi}\n\n${own.replace(/^./, (c) => c.toUpperCase())} ${book} left the printer and ${several ? "are" : "is"} headed to you.${track ? `\n\nTrack the package: ${track}` : ""}\n\nFor the first read, let ${child} go slowly and sound out each word. At the back there's a list of words to read, and five stars to color, one for each time ${child} reads it.\n\n${cards ? `Here are your Go Fish cards to print. Every word on them is in the story:\n\n${cards}\n\n` : ""}${more && toPrint.length ? `Want something to do while you wait? You can add ${toPrint.join(" and ")} here: ${more}\n\n` : ""}If anything isn't right when it arrives, reply to this email and we'll fix it.\n\n${bye}`,
     },
     {
       kind: "arrived", label: "How did it go?", when: "About a week after it arrives",

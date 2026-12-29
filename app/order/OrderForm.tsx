@@ -162,6 +162,7 @@ const initial: FormState = {
 const DRAFT_KEY = "clr_order_draft_v2";
 const MAX_PHOTO_BYTES = 30 * 1024 * 1024; // shrunk on the phone before it is sent
 
+const BOOK_NAMES = { paperback_single: "One paperback", paperback_set: "Three paperbacks", hardcover_single: "One hardcover", hardcover_set: "Hardcover gift set" } as const;
 /** Extras are offered on the thank-you page, after they pay. Set this to true to show them as a fourth step, before payment. */
 const EXTRAS_STEP = false;
 /** Shrinks a photo in the browser so it uploads quickly on a phone. Falls back to the original. */
@@ -317,13 +318,11 @@ export default function OrderForm() {
     const next = topics.findIndex((t, n) => !t && n !== at);
     if (next >= 0) setTopicBox(next);
   }
-  /** The same cover, as one book or three. */
-  const asCount = (n: 1 | 3) => `${product.id.split("_")[0]}_${n === 3 ? "set" : "single"}` as ProductId;
-  function pickCount(n: 1 | 3) {
-    update("product", asCount(n));
-    setTopicBox(n === 3 ? Math.max(0, state.topics.findIndex((t) => !t.trim())) : 0);
+  const hardcovers = product.id.startsWith("hardcover");
+  function pickBook(id: ProductId) {
+    update("product", id);
+    setTopicBox(id.endsWith("_set") ? Math.max(0, state.topics.findIndex((t) => !t.trim())) : 0);
   }
-  const levelPick = LEVEL_PICKS.find((l) => l.value === state.reading_level);
 
   /** Adds a blank character and goes to it, since we need their name. */
   function addPerson() {
@@ -951,34 +950,33 @@ export default function OrderForm() {
               <div className="step-cover">
                 {sample && <NameCover cover={sample} name={cleanName(state.child_name)} sizes="110px" level={(Number(/^Level (\d)/.exec(state.reading_level)?.[1]) || 0) as 0 | 1 | 2 | 3 | 4} />}
                 <div>
-                  <h3 className="legend painted">{state.child_name.trim() ? `${state.child_name.trim()}'s` : "Their"} <em>book</em></h3>
+                  <h3 className="legend painted">{state.child_name.trim() ? `${state.child_name.trim()}'s` : "Their"} <em>{bookCount === 3 ? "books" : "book"}</em></h3>
                   <p>{[state.child_age.trim() && `Age ${state.child_age.trim()}`, bookCount === 1 && topics[0], /^Level \d/.exec(state.reading_level)?.[0]].filter(Boolean).join(" \u00b7 ")}{" "}
                     <button type="button" className="linkish" onClick={() => { setStep(1); toForm(); }}>Edit</button></p>
                   {sample && <p className="hint">Sample cover. We&apos;ll draw {state.child_name.trim() || "your child"} on the real one.</p>}
                 </div>
               </div>
-              <div className="cover-pick" role="radiogroup" aria-label="Pick a cover">
-                {(["paperback", "hardcover"] as const).map((c) => {
-                  const p = productById(`${c}_${bookCount === 3 ? "set" : "single"}`)!;
+              <div className="cover-pick" role="radiogroup" aria-label="Which book?">
+                {(hardcovers ? (["hardcover_set", "hardcover_single"] as const) : (["paperback_single", "paperback_set"] as const)).map((id) => {
+                  const p = productById(id)!;
                   return (
-                    <label key={c} className={state.product === p.id ? "on" : undefined}>
-                      <input type="radio" name="product" value={p.id} checked={state.product === p.id} onChange={() => update("product", p.id)} />
-                      <b>{c === "paperback" ? "Paperback" : "Hardcover"}</b>
+                    <label key={id} className={state.product === id ? "on" : undefined}>
+                      <input type="radio" name="product" value={id} checked={state.product === id} onChange={() => pickBook(id)} />
+                      <b>{BOOK_NAMES[id]}</b>
                       <span>{hasCode ? "Free" : p.priceLabel}</span>
+                      {p.bookCount === 3 && <small>Three stories, one star</small>}
                     </label>
                   );
                 })}
               </div>
-              {!hasCode && (
-                <button type="button" className="linkish set-link" onClick={() => pickCount(bookCount === 1 ? 3 : 1)}>
-                  {bookCount === 1 ? `Want three different books? ${productById(asCount(3))!.priceLabel} for all three` : `Just one book, ${productById(asCount(1))!.priceLabel}`}
-                </button>
-              )}
+              <button type="button" className="linkish set-link" onClick={() => pickBook(hardcovers ? "paperback_single" : "hardcover_set")}>
+                {hardcovers ? "Back to paperbacks" : `Want a hardcover gift set?${hasCode ? "" : ` Three for ${productById("hardcover_set")!.priceLabel}`}`}
+              </button>
               {bookCount === 3 && (
                 <fieldset className="topics">
                   <legend>Three books, three things they love</legend>
                   {topicBoxes}
-                  {ideaChips}
+                  <details className="ideas"><summary>Need ideas?</summary>{ideaChips}</details>
                 </fieldset>
               )}
               {bookCount === 3 && problem("loves")}

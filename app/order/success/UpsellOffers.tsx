@@ -6,9 +6,11 @@ import { productById, addOnsFor, money } from "@/lib/products";
 // Immediate post-purchase upsell shown on the confirmation page. Selecting add-ons
 // starts a second Stripe checkout (Stripe Link makes it near one-tap for the card
 // they just used). Dismissible — ignoring it just leaves the normal confirmation.
-export default function UpsellOffers({ productId, orderId, has = "" }: { productId: string; orderId: string; has?: string }) {
+const IN_THE_BOOK = ["extra_character", "read_along", "rush"]; // too late once the book has shipped
+
+export default function UpsellOffers({ productId, orderId, has = "", printed = false }: { productId: string; orderId: string; has?: string; printed?: boolean }) {
   const product = productById(productId);
-  const addons = product ? addOnsFor(product).filter((a) => !has.includes(a.name)) : [];
+  const addons = product ? addOnsFor(product).filter((a) => !has.includes(a.name) && !(printed && IN_THE_BOOK.includes(a.id))) : [];
   const [sel, setSel] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");

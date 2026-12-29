@@ -136,32 +136,32 @@ export type Plan = { id: string; price: string; cents: number };
 
 export function Shop({ plans }: { plans: Record<string, Plan> }) {
   const go = useRouter().push;
-  const [cover, setCover] = useState<"paperback" | "hardcover">("paperback");
-  const pick = plans[`${cover}_single`];
+  const [id, setId] = useState<"paperback_single" | "paperback_set">("paperback_single");
+  const three = id === "paperback_set";
   return (
     <div className="ap-shop">
-      <div className="ap-shop-art" aria-hidden="true">
-        {["charlotte"].map((b) => (
+      <div className={`ap-shop-art${three ? " three" : ""}`} aria-hidden="true">
+        {(three ? ["pip", "charlotte", "bo"] : ["charlotte"]).map((b) => (
           <Image key={b} src={`/art/${b}-front-c.webp`} width={800} height={1236} sizes="(max-width: 800px) 44vw, 260px" alt="" />
         ))}
       </div>
       <div className="ap-shop-pick">
         <fieldset>
-          <legend>Cover</legend>
-          {(["paperback", "hardcover"] as const).map((c) => (
-            <label key={c} className={cover === c ? "on" : ""}>
-              <input type="radio" name="ap-cover" checked={cover === c} onChange={() => setCover(c)} />
-              <b>{c === "paperback" ? "Paperback" : "Hardcover"}</b>
-              <span>{plans[`${c}_single`].price}</span>
+          <legend>How many?</legend>
+          {([["paperback_single", "One paperback"], ["paperback_set", "Three paperbacks"]] as const).map(([v, label]) => (
+            <label key={v} className={id === v ? "on" : ""}>
+              <input type="radio" name="ap-book" checked={id === v} onChange={() => setId(v)} />
+              <b>{label}</b>
+              <span>{plans[v].price}</span>
             </label>
           ))}
         </fieldset>
         <div className="ap-total" aria-live="polite">
-          <strong>{pick.price}</strong>
-          <span>Free US shipping</span>
+          <strong>{plans[id].price}</strong>
+          <span>Free US shipping{three && ". Three stories, one star."}</span>
         </div>
-        <button type="button" className="ap-btn wide" onClick={() => start(go, { plan: pick.id })}>Create their book</button>
-        <p className="ap-small">Three different books, one child: from {plans.paperback_set.price}. Pick that when you order.</p>
+        <button type="button" className="ap-btn wide" onClick={() => start(go, { plan: id })}>Create {three ? "their books" : "their book"}</button>
+        <button type="button" className="ap-textlink" onClick={() => start(go, { plan: "hardcover_set" })}>Want a hardcover gift set? Three for {plans.hardcover_set.price}</button>
       </div>
     </div>
   );
