@@ -37,14 +37,12 @@ export default function Terms() {
       </p>
       <h2>Revisions and returns</h2>
       <p>
-        Because every book is custom-made, we don&apos;t accept general returns.
-        But if there&apos;s a problem with the book (printing defect, our
-        mistake, damage in transit), email us and we&apos;ll make it right.
+        Because every book is personalized, it can&apos;t be canceled, returned or refunded for a change of mind once we start making it. If it arrives damaged or misprinted, or we made a mistake, email us a photo within 30 days of the day it arrives and we&apos;ll replace it free. If we can&apos;t replace it, we&apos;ll refund you.
         If you ask to see two finished pictures before we make the rest, you
         get one free round of changes. Send everything in one reply. After that
         round we finish and print the book. Fixing our own mistakes is always
         free and never counts as your round.
-        Full details are on our <a href="/guarantee">Guarantee &amp; Returns</a> page.
+        Full details are on our <a href="/guarantee">Guarantee and refunds</a> page.
       </p>
       <h2>Limitation of liability</h2>
       <p>

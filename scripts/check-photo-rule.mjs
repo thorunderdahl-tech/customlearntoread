@@ -97,9 +97,12 @@ assert.equal(W.readCardsLink("#n=Mia"), null);
     assert.deepEqual(P.extrasFrom(e.label), x, e.label);
     assert.equal(e.cents, e.lineItems.reduce((t, l) => t + l.quantity * l.price_data.unit_amount, 0));
   }
-  assert.equal(P.priceExtras({ goFish: true, funPack: true }).cents, 998);
-  assert.equal(P.coloringPrice(new Date("2027-04-01T04:00:00Z")).cents, 1499, "still March 31 in Minnesota");
-  assert.deepEqual(P.coloringPrice(new Date("2027-04-01T06:00:00Z")), { cents: 1999, note: "" });
+  assert.equal(P.priceExtras({ goFish: true, funPack: true }).cents, 198);
+  assert.equal(P.introPrice("coloring_book", new Date("2027-04-01T04:00:00Z")).cents, 1499, "still March 31 in Minnesota");
+  assert.deepEqual(P.introPrice("coloring_book", new Date("2027-04-01T06:00:00Z")), { cents: 1999, note: "" });
+  for (const id of ["go_fish", "fun_pack"]) assert.deepEqual([P.introPrice(id, new Date("2026-12-29T12:00:00Z")).cents, P.introPrice(id, new Date("2027-04-02T12:00:00Z")).cents], [99, 499]);
+  const shown = P.addOnsFor(P.productById("paperback_single")).map((a) => a.priceCents);
+  assert.deepEqual(shown, [...shown].sort((a, b) => a - b), "extras go lowest price first");
   assert.equal(P.money(4900) + P.money(1499) + P.money(5398), "$49$14.99$53.98");
   const F = await load("lib/favorites.ts");
   for (const [t, want] of [["Hockey", "ice-hockey"], ["our dog Bella", "dog-face"], ["Football", "american-football"], ["ice skating", "ice-skate"], ["dirt bikes", "motorcycle"], ["trucks", "delivery-truck"], ["fire trucks", "fire-engine"]]) assert.ok(F.favoritePictures(t).includes(want), t);

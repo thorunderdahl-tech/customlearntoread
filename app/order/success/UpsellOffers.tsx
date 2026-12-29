@@ -44,7 +44,7 @@ export default function UpsellOffers({ productId, orderId, has = "" }: { product
       <p>Add these to this order in one tap. No need to re-enter anything.</p>
       {addons.map((a) => {
         const on = sel.includes(a.id);
-        const words = <span><b>{a.name}<i>{a.priceLabel}</i></b><small>{a.blurb}</small></span>;
+        const words = <span><b>{a.name}<i>{a.priceLabel}</i></b><small>{a.blurb}{a.note && ` ${a.note}`}</small></span>;
         return a.comingSoon
           ? <div key={a.id} className="offer later">{words}</div>
           : <label key={a.id} className={`offer${on ? " on" : ""}`}><input type="checkbox" checked={on} onChange={() => toggle(a.id)} />{words}</label>;

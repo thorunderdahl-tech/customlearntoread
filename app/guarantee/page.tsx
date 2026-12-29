@@ -1,71 +1,45 @@
 import Link from "next/link";
 
 export const metadata = {
-  title: "Our Guarantee & Returns",
+  title: "Guarantee and Refunds",
   description:
-    "Our happiness promise and return policy for personalized, made-to-order books.",
+    "If we make a mistake, we fix it. What we replace, and why personalized books can't be returned.",
 };
 
 export default function GuaranteePage() {
   return (
     <div className="center-narrow">
-      <p className="eyebrow">Our promise</p>
-      <h1 className="painted">The <em className="red">love-it</em> guarantee</h1>
-      <p>
-        Every book is made from scratch for one child. If anything
-        isn&apos;t right, we&apos;ll make it right. Here&apos;s exactly what that
-        means.
-      </p>
+      <p className="eyebrow">Guarantee and refunds</p>
+      <h1 className="painted">If we make a mistake, <em className="red">we fix it</em></h1>
+      <p>Every book is made from scratch for one child. We check every page before it prints.</p>
 
-      <h2>If we make a mistake, we&apos;ll fix it</h2>
+      <h2>We replace it free</h2>
       <p>
-        If your book arrives with a printing defect, shipping damage, or an error
-        on our end (like a misspelled name, incorrect personalization, or a
-        printing issue), let us know within 30 days.
+        If your book comes damaged or misprinted, or we got something wrong, like a
+        misspelled name, tell us within 30 days of the day it arrives. Email a photo of the problem to{" "}
+        <a href="mailto:customlearntoread@gmail.com">customlearntoread@gmail.com</a> and
+        we&apos;ll send a new one at no cost. You don&apos;t need to send the first one back.
+        If we can&apos;t replace it, we&apos;ll refund you.
       </p>
-      <p>
-        Email a photo of the issue to{" "}
-        <a href="mailto:customlearntoread@gmail.com">customlearntoread@gmail.com</a>,
-        and we&apos;ll replace your book at no cost.
-      </p>
+      <p>For a digital copy, we&apos;ll fix it and send it again.</p>
 
-      <h2>If it doesn&apos;t feel quite right, reach out</h2>
+      <h2>No returns or refunds for other reasons</h2>
       <p>
-        Because every child is different, sometimes a story or reading level
-        isn&apos;t exactly what you expected. If you contact us within 30 days,
-        we&apos;ll work with you on a solution.
+        Because each book is personalized, we can&apos;t resell it. So once we start making your
+        book, it can&apos;t be canceled, returned or refunded for a change of mind.
       </p>
-      <ul>
-        <li>
-          <strong>Digital copies:</strong> We&apos;ll revise your book and send an
-          updated copy.
-        </li>
-        <li>
-          <strong>Printed books:</strong> We&apos;ll review the situation together
-          and, when appropriate, offer a revision, a reprint, or a refund where that&apos;s the fair answer.
-        </li>
-      </ul>
       <p>
-        We want this to be a book your child loves.
+        If something else doesn&apos;t feel right, please write to us anyway. We read every email,
+        and we&apos;ll do our best to help.
       </p>
 
       <h2>Want to see it first?</h2>
       <p>
-        On the last step of your order, open &ldquo;Notes for us, or see two pictures first&rdquo; and check &ldquo;Show me two finished pictures first.&rdquo;
-        We&apos;ll email you two pictures before we make the rest. You get one free
-        round of changes, so tell us everything at once. After that, we finish
-        and print the book. Fixing our own mistakes is always free and never
-        counts as your round.
+        On step 2 of your order, open &ldquo;Notes for us, or see two pictures first&rdquo; and check
+        &ldquo;Show me two finished pictures first.&rdquo; We&apos;ll email you two pictures before we
+        make the rest. You get one free round of changes, so tell us everything at once. After that,
+        we finish and print the book. Fixing our own mistakes is always free and never counts as your round.
       </p>
-
-      <h2>Why personalized books can&apos;t be returned</h2>
-      <p>
-        Every book is created exclusively for one child using their name,
-        appearance, interests, and other personalized details. Because of that,
-        personalized books can&apos;t be restocked or resold, so we can&apos;t
-        accept returns or exchanges simply because you&apos;ve changed your mind.
-      </p>
-      <p>But if the mistake is ours, we&apos;ll always make it right.</p>
 
       <h2>Every book is truly one of a kind</h2>
       <p>

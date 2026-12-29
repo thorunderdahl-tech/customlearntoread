@@ -9,5 +9,5 @@ export const metadata = {
 };
 
 export default async function FunPackPage({ searchParams }: { searchParams: { o?: string; k?: string } }) {
-  return <FunPack paid={await mayPrint(searchParams)} price={money(FUN_PACK.priceCents)} />;
+  return <FunPack paid={await mayPrint(searchParams)} price={money(FUN_PACK.priceCents)} note={FUN_PACK.note || ""} />;
 }

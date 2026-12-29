@@ -3,7 +3,7 @@
 import { useEffect, useState, useRef } from "react";
 import { useSearchParams } from "next/navigation";
 import Image from "next/image";
-import { COLORING_BOOK, DIGITAL_COPY, EXTRA_CHARACTER, FOR_SALE, FUN_PACK, GO_FISH, coloringPrice, money, MAX_EXTRA_PEOPLE, READ_ALONG, SHIPS_WITHIN, priceExtras, productById, type ProductId } from "@/lib/products";
+import { COLORING_BOOK, DIGITAL_COPY, EXTRA_CHARACTER, FOR_SALE, FUN_PACK, GO_FISH, money, MAX_EXTRA_PEOPLE, READ_ALONG, SHIPS_WITHIN, priceExtras, productById, type ProductId } from "@/lib/products";
 import { track } from "@vercel/analytics";
 import NameCover from "../NameCover";
 import { cleanName, coverFor } from "@/lib/covers";
@@ -162,8 +162,7 @@ const initial: FormState = {
 const DRAFT_KEY = "clr_order_draft_v2";
 const MAX_PHOTO_BYTES = 30 * 1024 * 1024; // shrunk on the phone before it is sent
 
-const TOTAL_STEPS = 2;
-const STEP_TITLES = ["Your child", "Your book"];
+const STEP_TITLES = ["Your child", "Your book", "Extras, if you want them"];
 /** Shrinks a photo in the browser so it uploads quickly on a phone. Falls back to the original. */
 async function shrink(file: File): Promise<Blob> {
   const url = URL.createObjectURL(file);
@@ -303,8 +302,9 @@ export default function OrderForm() {
   const people = state.extra_people.filter((p) => p.name.trim());
   const extras = priceExtras(isSubscription || isDigital ? {} : { digitalCopy: withCopy, readAlong: state.parent_read_along, people: people.length, coloringBook: state.coloring_book, goFish: state.go_fish, funPack: state.fun_pack });
   const total = money(product.priceCents + extras.cents);
+  const picked3 = extras.rows.length > 0 || state.extra_people.length > 0; // chose something on the extras step
+  const TOTAL_STEPS = isSubscription || isDigital ? 2 : 3;
   const tag = (cents: number) => (hasCode ? "Free" : money(cents));
-  const coloring = coloringPrice();
   const setPerson = (i: number, change: Partial<{ name: string; look: string }>) =>
     update("extra_people", state.extra_people.map((p, n) => (n === i ? { ...p, ...change } : p)));
   const setTopic = (i: number, words: string) => update("topics", state.topics.map((t, n) => (n === i ? words : t)));
@@ -330,7 +330,7 @@ export default function OrderForm() {
   function addPerson() {
     setState((s) => ({ ...s, extra_people: [...s.extra_people, { name: "", look: "" }] }));
     setError(null); setErrorAt("");
-    setStep(2);
+    setStep(3);
     setTimeout(() => {
       const box = Array.from(document.querySelectorAll<HTMLInputElement>(".extra-person")).pop();
       box?.scrollIntoView({ block: "center", behavior: "smooth" });
@@ -519,9 +519,9 @@ export default function OrderForm() {
         if (!state.shipping_street.trim() || !state.shipping_city.trim() || !state.shipping_state.trim() || !/^\d{5}/.test(state.shipping_zip.trim()))
           return ["Please finish the mailing address.", "address"];
       }
-      if (state.extra_people.some((p) => !p.name.trim())) return ["Please name the extra character, or tap Remove.", "extras"];
       if (!state.consent) return ["Please check the box to agree before you order.", "agree"];
     }
+    if (s === 3 && state.extra_people.some((p) => !p.name.trim())) return ["Please name the extra character, or tap Remove.", "extras"];
     return null;
   }
 
@@ -547,7 +547,7 @@ export default function OrderForm() {
     // Still reading the photo: wait, then carry on by itself. It may need to ask which person is the child.
     if (step === 1 && reading === "waiting") return setHolding(true);
     setError(null); setErrorAt("");
-    track("Order: finished step 1");
+    track(`Order: finished step ${step}`);
     setStep((s) => Math.min(TOTAL_STEPS, s + 1));
     toForm();
   }
@@ -567,7 +567,7 @@ export default function OrderForm() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    for (const n of [1, 2]) {
+    for (const n of [1, 2, 3]) {
       const err = validateStep(n);
       // A set picked on this step has its topic boxes right here too, so there's no need to go back.
       if (err) return showProblem(err[1] === "loves" && bookCount === 3 ? 2 : n, err);
@@ -951,69 +951,6 @@ export default function OrderForm() {
               )}
               {problem("loves")}
 
-              {/* Everyone else already saw this on step 1 and has it in the order box. */}
-              {hasCode && !isSubscription && !isDigital && (
-                <label className="check-row addon-row">
-                  <input type="checkbox" checked={state.digital_copy} onChange={(e) => update("digital_copy", e.target.checked)} />
-                  <span>
-                    <strong>Add a digital copy{hasCode ? ", free" : ` for ${tag(DIGITAL_COPY.priceCents)}`}</strong>
-                    <span className="hint" style={{ fontWeight: 400 }}>{DIGITAL_COPY.blurb}</span>
-                  </span>
-                </label>
-              )}
-
-              {!isSubscription && !isDigital && (
-                <fieldset className="extras">
-                  <legend>Add something extra? (optional)</legend>
-                  {problem("extras")}
-                  {state.extra_people.map((p, i) => (
-                    <div key={i} className="extra-person">
-                      <p><strong>{i === 0 ? "Second" : "Third"} character, {tag(EXTRA_CHARACTER.priceCents)}</strong>
-                        <button type="button" className="linkish" onClick={() => setState((s) => ({ ...s, extra_people: s.extra_people.filter((_, n) => n !== i) }))}>Remove</button></p>
-                      <label>Who are they?<input type="text" value={p.name} onChange={(e) => setPerson(i, { name: e.target.value })} placeholder="Grandpa Joe" maxLength={60} /></label>
-                      <label>How do they look?<input type="text" value={p.look} onChange={(e) => setPerson(i, { look: e.target.value })} placeholder="Gray beard, round glasses, red cap" maxLength={160} /></label>
-                    </div>
-                  ))}
-                  {state.extra_people.length < MAX_EXTRA_PEOPLE && (
-                    <button type="button" className="extra-add" onClick={addPerson}>
-                      <span>+ Add {state.extra_people.length ? "a third character" : "someone they love to the story"}</span><strong>{tag(EXTRA_CHARACTER.priceCents)}</strong>
-                    </button>
-                  )}
-                  <label className="check-row extra-row">
-                    <input type="checkbox" checked={state.parent_read_along} onChange={(e) => update("parent_read_along", e.target.checked)} />
-                    <span>
-                      A second line on each page for a grown-up to read aloud{" "}
-                      <button type="button" className="linkish" onClick={(e) => { e.preventDefault(); e.stopPropagation(); setShowReadAlongInfo(true); }}>How it works</button>
-                    </span>
-                    <strong>{tag(READ_ALONG.priceCents)}</strong>
-                  </label>
-                  <label className="check-row extra-row">
-                    <input type="checkbox" checked={state.digital_copy} onChange={(e) => update("digital_copy", e.target.checked)} />
-                    <span>A digital copy to read on a phone or tablet</span>
-                    <strong>{tag(DIGITAL_COPY.priceCents)}</strong>
-                  </label>
-                  <label className="check-row extra-row">
-                    <input type="checkbox" checked={state.coloring_book} onChange={(e) => update("coloring_book", e.target.checked)} />
-                    <span>
-                      A matching coloring book, printed and mailed{" "}
-                      <button type="button" className="linkish" onClick={(e) => { e.preventDefault(); e.stopPropagation(); setShowColoring(true); }}>See pages</button>
-                      {coloring.note && !hasCode && <span className="hint">{coloring.note}</span>}
-                    </span>
-                    <strong>{tag(coloring.cents)}</strong>
-                  </label>
-                  <label className="check-row extra-row">
-                    <input type="checkbox" checked={state.fun_pack} onChange={(e) => update("fun_pack", e.target.checked)} />
-                    <span>A fun pack to print: certificate, bookmarks, reading path and a card to give now <a className="linkish" href="/fun-pack" target="_blank" rel="noopener">See it</a></span>
-                    <strong>{tag(FUN_PACK.priceCents)}</strong>
-                  </label>
-                  <label className="check-row extra-row">
-                    <input type="checkbox" checked={state.go_fish} onChange={(e) => update("go_fish", e.target.checked)} />
-                    <span>Go Fish cards to print, with the words in their book <a className="linkish" href="/word-cards" target="_blank" rel="noopener">See them</a></span>
-                    <strong>{tag(GO_FISH.priceCents)}</strong>
-                  </label>
-                </fieldset>
-              )}
-
               <label>
                 Your email
                 <input type="email" value={state.parent_email} autoComplete="email" inputMode="email" onChange={(e) => update("parent_email", e.target.value)} required aria-required="true" />
@@ -1125,6 +1062,82 @@ export default function OrderForm() {
             </div>
           )}
 
+          {step === 3 && (
+            <div className="card">
+              <h3 className="legend">Want to add anything?</h3>
+              <p className="extras-lead">All optional. {state.child_name.trim() ? `${state.child_name.trim()}'s` : "Their"} book is ready to order as it is.</p>
+              {!picked3 && <button type="submit" className="linkish skip-top" disabled={submitting}>No thanks, {hasCode ? "place my order" : "go to payment"} &rarr;</button>}
+              <div className="extra-cards">
+                {/* Lowest price first. */}
+                <label className={`extra-card${state.fun_pack ? " on" : ""}`}>
+                  <Image src="/art/extra-pack.webp" width={240} height={240} sizes="84px" alt="" />
+                  <span>
+                    <b>A fun pack to print</b>
+                    <small>A certificate, bookmarks, a reading path and a card to give now.{" "}<a className="linkish" href="/fun-pack" target="_blank" rel="noopener">See it</a>{FUN_PACK.note && !hasCode && <em>{FUN_PACK.note}</em>}</small>
+                  </span>
+                  <strong>{tag(FUN_PACK.priceCents)}</strong>
+                  <input type="checkbox" checked={state.fun_pack} onChange={(e) => update("fun_pack", e.target.checked)} />
+                </label>
+                <label className={`extra-card${state.go_fish ? " on" : ""}`}>
+                  <Image src="/art/extra-fish.webp" width={240} height={240} sizes="84px" alt="" />
+                  <span>
+                    <b>Go Fish cards to print</b>
+                    <small>Made from the words in their book.{" "}<a className="linkish" href="/word-cards" target="_blank" rel="noopener">See them</a>{GO_FISH.note && !hasCode && <em>{GO_FISH.note}</em>}</small>
+                  </span>
+                  <strong>{tag(GO_FISH.priceCents)}</strong>
+                  <input type="checkbox" checked={state.go_fish} onChange={(e) => update("go_fish", e.target.checked)} />
+                </label>
+                <label className={`extra-card${state.digital_copy ? " on" : ""}`}>
+                  
+                  <span>
+                    <b>A digital copy</b>
+                    <small>Read it on a phone or tablet.</small>
+                  </span>
+                  <strong>{tag(DIGITAL_COPY.priceCents)}</strong>
+                  <input type="checkbox" checked={state.digital_copy} onChange={(e) => update("digital_copy", e.target.checked)} />
+                </label>
+                <label className={`extra-card${state.parent_read_along ? " on" : ""}`}>
+                  
+                  <span>
+                    <b>A grown-up line</b>
+                    <small>A second line on each page for you to read aloud.{" "}<button type="button" className="linkish" onClick={(e) => { e.preventDefault(); e.stopPropagation(); setShowReadAlongInfo(true); }}>How it works</button></small>
+                  </span>
+                  <strong>{tag(READ_ALONG.priceCents)}</strong>
+                  <input type="checkbox" checked={state.parent_read_along} onChange={(e) => update("parent_read_along", e.target.checked)} />
+                </label>
+                <label className={`extra-card${state.coloring_book ? " on" : ""}`}>
+                  <Image src="/art/extra-coloring.webp" width={240} height={240} sizes="84px" alt="" />
+                  <span>
+                    <b>A matching coloring book</b>
+                    <small>24 big pages about them and what they love, printed and mailed.{bookCount === 3 && " One for the set."}{" "}<button type="button" className="linkish" onClick={(e) => { e.preventDefault(); e.stopPropagation(); setShowColoring(true); }}>See pages</button>{COLORING_BOOK.note && !hasCode && <em>{COLORING_BOOK.note}</em>}</small>
+                  </span>
+                  <strong>{tag(COLORING_BOOK.priceCents)}</strong>
+                  <input type="checkbox" checked={state.coloring_book} onChange={(e) => update("coloring_book", e.target.checked)} />
+                </label>
+                {problem("extras")}
+                {state.extra_people.map((p, i) => (
+                  <div key={i} className="extra-person">
+                    <p><strong>{i === 0 ? "Second" : "Third"} character, {tag(EXTRA_CHARACTER.priceCents)}</strong>
+                      <button type="button" className="linkish" onClick={() => setState((s) => ({ ...s, extra_people: s.extra_people.filter((_, n) => n !== i) }))}>Remove</button></p>
+                    <label>Who are they?<input type="text" value={p.name} onChange={(e) => setPerson(i, { name: e.target.value })} placeholder="Grandpa Joe" maxLength={60} /></label>
+                    <label>How do they look?<input type="text" value={p.look} onChange={(e) => setPerson(i, { look: e.target.value })} placeholder="Gray beard, round glasses, red cap" maxLength={160} /></label>
+                  </div>
+                ))}
+                {state.extra_people.length < MAX_EXTRA_PEOPLE && (
+                  <button type="button" className="extra-card extra-add" onClick={addPerson}>
+                    <Image src="/art/extra-person.webp" width={240} height={240} sizes="84px" alt="" />
+                    <span>
+                      <b>{state.extra_people.length ? "A third character" : "Someone they love, in the story"}</b>
+                      <small>A grandparent, a sibling or a best friend.</small>
+                    </span>
+                    <strong>{tag(EXTRA_CHARACTER.priceCents)}</strong>
+                    <i aria-hidden="true">+</i>
+                  </button>
+                )}
+              </div>
+            </div>
+          )}
+
           {error && !errorAt && <div className="notice error" role="alert">{error}</div>}
 
           <div className="step-nav">
@@ -1135,7 +1148,7 @@ export default function OrderForm() {
             )}
             {step < TOTAL_STEPS && (
               <button type="button" className="button primary" onClick={next} disabled={holding}>
-                {holding ? "Looking at your photo..." : <>Next: pick a cover &rarr;</>}
+                {holding ? "Looking at your photo..." : step === 1 ? <>Next: pick a cover &rarr;</> : <>Next &rarr;</>}
               </button>
             )}
             {step === TOTAL_STEPS && (
@@ -1146,7 +1159,7 @@ export default function OrderForm() {
                     ? "Place my free order"
                     : isSubscription
                       ? "Subscribe & checkout"
-                      : `Continue to payment, ${total}`}
+                      : TOTAL_STEPS === 3 && !picked3 ? `No thanks, go to payment, ${total}` : `Continue to payment, ${total}`}
               </button>
             )}
           </div>
@@ -1155,9 +1168,11 @@ export default function OrderForm() {
             <>
               <ul className="pay-promise">
                 <li>We check every page before it prints.</li>
-                <li>{state.preview_first ? "You get one free round of changes after you see two pictures." : "If we make a mistake, we fix it for free."}</li>
+                {state.preview_first && <li>You get one free round of changes after you see two pictures.</li>}
+                <li>If we make a mistake, we fix it for free.</li>
                 {state.photos.length + state.theme_photos.length > 0 && <li>Your photos stay private. We start deleting them two weeks after your book arrives.</li>}
               </ul>
+              <p className="pay-note">Each book is personalized, so once we start, it can&apos;t be returned or refunded for other reasons. <a href="/guarantee" target="_blank" rel="noopener">How it works</a></p>
               <p className="pay-note">{hasCode ? "Nothing to pay with your code." : "Next, Stripe takes your payment and mailing address safely. Apple Pay works too."}</p>
             </>
           )}
@@ -1172,7 +1187,7 @@ export default function OrderForm() {
                 <Image src="/art/coloring-pages.webp" width={992} height={1272} alt="Sample coloring pages: a gingerbread house, words to match with pictures, a hat to trace and big sight words to color" style={{ width: "100%", height: "auto", borderRadius: 10, marginBottom: 14 }} />
                 <p>24 big pages about {state.child_name.trim() || "your child"} and what they love: pictures to color, two mazes, tracing, matching, and sight words, at the same reading level as the book.{bookCount === 3 && " One coloring book for the set."}</p>
                 <p>8.5 by 11 inches, black and white. It comes with the book or in its own envelope.</p>
-                <button type="button" className="button primary" onClick={() => { update("coloring_book", true); setShowColoring(false); }} style={{ marginTop: 8 }}>{state.coloring_book ? "Got it" : `Add it for ${tag(coloring.cents)}`}</button>
+                <button type="button" className="button primary" onClick={() => { update("coloring_book", true); setShowColoring(false); }} style={{ marginTop: 8 }}>{state.coloring_book ? "Got it" : `Add it for ${tag(COLORING_BOOK.priceCents)}`}</button>
               </div>
             </div>
           )}

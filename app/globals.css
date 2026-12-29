@@ -1368,3 +1368,18 @@ body:has(.form-section) .footer-signup, body:has(.form-section) .nav-cta-small {
 .center-narrow details.more summary { font-size: 1.15rem; }
 .intake-form .extras { margin: 4px 0 18px; }
 @media (max-width: 480px) { .draw-pick { grid-template-columns: 1fr; } }
+/* Step 3: extras, one card each, with a picture where there is one. */
+.extras-lead { margin: -4px 0 4px; }
+.skip-top { font-size: 1.05rem; padding: 10px 0 14px; min-height: 44px; }
+.extra-cards { display: grid; gap: 10px; }
+.intake-form .extra-card { display: flex; align-items: center; gap: 14px; margin: 0; padding: 12px 14px; width: 100%; font: inherit; font-weight: 400; text-align: left; color: var(--ink); background: #fff; border: 1.5px solid var(--line); border-radius: 16px; cursor: pointer; }
+.intake-form .extra-card.on { border-color: var(--blue); background: var(--tint); box-shadow: inset 0 0 0 1px var(--blue); }
+.extra-card img { flex: none; width: 76px; height: 76px; object-fit: cover; border-radius: 10px; border: 1px solid var(--line); background: #fff; }
+.extra-card > span { flex: 1; min-width: 0; }
+.extra-card b, .extra-card small, .extra-card em { display: block; }
+.extra-card b { font-weight: 700; line-height: 1.25; } .extra-card small { color: var(--muted); font-size: .9rem; line-height: 1.4; margin-top: 3px; } .extra-card em { font-style: normal; margin-top: 2px; }
+.extra-card > strong { white-space: nowrap; }
+.intake-form .extra-card input[type="checkbox"] { flex: none; width: 24px; height: 24px; margin: 0; }
+.extra-card > i { flex: none; width: 24px; height: 24px; border-radius: 6px; border: 1.5px solid var(--blue); color: var(--blue); font-style: normal; font-weight: 700; display: grid; place-items: center; line-height: 1; }
+@media (max-width: 480px) { .intake-form .extra-card { flex-wrap: wrap; column-gap: 12px; } .extra-card > span { flex-basis: calc(100% - 100px); } .extra-card > strong { margin-left: 88px; margin-right: auto; } .intake-form .extra-card:not(:has(img)) > span { flex-basis: 100%; } .extra-card:not(:has(img)) > strong { margin-left: 0; } }
+.pay-note a { text-decoration: underline; }

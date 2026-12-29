@@ -134,7 +134,7 @@ function drawPage(el: HTMLCanvasElement, cards: Card[], d: Deck, look: Look, sca
   cards.forEach((card, i) => { c.save(); c.translate(X0 + (i % 3) * W, Y0 + Math.floor(i / 3) * H); drawCard(c, card, d, look); c.restore(); });
 }
 
-export default function WordCards({ paid, price }: { paid: boolean; price: string }) {
+export default function WordCards({ paid, price, note: priceNote }: { paid: boolean; price: string; note: string }) {
   const [d, setD] = useState<Deck | null>(null);
   const [look, setLook] = useState<Look | null>(null);
   const [busy, setBusy] = useState(false);
@@ -203,7 +203,7 @@ export default function WordCards({ paid, price }: { paid: boolean; price: strin
         <h1 className="painted">{mine ? <>{d!.child}&apos;s <em>Go Fish</em> cards</> : <><em>Go Fish,</em> with words from their book</>}</h1>
         {mine
           ? <p>Every word on these cards is in {d!.child}&apos;s book. Print them, cut them out and play.</p>
-          : <p>{price} with any book, to print at home. Each word is one your child reads in the story. These are from Charlotte&apos;s sample book. Yours will have your child&apos;s name and words.</p>}
+          : <p>{price} with any book, to print at home. {priceNote} Each word is one your child reads in the story. These are from Charlotte&apos;s sample book. Yours will have your child&apos;s name and words.</p>}
         {mine ? <button type="button" className="button primary" onClick={() => void save()} disabled={!look || busy}>{busy ? "Making the cards..." : "Save the cards to print"}</button> : <Link className="button primary" href="/order">Make their book</Link>}
         {note && <p role="status" style={{ marginTop: 12 }}>{note}</p>}
         <ol>

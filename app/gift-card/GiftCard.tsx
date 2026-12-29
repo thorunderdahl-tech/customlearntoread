@@ -93,7 +93,7 @@ function blank(el: HTMLCanvasElement, w: number, h: number) {
   return c;
 }
 
-export default function GiftCard({ paid, price }: { paid: boolean; price: string }) {
+export default function GiftCard({ paid, price, note: priceNote }: { paid: boolean; price: string; note: string }) {
   const [child, setChild] = useState("");
   const [from, setFrom] = useState("");
   const [key, setKey] = useState("dinosaurs");
@@ -169,7 +169,7 @@ export default function GiftCard({ paid, price }: { paid: boolean; price: string
     <div className="gift">
       <div>
         <h1 className="painted">A card to give them <em className="red">now</em></h1>
-        <p>Their book takes a little time to make. Print this and hand it over today.{!paid && ` It comes in the fun pack, ${price} with any book.`}</p>
+        <p>Their book takes a little time to make. Print this and hand it over today.{!paid && ` It comes in the fun pack, ${price} with any book. ${priceNote}`}</p>
         <label>Their first name
           <input id="gift-child" value={child} onChange={(e) => { setChild(cleanName(e.target.value)); setNote(""); }} autoComplete="off" autoCapitalize="words" />
         </label>

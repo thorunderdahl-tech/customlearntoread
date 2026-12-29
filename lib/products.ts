@@ -165,13 +165,15 @@ export type AddOnId = "digital_copy" | "read_along" | "extra_character" | "rush"
 /** $5, $14.99. Never $14.990000002. */
 export const money = (cents: number) => `$${cents % 100 ? (cents / 100).toFixed(2) : cents / 100}`;
 
-/** The coloring book starts at an introductory price, and goes to its regular price by itself the day after `through`.
- * We say "intro price", never "was $19.99" or "on sale", because it has never sold for $19.99. The higher price has to
- * really happen (16 CFR 233.1 and 233.5), so move `through` later only if you mean it, and don't keep moving it. */
-const COLORING = { intro: 1499, regular: 1999, through: "2027-03-31", throughWords: "March 31, 2027" };
-export function coloringPrice(now = new Date()) {
-  const intro = now.toLocaleDateString("en-CA", { timeZone: "America/Chicago" }) <= COLORING.through;
-  return { cents: intro ? COLORING.intro : COLORING.regular, note: intro ? `Intro price ${money(COLORING.intro)} through ${COLORING.throughWords}. Then ${money(COLORING.regular)}.` : "" };
+/** Three extras start at an introductory price, and go to the regular price by themselves the day after `INTRO_ENDS`.
+ * We say "intro price", never "was $4.99" or "on sale", because none has ever sold at the higher price. The higher price
+ * has to really happen (16 CFR 233.1 and 233.5), so move the date later only if you mean it, and don't keep moving it. */
+const INTRO_ENDS = "2027-03-31", INTRO_ENDS_WORDS = "March 31, 2027";
+const INTRO = { coloring_book: [1499, 1999], go_fish: [99, 499], fun_pack: [99, 499] } as const;
+export function introPrice(id: keyof typeof INTRO, now = new Date()) {
+  const [intro, regular] = INTRO[id];
+  const on = now.toLocaleDateString("en-CA", { timeZone: "America/Chicago" }) <= INTRO_ENDS;
+  return { cents: on ? intro : regular, note: on ? `Intro price through ${INTRO_ENDS_WORDS}. Then ${money(regular)}.` : "" };
 }
 
 export type AddOn = {
@@ -180,6 +182,8 @@ export type AddOn = {
   blurb: string;
   priceCents: number;
   priceLabel: string;
+  /** "Intro price through ...", while it lasts. */
+  readonly note?: string;
   /** Hide for the digital PDF (nothing to wrap / ship). */
   physicalOnly?: boolean;
   /** Show a free-text field when selected (e.g. the dedication message). */
@@ -209,24 +213,27 @@ export const ADDONS: AddOn[] = [
     id: "coloring_book",
     name: "Matching coloring book",
     blurb: "24 big pages to color, trace and solve, all about your child and what they love. Mazes, matching, sight words and more, at their reading level. Printed and mailed to you.",
-    get priceCents() { return coloringPrice().cents; },
-    get priceLabel() { return `+${money(coloringPrice().cents)}`; },
+    get priceCents() { return introPrice("coloring_book").cents; },
+    get priceLabel() { return `+${money(introPrice("coloring_book").cents)}`; },
+    get note() { return introPrice("coloring_book").note; },
     physicalOnly: true,
   },
   {
     id: "go_fish",
     name: "Go Fish cards",
     blurb: "A deck to print at home, made from the words in their book. We email it when the book ships.",
-    priceCents: 499,
-    priceLabel: "+$4.99",
+    get priceCents() { return introPrice("go_fish").cents; },
+    get priceLabel() { return `+${money(introPrice("go_fish").cents)}`; },
+    get note() { return introPrice("go_fish").note; },
     physicalOnly: true,
   },
   {
     id: "fun_pack",
     name: "Printable fun pack",
     blurb: "A reading certificate, four bookmarks and a reading path to color, with their name and favorite things. Plus a card to give now. Print it today.",
-    priceCents: 499,
-    priceLabel: "+$4.99",
+    get priceCents() { return introPrice("fun_pack").cents; },
+    get priceLabel() { return `+${money(introPrice("fun_pack").cents)}`; },
+    get note() { return introPrice("fun_pack").note; },
     physicalOnly: true,
   },
   {
@@ -276,12 +283,12 @@ export const hasDigitalCopy = (addOns: unknown): boolean => String(addOns || "")
 export const addOnById = (id: string): AddOn | undefined =>
   ADDONS.find((a) => a.id === id);
 
-/** Add-ons available for a given product (filters out physical-only on digital,
+/** Add-ons available for a given product (lowest price first, filters out physical-only on digital,
  * and hides all add-ons for the subscription). */
 export function addOnsFor(product: Product): AddOn[] {
   if (product.cadence !== "one_time") return [];
   const isDigital = product.id === "digital";
-  return ADDONS.filter((a) => !(a.physicalOnly && isDigital));
+  return ADDONS.filter((a) => !(a.physicalOnly && isDigital)).sort((a, b) => a.priceCents - b.priceCents);
 }
 
 /** What a customer can buy today. */

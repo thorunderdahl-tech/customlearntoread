@@ -31,6 +31,9 @@ const INSIDE = [
 
 const PAGE_SIZE = { width: 760, height: 1175 };
 
+// The prices of the extras change by themselves on a date, so this page is made again every hour.
+export const revalidate = 3600;
+
 export default function Home() {
   const plans: Record<string, Plan> = Object.fromEntries(
     FOR_SALE.map((p) => [p.id, { id: p.id, price: p.priceLabel, cents: p.priceCents }]),
@@ -91,9 +94,9 @@ export default function Home() {
             <Link href="/about">Read our story</Link>
           </div>
           <div>
-            <h3>If it&apos;s not right, we fix it</h3>
-            <p>Damaged, misprinted or our mistake? Tell us within 30 days and we replace it free.</p>
-            <Link href="/guarantee">Our love-it guarantee</Link>
+            <h3>If we make a mistake, we fix it</h3>
+            <p>Damaged, misprinted or our mistake? Tell us within 30 days and we replace it free. Each book is personalized, so we can&apos;t take other returns or refunds.</p>
+            <Link href="/guarantee">Guarantee and refunds</Link>
           </div>
         </div>
       </section>
@@ -141,7 +144,7 @@ export default function Home() {
           <details>
             <summary>Can I see the pictures before you make the whole book?</summary>
             <p>
-              Yes, if you&apos;d like. On the last step of your order, open &ldquo;Notes for us, or see two pictures first&rdquo; and check the box. Then we&apos;ll email you two
+              Yes, if you&apos;d like. On step 2 of your order, open &ldquo;Notes for us, or see two pictures first&rdquo; and check the box. Then we&apos;ll email you two
               finished pictures first. It adds time, because we wait for your answer before
               making the rest.
             </p>
@@ -153,11 +156,11 @@ export default function Home() {
             </p>
           </details>
           <details>
-            <summary>What if we don&apos;t love it?</summary>
+            <summary>Can I return it or get a refund?</summary>
             <p>
-              Tell us what to fix and we&apos;ll work with you to make it
-              right: a revision, a reprint, or a refund where that&apos;s the fair answer. See our{" "}
-              <Link href="/guarantee">love-it guarantee</Link> for the details.
+              If it comes damaged or misprinted, or we made a mistake, tell us within 30 days and we&apos;ll
+              replace it free. Because each book is personalized, we can&apos;t take other returns or give
+              refunds once we start making it. See <Link href="/guarantee">guarantee and refunds</Link>.
             </p>
           </details>
         </div>

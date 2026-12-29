@@ -109,7 +109,7 @@ const PAGES = [
   { name: "Reading path", w: W, h: H, draw: path },
 ];
 
-export default function FunPack({ paid, price }: { paid: boolean; price: string }) {
+export default function FunPack({ paid, price, note: priceNote }: { paid: boolean; price: string; note: string }) {
   const [who, setWho] = useState<Who | null>(null);
   const [name, setName] = useState("");
   const [loves, setLoves] = useState("");
@@ -190,7 +190,7 @@ export default function FunPack({ paid, price }: { paid: boolean; price: string 
     <div className="gift">
       <div>
         <h1 className="painted">{paid && name.trim() ? <>{owns(name.trim())} <em>fun pack</em></> : <>A <em>fun pack</em> with their name on it</>}</h1>
-        <p>{paid ? "A certificate, four bookmarks and a reading path. Save them, print them and hang one on the fridge." : `A certificate, four bookmarks, a reading path to color and a card to give now. ${price} with any book. Try it with your child's name.`}</p>
+        <p>{paid ? "A certificate, four bookmarks and a reading path. Save them, print them and hang one on the fridge." : `A certificate, four bookmarks, a reading path to color and a card to give now. ${price} with any book. ${priceNote} Try it with your child's name.`}</p>
         <label>Their first name
           <input id="pack-child" value={name} onChange={(e) => { setName(cleanName(e.target.value)); setNote(""); }} autoComplete="off" autoCapitalize="words" />
         </label>

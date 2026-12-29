@@ -9,5 +9,5 @@ export const metadata = {
 };
 
 export default async function WordCardsPage({ searchParams }: { searchParams: { o?: string; k?: string } }) {
-  return <WordCards paid={await mayPrint(searchParams)} price={money(GO_FISH.priceCents)} />;
+  return <WordCards paid={await mayPrint(searchParams)} price={money(GO_FISH.priceCents)} note={GO_FISH.note || ""} />;
 }

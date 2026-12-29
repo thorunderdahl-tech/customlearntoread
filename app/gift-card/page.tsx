@@ -9,5 +9,5 @@ export const metadata = {
 };
 
 export default async function GiftCardPage({ searchParams }: { searchParams: { o?: string; k?: string } }) {
-  return <GiftCard paid={await mayPrint(searchParams)} price={money(FUN_PACK.priceCents)} />;
+  return <GiftCard paid={await mayPrint(searchParams)} price={money(FUN_PACK.priceCents)} note={FUN_PACK.note || ""} />;
 }
