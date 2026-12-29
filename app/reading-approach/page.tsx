@@ -58,7 +58,7 @@ export default function ReadingApproachPage() {
 
       <h2>The last two pages</h2>
       <ul>
-        <li><strong>Words I can read.</strong> A list from the story. Each word is in the book at least twice. No names and no hard words.</li>
+        <li><strong>Words I can read.</strong> A list from the story. Each word is in the book at least twice.</li>
         <li><strong>I read it!</strong> Your child colors a star each time they read the book, then tells someone what happened in the story.</li>
       </ul>
       <div className="back-pages">

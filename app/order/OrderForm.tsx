@@ -448,7 +448,7 @@ export default function OrderForm() {
       const toUpload = files.slice(0, remaining);
       for (const file of toUpload) {
         if (!file.type.startsWith("image/")) {
-          throw new Error(`"${file.name}" isn't an image — please choose a photo.`);
+          throw new Error(`"${file.name}" isn't a picture. Please choose a photo.`);
         }
         if (file.size > MAX_PHOTO_BYTES) {
           throw new Error(`"${file.name}" is too large. Please use a smaller photo.`);
@@ -694,6 +694,7 @@ export default function OrderForm() {
                   {LEVEL_PICKS.map((l) => <option key={l.value} value={l.value}>{l.label}</option>)}
                 </select>
                 {levelPick?.line && <span className="hint">A page at this level: &ldquo;{levelPick.line}&rdquo;</span>}
+                {!state.reading_level && <span className="hint level-lines">Which could they read?{LEVEL_PICKS.slice(0, 4).map((l, n) => <span key={l.value}><b>{n + 1}</b> &ldquo;{l.line}&rdquo;</span>)}</span>}
               </label>
 
               {problem("level")}
@@ -984,7 +985,7 @@ export default function OrderForm() {
 
           {step === 2 && sample && (
             <div className="step-cover">
-              <NameCover cover={sample} name={cleanName(state.child_name)} sizes="110px" />
+              <NameCover cover={sample} name={cleanName(state.child_name)} sizes="110px" level={(Number(/^Level (\d)/.exec(state.reading_level)?.[1]) || 0) as 0 | 1 | 2 | 3 | 4} />
               <p><strong>Almost done.</strong> <span>Sample cover. We&apos;ll draw {state.child_name.trim() || "your child"} on the real one.</span></p>
             </div>
           )}
@@ -1008,7 +1009,8 @@ export default function OrderForm() {
               )}
               {problem("loves")}
 
-              {!isSubscription && !isDigital && (
+              {/* Everyone else already saw this on step 1 and has it in the order box. */}
+              {hasCode && !isSubscription && !isDigital && (
                 <label className="check-row addon-row">
                   <input type="checkbox" checked={state.digital_copy} onChange={(e) => update("digital_copy", e.target.checked)} />
                   <span>
@@ -1024,12 +1026,12 @@ export default function OrderForm() {
               </label>
 
               {problem("email")}
+              <label>
+                Free gift message, printed inside the book (optional)
+                <input value={state.gift_message} onChange={(e) => update("gift_message", e.target.value)} placeholder="For Mia. Love, Grandma" maxLength={160} />
+              </label>
               <details className="more">
-                <summary>Gift message or notes (optional)</summary>
-                <label>
-                  Gift message <span className="hint">Free. Printed inside, on the dedication page.</span>
-                  <input value={state.gift_message} onChange={(e) => update("gift_message", e.target.value)} placeholder="For Mia. Love, Grandma" maxLength={160} />
-                </label>
+                <summary>Notes for us, or see two pictures first (optional)</summary>
                 <label>
                   Anything else we should know?
                   <textarea value={state.other_notes} onChange={(e) => update("other_notes", e.target.value)} rows={2} placeholder="Needed by a certain date, how to say their name, sensory notes" />
@@ -1139,7 +1141,7 @@ export default function OrderForm() {
             )}
             {step < TOTAL_STEPS && (
               <button type="button" className="button primary" onClick={next} disabled={holding}>
-                {holding ? "Looking at your photo..." : <>Continue &rarr;</>}
+                {holding ? "Looking at your photo..." : <>Next: pick a cover &rarr;</>}
               </button>
             )}
             {step === TOTAL_STEPS && (
@@ -1159,7 +1161,7 @@ export default function OrderForm() {
             <>
               <ul className="pay-promise">
                 <li>We check every page before it prints.</li>
-                <li>You get one free round of changes.</li>
+                <li>{state.preview_first ? "You get one free round of changes after you see two pictures." : "If we make a mistake, we fix it for free."}</li>
                 {state.photos.length + state.theme_photos.length > 0 && <li>Your photos stay private. We start deleting them two weeks after your book arrives.</li>}
               </ul>
               <p className="pay-note">{hasCode ? "Nothing to pay with your code." : "Next, Stripe takes your payment and mailing address safely. Apple Pay works too."}</p>

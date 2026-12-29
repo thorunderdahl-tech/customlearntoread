@@ -6,10 +6,9 @@ export default function CancelPage() {
   return (
     <div className="center-narrow">
       <p className="eyebrow">Checkout canceled</p>
-      <h1>No worries — nothing was charged.</h1>
+      <h1>No worries. Nothing was charged.</h1>
       <p>
-        Good news: everything you entered is still saved on the order form.
-        Head back any time and pick up exactly where you left off.
+        Your answers are still on the order form, so you can pick up where you left off.
       </p>
       <p style={{ marginTop: 24 }}>
         <a className="button primary" href="/order">

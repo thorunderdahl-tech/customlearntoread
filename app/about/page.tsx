@@ -28,7 +28,7 @@ export default function AboutPage() {
           priority
         />
         <p className="photo-caption">
-          Us at the rink &mdash; where we spend most weekends. Two hockey players in the bunch. (Our goldendoodle was not invited.)
+          Us at the rink, where we spend most weekends. Two hockey players in the bunch. (Our goldendoodle was not invited.)
         </p>
       </section>
 
@@ -36,18 +36,17 @@ export default function AboutPage() {
         <div className="story-body">
           <p>
             My son was learning to read. The books we brought home were
-            technically right &mdash; but he didn&apos;t care.
+            technically right, but he didn&apos;t care.
           </p>
           <p>
             Bedtime was a different story. Every night we&apos;d make up little
-            adventures about the things he loved most &mdash; hockey, our dog,
+            adventures about the things he loved most: hockey, our dog,
             dinosaurs, whatever was living in his imagination that week. He
             was locked in.
           </p>
           <p>
             One night, after another failed sight-words session, it hit me:
-            what if the story he needed wasn&apos;t just simple enough to read
-            &mdash; what if it was personal enough to matter?
+            what if the story he needed wasn&apos;t just simple enough to read? What if it was personal enough to matter?
           </p>
           <p>
             So we made him a book about himself. His name, his world, the
@@ -58,7 +57,7 @@ export default function AboutPage() {
             anyone who walked through our door.
           </p>
           <p className="story-close">
-            <strong>That&apos;s why we made this</strong> &mdash; to help kids
+            <strong>That&apos;s why we made this:</strong> to help kids
             fall in love with books by seeing themselves inside the story.
           </p>
         </div>
@@ -68,7 +67,7 @@ export default function AboutPage() {
         <div className="values-grid">
           <article>
             <h3>Personal, not just printed.</h3>
-            <p>Every story is built around the things your child actually loves &mdash; not just a name swap.</p>
+            <p>Every story is built around the things your child actually loves, not just a name swap.</p>
           </article>
           <article>
             <h3>Simple words. Big text.</h3>

@@ -20,20 +20,18 @@ export default function PersonalizedBooksIndex() {
         <p className="eyebrow">Personalized beginning-reader books</p>
         <h1 className="painted">A custom book for every little <em>reader</em></h1>
         <p>
-          Pick a name to see a personalized learn-to-read book made for them — or
-          just{" "}
+          Pick a name to see it on a cover, or{" "}
           <Link href="/order" style={{ borderBottom: "2px solid var(--blue)" }}>
-            start your child&apos;s book
+            start a book
           </Link>{" "}
-          with any name. Every story is written at your child&apos;s reading level,
-          starring them by name and likeness.
+          with any name. Your child is the star, by name and by look.
         </p>
       </section>
 
       <section className="section muted">
         <div className="section-heading">
           <h2 className="painted">Popular <em className="red">names</em></h2>
-          <p>Don&apos;t see your child&apos;s name? Every name works — just start an order.</p>
+          <p>Don&apos;t see your child&apos;s name? Every name works. Just start an order.</p>
         </div>
         <ul className="name-grid">
           {names.map((name) => (

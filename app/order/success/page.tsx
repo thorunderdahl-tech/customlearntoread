@@ -47,7 +47,7 @@ export default async function SuccessPage({ searchParams }: { searchParams: Quer
       <h1 className="painted">You&apos;re all <em>set!</em></h1>
       {friendsOrder ? (
         <p>
-          Thanks so much — your friends &amp; family code worked, so there&apos;s
+          Thanks so much. Your friends &amp; family code worked, so there&apos;s
           nothing to pay. We&apos;ve got everything we need and we&apos;ll get
           started on your book right away.
         </p>
@@ -59,7 +59,7 @@ export default async function SuccessPage({ searchParams }: { searchParams: Quer
         </p>
       )}
       {addonDone && (
-        <p><strong>Your add-on is confirmed too</strong> — it&apos;s attached to this order.</p>
+        <p><strong>Your add-on is confirmed too.</strong> It&apos;s attached to this order.</p>
       )}
       {pack && <>
         <h2>Your fun pack is ready</h2>
@@ -90,7 +90,7 @@ export default async function SuccessPage({ searchParams }: { searchParams: Quer
         </p>
       ) : (
         <p>
-          Just reply to your confirmation email — we read every reply and can
+          Just reply to your confirmation email. We read every reply and can
           update names, spelling, themes, or shipping info before printing
           begins.
         </p>

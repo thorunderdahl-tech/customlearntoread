@@ -232,7 +232,7 @@ export const ADDONS: AddOn[] = [
   {
     id: "rush",
     name: "Rush production",
-    blurb: "Jump to the front of the queue — your book is designed first.",
+    blurb: "Jump to the front of the line. Your book is designed first.",
     priceCents: 1500,
     priceLabel: "+$15",
   },

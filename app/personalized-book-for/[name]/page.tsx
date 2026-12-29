@@ -24,7 +24,7 @@ export function generateMetadata({ params }: { params: { name: string } }): Meta
   const name = displayNameFromParam(params.name);
   if (!name) return { title: "Personalized Beginning Reader Books" };
   const title = `Personalized Book for ${name} | A Custom Learn-to-Read Story`;
-  const description = `Make a personalized learn-to-read book starring ${name} — written at their reading level, with their name, their look, and the things ${name} loves. Free US shipping.`;
+  const description = `Make a personalized learn-to-read book starring ${name}, written at their reading level, with their name, their look, and the things ${name} loves. Free US shipping.`;
   const url = `${siteUrl}/personalized-book-for/${nameToSlug(name)}`;
   return {
     title,
@@ -60,11 +60,11 @@ export default function PersonalizedBookForName({ params }: { params: { name: st
   const faq = [
     {
       q: `Is the book really personalized for ${name}?`,
-      a: `Yes. ${name} is the main character by name and likeness — we draw their hair, eyes, skin tone, glasses, and favorite outfit, and build the whole story around the things ${name} loves.`,
+      a: `Yes. ${name} is the main character by name and by look. We draw their hair, eyes, skin tone, glasses and favorite outfit, and build the whole story around the things ${name} loves.`,
     },
     {
       q: `What reading level will ${name}'s book be?`,
-      a: `You pick the level when you order, from Level 1 (Tiny Reader, brand-new) to Level 4 (Confident Reader). We write ${name}'s story to match, with big text, simple words, and lots of repetition for early readers.`,
+      a: `You pick the level when you order, from Level 1 (just starting to read) to Level 4 (reading with confidence). We write ${name}'s story to match, with big text, simple words, and lots of repetition for early readers.`,
     },
     {
       q: `How fast can I get it?`,
@@ -79,7 +79,7 @@ export default function PersonalizedBookForName({ params }: { params: { name: st
       <div className="ap" id="top">
         <LandingHero
           title={`A book where ${name} is the hero`}
-          sub={`${name}'s name, ${name}'s look and the things ${name} loves, in words picked for ${name}'s reading level.`}
+          sub={`Their name, their look and the things they love, in words picked for their reading level.`}
           foot={`From $${fromPrice.toFixed(0)}. 32 color pages. Free US shipping.`}
           coverKey="dinosaurs" child={name} choose
         />
@@ -88,10 +88,7 @@ export default function PersonalizedBookForName({ params }: { params: { name: st
       <section className="promise">
         <h2 className="painted">More than a <em>name</em> on the cover</h2>
         <p>
-          Most &quot;personalized&quot; books just swap in a name. We build {name}&apos;s
-          whole story around what they love — their best friend, their dog, the
-          soccer number on their jersey, the things only {name} cares about — and
-          write it at the reading level you pick.
+          The whole story is about what {name} loves: a best friend, the dog, the number on a soccer jersey. And it&apos;s written at the reading level you pick.
         </p>
         <div className="cta-row" style={{ justifyContent: "center", marginTop: 22 }}>
           <Link className="button primary" href={orderHref}>

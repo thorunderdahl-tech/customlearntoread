@@ -66,7 +66,7 @@ function panels(k: Card): { front: Panel; left: Panel; right: Panel; back: Panel
     right: (c) => {
       line(c, [["A book", "blue"]], PW / 2, 280, { width: 640, max: 140 }, k.title);
       line(c, [["about", "red"], ["you!", "yellow"]], PW / 2, 430, { width: 640, max: 140 }, k.title);
-      plain(c, "It is on the way.", PW / 2, 590, 52, k.body);
+      plain(c, "We are making it now!", PW / 2, 590, 52, k.body);
       plain(c, "It has your name in it.", PW / 2, 662, 52, k.body);
       plain(c, "You can read it!", PW / 2, 734, 52, k.body);
       if (k.from) { plain(c, "Love,", PW / 2, 880, 42, k.body); plain(c, k.from, PW / 2, 942, 52, k.body, "#1b1d22", 700); }

@@ -51,11 +51,10 @@ export default function RootLayout({
         <main>{children}</main>
         <footer className="site-footer">
           <FooterSignup />
-          <p>CustomLearnToRead &mdash; Personalized beginning-reader books.</p>
+          <p>CustomLearnToRead. Books that star your child, from a Minnesota family.</p>
           <p className="fine-print">
             <a href="/privacy">Privacy</a> &middot; <a href="/photo-policy">Photos</a> &middot; <a href="/terms">Terms</a> &middot;{" "}
-            <a href="/guarantee">Guarantee</a> &middot;
-            Privacy-first. Kid-centered. Built for early reading confidence.
+            <a href="/guarantee">Guarantee</a>
           </p>
         </footer>
         <Visits />

@@ -7,7 +7,7 @@ export default function Terms() {
     <div className="center-narrow">
       <p className="eyebrow">Terms</p>
       <h1>Terms of Service</h1>
-      <p className="hint">Last updated December 26, 2026.</p>
+      <p className="hint">Last updated December 28, 2026.</p>
       <h2>The product</h2>
       <p>
         We create personalized beginning-reader books based on the details you
@@ -24,7 +24,6 @@ export default function Terms() {
       <h2>Production and shipping</h2>
       <p>
         {SHIPPING_NOTE}
-        Shipping timelines depend on carrier conditions.
       </p>
       <h2>Subscriptions</h2>
       <p>
@@ -33,13 +32,13 @@ export default function Terms() {
         until canceled: $89 for your first season, then $69 each season after.
         Each season&apos;s shipment is a set of three personalized paperbacks.
         You can cancel any time by replying to your latest order email or by
-        writing to us — your next season&apos;s billing will be stopped. We
+        writing to us. Your next season&apos;s billing will be stopped. We
         don&apos;t refund a season once its books have gone into production.
       </p>
       <h2>Revisions and returns</h2>
       <p>
-        Because every book is custom-made, we don&apos;t accept generic returns
-        — but if there&apos;s a problem with the book (printing defect, our
+        Because every book is custom-made, we don&apos;t accept general returns.
+        But if there&apos;s a problem with the book (printing defect, our
         mistake, damage in transit), email us and we&apos;ll make it right.
         If you ask to see two finished pictures before we make the rest, you
         get one free round of changes. Send everything in one reply. After that

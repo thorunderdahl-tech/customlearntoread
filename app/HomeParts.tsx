@@ -2,6 +2,7 @@
 
 import { useState, type ReactNode } from "react";
 import Image from "next/image";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { COVERS, cleanName, coverByKey, type CoverArt } from "@/lib/covers";
 import NameCover from "./NameCover";
@@ -84,18 +85,15 @@ export function NameAndLoves() {
     <>
       <Hero
         title={<><span>Their <em className="red">favorite</em> thing.</span> <span>Words they can <em>read.</em></span> <span>And they&rsquo;re the <em>star!</em></span></>}
-        foot="From $49. Free US shipping."
+        foot="32 color pages. From $49. Free US shipping."
         cover={cover} name={name} onName={setName} onCover={setKey}
       />
-      <section className="ap-three" aria-label="What makes it different">
-        <h2>More than their <em>name</em> on a cover</h2>
-        <ul>
-          <li><h3>About them</h3><p>Your child is the hero, by name and by look.</p></li>
-          <li><h3>About what they love</h3><p>Hockey, dinosaurs, the family dog. Their favorite things drive the story.</p></li>
-          <li><h3>At their reading level</h3><p>You pick from four levels. We check every word against it.</p></li>
-        </ul>
+      <section className="ap-sec" id="levels">
+        <h2>Which page can they <em>read?</em></h2>
+        <Levels />
+        <p className="ap-link"><Link href="/reading-approach">How we choose every word</Link></p>
       </section>
-      <section className="ap-sec" id="loves">
+      <section className="ap-sec ap-gray" id="loves">
         <h2>What do they <em className="red">love?</em></h2>
         <p className="ap-line">Tap one to start their book.</p>
         <ul className="ap-loves" aria-label="Sample covers. Scroll sideways to see more.">
@@ -180,7 +178,7 @@ export function Shop({ plans, digital }: { plans: Record<string, Plan>; digital:
           {(["single", "set"] as const).map((m) => (
             <label key={m} className={many === m ? "on" : ""}>
               <input type="radio" name="ap-many" checked={many === m} onChange={() => setMany(m)} />
-              <b>{m === "single" ? "One book" : "Three books"}</b>
+              <b>{m === "single" ? "One book" : "Three different books"}</b>
               <span>{m === "single" ? plans[`${cover}_single`].price : `$${(plans[`${cover}_set`].cents / 300).toFixed(2).replace(".00", "")} each`}</span>
             </label>
           ))}

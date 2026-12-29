@@ -5,21 +5,19 @@ export default function Privacy() {
     <div className="center-narrow">
       <p className="eyebrow">Privacy</p>
       <h1>Privacy Policy</h1>
-      <p className="hint">Last updated December 27, 2026.</p>
+      <p className="hint">Last updated December 28, 2026.</p>
       <p>
-        We collect only the information needed to make your custom book and
-        deliver it to you.
+        We collect what we need to make your custom book and deliver it to you. We also count visits to our site, as explained below.
       </p>
       <h2>What we collect</h2>
       <p>
         From you: your name, email, shipping address (for physical books), the
-        personalization details you enter about your child &mdash; name, age,
-        appearance, reading level, themes, and any optional notes &mdash; and
+        personalization details you enter about your child (name, age, appearance, reading level, themes, and any optional notes), and
         any reference photos you choose to upload.
       </p>
       <p>
         From our payment processor: a payment confirmation. We do not see or
-        store your card details &mdash; payment is handled entirely by the
+        store your card details. Payment is handled entirely by the
         processor.
       </p>
       <h2>How we use it</h2>
@@ -58,10 +56,8 @@ export default function Privacy() {
       <h2>Children&apos;s information</h2>
       <p>
         You must be 18 or older to order. Details about a child are provided by
-        the purchasing adult and used only to personalize the book. Before anyone
-        adds a photo, a parent or legal guardian signs our photo agreement, and we
-        keep that signed copy. It has their name, the date and time, and the state
-        the child lives in. We don&apos;t accept photos of anyone who lives in
+        the purchasing adult and used only to personalize the book. Before anyone adds a photo of a child, a parent or legal guardian signs our photo agreement, and we keep that signed copy. It has their name, the date and time, and the state
+        the child lives in. Photos of a pet, a toy or a place have their own short agreement. We don&apos;t accept photos of anyone who lives in
         Illinois or Washington, or photos sent from there. We do not publicly display child names,
         photos, or likeness details and do not use them for marketing.
       </p>
@@ -74,7 +70,7 @@ export default function Privacy() {
         Policy</a> has the full schedule, including the copies AI services may hold
         for a short time. The written description of how your child looks stays with your
         order so we can fix or reprint the book. Order records are kept for tax and customer-service purposes. Other
-        personalization details can be deleted on request &mdash; email us and
+        personalization details can be deleted on request. Email us and
         we&apos;ll remove them.
       </p>
       <h2>Contact</h2>

@@ -31,7 +31,7 @@ export default function TopicPage({ params, searchParams }: Props) {
   const headline = place && /fan$/.test(t.fan) ? `A book for your little ${place} ${t.fan}` : `A ${single(low)} book starring your child`;
   const faq = [
     { q: "Is my child really in the book?", a: "Yes. They're the main character, by name and by look. You add a photo or describe them, and we draw them." },
-    { q: "How do I pick the level?", a: "Show them two short samples on the order page. If they get stuck a lot, pick the easier one. You can tell us more in the notes." },
+    { q: "How do I pick the level?", a: "The order page shows a line from each level. If they get stuck a lot, pick the easier one. You can tell us more in the notes." },
     { q: "How long does it take?", a: `${SHIPPING_NOTE} US shipping is free.` },
     ...(/fan$/.test(t.fan) ? [{ q: "Can you put our team in the book?", a: "We can use your child's favorite colors and jersey number. We don't use real team names, logos or players, because those belong to the teams." }] : []),
   ];

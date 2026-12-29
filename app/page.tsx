@@ -76,13 +76,6 @@ export default function Home() {
         </ol>
       </section>
 
-      <section className="ap-sec ap-sky" id="levels">
-        <h2>Easy enough to feel <em className="red">proud</em></h2>
-        <p className="ap-line">Four levels. Pick the one that fits today.</p>
-        <Levels />
-        <p className="ap-link"><Link href="/reading-approach">How we choose every word</Link></p>
-      </section>
-
       <section className="ap-sec" id="formats">
         <h2>Pick their <em>book</em></h2>
         <p className="ap-line">Every one is made to order.</p>
@@ -99,7 +92,7 @@ export default function Home() {
           </div>
           <div>
             <h3>If it&apos;s not right, we fix it</h3>
-            <p>A revision, a reprint, or a refund where that&apos;s the fair answer.</p>
+            <p>Damaged, misprinted or our mistake? Tell us within 30 days and we replace it free.</p>
             <Link href="/guarantee">Our love-it guarantee</Link>
           </div>
         </div>
@@ -111,16 +104,15 @@ export default function Home() {
           <details>
             <summary>How long until I get my book?</summary>
             <p>
-              {SHIPPING_NOTE} Requesting a preview of two illustrations extends
-              production time. You get one free round of changes. We&apos;ll email you when a printed book ships.
+              {SHIPPING_NOTE} If you ask to see two pictures first, it takes longer, and you get one free round of changes. We&apos;ll email you when a printed book ships.
             </p>
           </details>
           <details>
             <summary>What happens to my photos?</summary>
             <p>
               We use them only to make your book. We don&apos;t use them to train AI. We keep
-              them until two weeks after it arrives, in case something needs fixing, then we delete our copies.
-              We don&apos;t take photos of children in Illinois or Washington, so we draw those books from
+              them until two weeks after it arrives, in case something needs fixing. Then we delete our copies, within 30 days of the day it arrived.
+              We don&apos;t take photos of anyone who lives in Illinois or Washington, or photos sent from there, so we draw those books from
               your description. <a href="/photo-policy">Read our photo policy</a>.
             </p>
           </details>
@@ -149,7 +141,7 @@ export default function Home() {
           <details>
             <summary>Can I see the pictures before you make the whole book?</summary>
             <p>
-              Yes, if you&apos;d like. Check the box when you order and we&apos;ll email you two
+              Yes, if you&apos;d like. On the last step of your order, open &ldquo;Notes for us, or see two pictures first&rdquo; and check the box. Then we&apos;ll email you two
               finished pictures first. It adds time, because we wait for your answer before
               making the rest.
             </p>
@@ -157,17 +149,14 @@ export default function Home() {
           <details>
             <summary>Can I include a favorite sport, pet, or stuffed animal?</summary>
             <p>
-              Yes. Favorite activities, pets, stuffed animals, family members,
-              colors, and numbers are exactly what make the book exciting.
+              Yes, and you should! Favorite sports, pets, stuffed animals, colors and jersey numbers are free. To draw another person or character in the story, add them for $15.
             </p>
           </details>
           <details>
             <summary>What if we don&apos;t love it?</summary>
             <p>
               Tell us what to fix and we&apos;ll work with you to make it
-              right &mdash; a revision, a reprint, or a refund where that&apos;s
-              the fair answer. We want kids excited about reading &mdash; not
-              stuck with a book that doesn&apos;t feel right. See our{" "}
+              right: a revision, a reprint, or a refund where that&apos;s the fair answer. See our{" "}
               <Link href="/guarantee">love-it guarantee</Link> for the details.
             </p>
           </details>
@@ -204,12 +193,7 @@ export default function Home() {
           <details>
             <summary>What makes this different from other personalized books?</summary>
             <p>
-              Most personalized books just insert your child&apos;s name into a
-              generic story. We build the whole story around what your child
-              actually loves &mdash; their dog, their grandpa, their soccer
-              jersey number &mdash; and write it at the reading level
-              you pick. Big text, simple words, a hero they
-              recognize as themselves.
+              It&apos;s more than a name swap. The whole story is about what your child loves, like their dog, their grandpa or their jersey number, and it&apos;s written at the reading level you pick. The hero looks like them, too.
             </p>
           </details>
           <details>

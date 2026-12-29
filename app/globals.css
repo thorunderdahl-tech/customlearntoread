@@ -1357,3 +1357,8 @@ h1.painted, h2.painted { font-family: var(--font-book), sans-serif !important; f
 .promise p:not(.eyebrow), .section-heading p:not(.eyebrow), .about-hero .lede, .gift > div:first-child > p, .promise figcaption { color: #1b1d22; }
 .section.sun { background: #fdf0c4; }
 .form-section .section-heading p { font-size: 1.25rem; }
+
+/* While someone is ordering, nothing else asks for their attention. */
+body:has(.form-section) .footer-signup, body:has(.form-section) .nav-cta-small { display: none; }
+.level-lines > span { display: block; margin-top: 4px; }
+.level-lines b { display: inline-block; width: 1.1em; color: var(--blue); }

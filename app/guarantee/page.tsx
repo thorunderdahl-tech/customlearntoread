@@ -12,7 +12,7 @@ export default function GuaranteePage() {
       <p className="eyebrow">Our promise</p>
       <h1 className="painted">The <em className="red">love-it</em> guarantee</h1>
       <p>
-        Every book is made from scratch for one child &mdash; so if anything
+        Every book is made from scratch for one child. If anything
         isn&apos;t right, we&apos;ll make it right. Here&apos;s exactly what that
         means.
       </p>
@@ -42,18 +42,16 @@ export default function GuaranteePage() {
         </li>
         <li>
           <strong>Printed books:</strong> We&apos;ll review the situation together
-          and, when appropriate, offer a revision, replacement, or another fair
-          solution.
+          and, when appropriate, offer a revision, a reprint, or a refund where that&apos;s the fair answer.
         </li>
       </ul>
       <p>
-        Our goal isn&apos;t just to deliver a book &mdash; it&apos;s to create one
-        your child will love.
+        We want this to be a book your child loves.
       </p>
 
       <h2>Want to see it first?</h2>
       <p>
-        Tick &ldquo;Show me two finished pictures first&rdquo; when you order.
+        On the last step of your order, open &ldquo;Notes for us, or see two pictures first&rdquo; and check &ldquo;Show me two finished pictures first.&rdquo;
         We&apos;ll email you two pictures before we make the rest. You get one free
         round of changes, so tell us everything at once. After that, we finish
         and print the book. Fixing our own mistakes is always free and never
@@ -72,16 +70,13 @@ export default function GuaranteePage() {
       <h2>Every book is truly one of a kind</h2>
       <p>
         Every illustration is made for your book with the help of AI tools, and
-        we review each one. Small differences &mdash; such as slight color
-        variations or how a detail of your child&apos;s look is drawn &mdash;
-        are part of the process and aren&apos;t considered defects.
+        we review each one. Small differences, such as slight color variations or how a detail of your child&apos;s look is drawn, are part of the process and aren&apos;t considered defects.
       </p>
 
       <h2>Your privacy matters</h2>
       <p>
         The information you provide is used only to create your book. Any photos
-        you add are kept until two weeks after your book arrives, then we delete our
-        copies. See our <Link href="/photo-policy">Photo Policy</Link> and{" "}
+        you add are kept until two weeks after your book arrives, then we delete our copies within 30 days of the day it arrived. See our <Link href="/photo-policy">Photo Policy</Link> and{" "}
         <Link href="/privacy">Privacy Policy</Link> for more.
       </p>
     </div>
