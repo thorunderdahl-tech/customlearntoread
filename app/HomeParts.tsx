@@ -83,7 +83,7 @@ export function NameAndLoves() {
   return (
     <>
       <Hero
-        title={<><span>They <em>star</em> in it.</span> <span className="mid">It&apos;s about what they <em className="red">love.</em></span> <span>They can <em>read</em> it!</span></>}
+        title={<><span>They <em>star</em> in it.</span> <span className="mid">It&apos;s about what they <em className="red">love.</em></span> <span className="low">They can <em>read</em> it themselves!</span></>}
         foot="From $49. Free US shipping."
         cover={cover} name={name} onName={setName} onCover={setKey}
       />
