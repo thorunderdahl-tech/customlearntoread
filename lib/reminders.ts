@@ -36,7 +36,7 @@ export function staleStart(o: AirtableOrder, now: number): "delete" | "clear" | 
   if (!text(o, NO_REMINDERS)) return "delete";
   return text(o, "Child name") ? "clear" : null;
 }
-export const CLEARED = { "Child name": "", Age: "", Pronouns: "", "Theme 1": "", "Theme 2": "", "Theme 3": "", "Came from": "", Product: "" };
+export const CLEARED = { "Child name": "", Age: null, Pronouns: "", "Theme 1": "", "Theme 2": "", "Theme 3": "", "Came from": "", Product: "" };
 
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
