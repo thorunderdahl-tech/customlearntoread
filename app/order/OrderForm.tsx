@@ -572,7 +572,7 @@ export default function OrderForm() {
       if (!/\d/.test(state.child_age)) return ["Please add their age.", "name"];
       if (!state.pronouns) return ["Please pick he, she or they.", "pronouns"];
       const empty = topics.findIndex((t) => !t);
-      if (empty >= 0) return [bookCount === 3 ? `Please pick what book ${empty + 1} is about.` : `Please pick one thing ${child} loves.`, "loves"];
+      if (empty >= 0) return [bookCount === 3 ? `Please tell us what book ${empty + 1} should be about.` : "Please tell us what the story should be about.", "loves"];
       if (!EMAIL.test(state.parent_email.trim())) return ["Please add your email.", "email"];
     }
     if (s === 2) {
@@ -727,8 +727,8 @@ export default function OrderForm() {
     const nudge = topicNudge(state.topics[i]);
     return (
       <label key={i} className={`topic-box${bookCount === 3 && topicBox === i ? " on" : ""}`}>
-        {bookCount === 3 ? `What is book ${i + 1} about?` : "What's one thing they love?"}
-        <input type="text" value={state.topics[i]} onFocus={() => setTopicBox(i)} onChange={(e) => setTopic(i, e.target.value)} placeholder={`For example: ${["soccer", "sharks", "space"][i]}`} maxLength={100} required aria-required="true" />
+        {bookCount === 3 ? `What should book ${i + 1} be about?` : "What should the story be about?"}
+        <input type="text" value={state.topics[i]} onFocus={() => setTopicBox(i)} onChange={(e) => setTopic(i, e.target.value)} placeholder={`Something they love, like ${["soccer", "sharks", "space"][i]}`} maxLength={100} required aria-required="true" />
         {nudge && (
           <span className="hint" role="status">
             {nudge === "which-sport" ? "Which sport? Soccer, hockey, dance? We'll build the story around it."
@@ -1103,7 +1103,7 @@ export default function OrderForm() {
               </div>
               {bookCount === 3 && (
                 <fieldset className="topics">
-                  <legend>Three books, three things they love</legend>
+                  <legend>Three books, three stories</legend>
                   {topicBoxes}
                   <details className="ideas"><summary>Need ideas?</summary>{ideaChips}</details>
                 </fieldset>
