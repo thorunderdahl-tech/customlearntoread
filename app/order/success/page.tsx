@@ -78,7 +78,7 @@ export default async function SuccessPage({ searchParams }: { searchParams: Quer
       <h2>What happens next</h2>
       <p>
         {SHIPPING_NOTE}{" "}
-        We&apos;ll email you when a printed book ships. If you asked to approve
+        We&apos;ll email you when a printed book ships. If you asked to preview
         their character first, we&apos;ll email you a preview before we make the book,
         so allow extra time.
       </p>

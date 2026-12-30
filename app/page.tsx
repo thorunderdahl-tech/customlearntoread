@@ -67,7 +67,7 @@ export default function Home() {
       <section className="ap-sec ap-gray">
         <div className="ap-trust">
           <div>
-            <h3>Approve their character first</h3>
+            <h3>Preview their character first</h3>
             <p>Add the free preview when you order, and we&apos;ll email you a picture of how we draw your child before we make the book. It&apos;s free, with one round of changes. We wait for your answer, so it takes longer.</p>
             <Link href="/guarantee">How it works</Link>
           </div>
@@ -85,7 +85,7 @@ export default function Home() {
           <details>
             <summary>How long until I get my book?</summary>
             <p>
-              {SHIPPING_NOTE} If you ask to approve the character first, it takes longer, and you get one free round of changes. We&apos;ll email you when a printed book ships.
+              {SHIPPING_NOTE} If you ask to preview the character first, it takes longer, and you get one free round of changes. We&apos;ll email you when a printed book ships.
             </p>
           </details>
           <details>

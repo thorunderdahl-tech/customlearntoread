@@ -1122,7 +1122,7 @@ export default function OrderForm() {
                 <p>We&apos;ll email you a picture of how we draw {state.child_name.trim() || "your child"} before we make the book{bookCount === 3 && "s"}. You get one free round of changes. We wait for your answer, so it takes longer.</p>
                 <label className="check-row see-first">
                   <input type="checkbox" checked={state.preview_first} onChange={(e) => update("preview_first", e.target.checked)} />
-                  <span><strong>Yes, let me approve it first</strong></span>
+                  <span><strong>Yes, let me preview it first</strong></span>
                 </label>
               </details>
               <details className="more">
