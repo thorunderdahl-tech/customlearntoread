@@ -1430,7 +1430,6 @@ body:has(.form-section) .footer-signup, body:has(.form-section) .nav-cta-small, 
 /* Saying yes to the order is its own box, apart from the free choices above it. */
 .agree.agree-own { margin-top: 22px; padding: 18px; border: 2px solid var(--blue); background: var(--tint); }
 .agree-own .check-row { font-size: 1.02rem; margin: 0; } .agree-own .check-row input { width: 22px; height: 22px; margin-top: 2px; flex: none; }
-.intake-form .see-first { border: 1.5px solid var(--line); border-radius: 14px; padding: 14px 16px; background: #fff; margin: 14px 0 0; }
-.intake-form .see-first:has(input:checked) { border-color: var(--blue); background: var(--tint); }
+.more .see-first { margin: 12px 0 14px; } .more .added { color: var(--blue); white-space: nowrap; }
 .extra-person { display: grid; gap: 10px; } .extra-person .photo-start .photo-add { min-height: 72px; }
 .intake-form .see-first input { width: 22px; height: 22px; margin-top: 1px; flex: none; }

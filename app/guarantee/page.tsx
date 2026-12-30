@@ -35,7 +35,7 @@ export default function GuaranteePage() {
 
       <h2>Want to see it first?</h2>
       <p>
-        On the last step of your order, check the box to approve a preview of their character. We&apos;ll email you a picture of how we draw your child
+        On the last step of your order, add the free preview of their character. We&apos;ll email you a picture of how we draw your child
         before we make the book. You get one free round of changes, so tell us everything at once. After that,
         we finish and print the book. Fixing our own mistakes is always free and never counts as your round.
       </p>

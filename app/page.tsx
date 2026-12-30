@@ -68,7 +68,7 @@ export default function Home() {
         <div className="ap-trust">
           <div>
             <h3>Approve their character first</h3>
-            <p>Check the preview box when you order, and we&apos;ll email you a picture of how we draw your child before we make the book. It&apos;s free, with one round of changes. We wait for your answer, so it takes longer.</p>
+            <p>Add the free preview when you order, and we&apos;ll email you a picture of how we draw your child before we make the book. It&apos;s free, with one round of changes. We wait for your answer, so it takes longer.</p>
             <Link href="/guarantee">How it works</Link>
           </div>
           <div>
@@ -134,7 +134,7 @@ export default function Home() {
           <details>
             <summary>Can I see how you draw my child before you make the book?</summary>
             <p>
-              Yes, if you&apos;d like. On the last step of your order, check the box to approve a preview of their character. We&apos;ll email you
+              Yes, if you&apos;d like. On the last step of your order, add the free preview of their character. We&apos;ll email you
               a picture of how we draw your child. It adds time, because we wait for your answer before
               making the book.
             </p>

@@ -1113,8 +1113,16 @@ export default function OrderForm() {
               <details className="more" open={!!state.gift_message || undefined}>
                 <summary>Add a free gift message inside the book{bookCount === 3 && "s"}</summary>
                 <label>
-                  It goes on the dedication page, right after the title page
+                  Your message
                   <input value={state.gift_message} onChange={(e) => update("gift_message", e.target.value)} placeholder="For Mia. Love, Grandma" maxLength={160} />
+                </label>
+              </details>
+              <details className="more">
+                <summary>Add a free preview of {state.child_name.trim() ? `${state.child_name.trim()}'s` : "the"} character{state.preview_first && <span className="added"> &#10003; Added</span>}</summary>
+                <p>We&apos;ll email you a picture of how we draw {state.child_name.trim() || "your child"} before we make the book{bookCount === 3 && "s"}. You get one free round of changes. We wait for your answer, so it takes longer.</p>
+                <label className="check-row see-first">
+                  <input type="checkbox" checked={state.preview_first} onChange={(e) => update("preview_first", e.target.checked)} />
+                  <span><strong>Yes, let me approve it first</strong></span>
                 </label>
               </details>
               <details className="more">
@@ -1124,14 +1132,6 @@ export default function OrderForm() {
                   <textarea value={state.other_notes} onChange={(e) => update("other_notes", e.target.value)} rows={2} placeholder="Needed by a certain date, how to say their name, sensory notes" />
                 </label>
               </details>
-
-              <label className="check-row see-first">
-                <input type="checkbox" checked={state.preview_first} onChange={(e) => update("preview_first", e.target.checked)} />
-                <span>
-                  <strong>Let me approve a preview of {state.child_name.trim() ? `${state.child_name.trim()}'s` : "the"} character first</strong>
-                  <span className="hint">Free, with one round of changes. We wait for your answer, so it takes longer.</span>
-                </span>
-              </label>
 
               {hasCode && !isDigital && (
                 <div className="code-address">
@@ -1401,7 +1401,7 @@ export default function OrderForm() {
           {photoCount > 0 && (
             <p className="summary-row"><strong>Photos:</strong> {photoCount} attached</p>
           )}
-          {!isDigital && <p className="summary-shipping"><span aria-hidden="true">&#10004;</span> Free: US shipping, and a gift message on the dedication page</p>}
+          {!isDigital && <p className="summary-shipping"><span aria-hidden="true">&#10004;</span> Free: US shipping, and a gift message inside the book</p>}
           {!isDigital && <p className="summary-row">Made to order. Allow about {SHIPS_WITHIN}.</p>}
         </div>
       </aside>
