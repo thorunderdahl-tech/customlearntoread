@@ -45,10 +45,11 @@ export function buildOrderEmail(meta: Record<string, string>, opts: { orderType:
     field("Other notes", meta.other_notes),
     field("Gift message", meta.gift_message),
     field("Which one is the child", meta.photo_note),
-    field("Wants to see two pictures first", meta.preview_first),
+    field("Wants to approve the character first", meta.preview_first),
     field("Photo agreement", meta.consent_record),
     photoRow("Child reference photos", meta.photos),
     photoRow("Theme reference photos", meta.theme_photos),
+    photoRow("Extra character photos", meta.character_photos),
   ].filter(Boolean).join("");
   return `<div style="font-family:Inter,system-ui,sans-serif;max-width:680px"><h2 style="font-size:22px;margin:0 0 12px">New order - ${escapeHtml(meta.product_name || "Custom book")}</h2><p style="color:#46536a;margin:0 0 18px">${opts.stripeId ? "Paid through Stripe." : "Placed with a free code. Nothing was charged."}</p><table style="border-collapse:collapse;width:100%;font-size:14px">${rows}</table></div>`;
 }

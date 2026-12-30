@@ -10,16 +10,27 @@ import { cleanName, coverFor } from "@/lib/covers";
 import { cameFrom } from "@/lib/cameFrom";
 import { LESSONS, lessonText } from "@/lib/lessons";
 import type { Look } from "@/lib/photoLook";
-import { MAX_CHILD_PHOTOS, MAX_THEME_PHOTOS, parsePhotoRef } from "@/lib/photos";
-import { CONSENT_VERSION, consentProblem, takesPhotos, thingsProblem } from "@/lib/photoConsent";
+import { MAX_CHILD_PHOTOS, MAX_PERSON_PHOTOS, MAX_THEME_PHOTOS, parsePhotoRef } from "@/lib/photos";
+import { CONSENT_VERSION, problemFor, takesPhotos, type ConsentKind } from "@/lib/photoConsent";
 import { IDEAS, splitLoves, topicNudge } from "@/lib/orderIdeas";
-import PhotoAgreement, { PhotoStart, signProblem, signThingsProblem, ThingsAgreement } from "./PhotoAgreement";
+import PhotoAgreement, { PhotoStart, signPersonProblem, signProblem, signThingsProblem, ThingsAgreement } from "./PhotoAgreement";
 
 type LookKey = "hair" | "eyes" | "skin_tone" | "glasses" | "clothing" | "photo_note";
 const LOOK_KEYS: LookKey[] = ["hair", "eyes", "skin_tone", "glasses", "clothing", "photo_note"];
 
+/** Someone else in the story. `slot` keeps their photos and signed agreement theirs, even if the other one is removed. */
+type Person = { slot: 1 | 2; name: string; look: string; photos: string[]; photo_state: string; photo_who: boolean; photo_use: boolean; photo_name: string; agreed: string };
+/** Whose photos: the child's, things they love, or an extra character's. Each has its own signed agreement. */
+type Album = "photos" | "theme_photos" | "person1" | "person2";
+const KIND: Record<Album, ConsentKind> = { photos: "child", theme_photos: "things", person1: "person1", person2: "person2" };
+const slotOf = (a: Album) => (a === "person1" ? 1 : a === "person2" ? 2 : 0);
+
 type FormState = {
   product: ProductId;
+  /** The book they came in for. Someone who came for three doesn't get asked if they'd rather have one. */
+  start: ProductId;
+  /** Their saved first screen, so it becomes this order instead of a second row. */
+  start_ref: string;
   parent_name: string;
   parent_email: string;
   child_name: string;
@@ -38,7 +49,7 @@ type FormState = {
   preview_first: boolean;
   digital_copy: boolean;
   /** A second and third character, each paid for. */
-  extra_people: { name: string; look: string }[];
+  extra_people: Person[];
   /** Words we filled in from the photo. A box is only refilled while it still holds these. */
   from_photo: Partial<Record<LookKey, string>>;
   theme_photos: string[];
@@ -108,6 +119,8 @@ const LEVEL_PICKS = [
 
 const initial: FormState = {
   product: "paperback_single",
+  start: "paperback_single",
+  start_ref: "",
   parent_name: "",
   parent_email: "",
   child_name: "",
@@ -167,9 +180,10 @@ const LOOKS: { key: "hair" | "eyes" | "skin_tone"; ask: string; picks: string[];
   { key: "hair", ask: "Hair color", picks: HAIR[0], swatches: ["#e8c86a", "#a9774a", "#5a3a24", "#1f1a18", "#b9552c"] },
   { key: "hair", ask: "Hair style", picks: [...HAIR[1], ...HAIR[2]] },
   { key: "skin_tone", ask: "Skin tone", picks: ["Very light", "Light", "Tan", "Light brown", "Brown", "Dark brown"], swatches: ["#f9dfcf", "#efc6a6", "#d9a273", "#b97a4b", "#8a5533", "#573420"] },
-  { key: "eyes", ask: "Eyes", picks: ["Blue", "Green", "Hazel", "Brown"], swatches: ["#5b8fc4", "#6b9a5b", "#a07d3a", "#5b3a22"] },
+  { key: "eyes", ask: "Eyes", picks: ["Blue", "Green", "Gray", "Hazel", "Brown"], swatches: ["#5b8fc4", "#6b9a5b", "#9aa3a8", "#a07d3a", "#5b3a22"] },
 ];
-const BOOK_NAMES = { paperback_single: "One paperback", paperback_set: "Three paperbacks", hardcover_single: "One hardcover", hardcover_set: "Hardcover gift set" } as const;
+const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+const BOOK_NAMES = { paperback_single: "One paperback", paperback_set: "Three paperbacks", hardcover_single: "One hardcover", hardcover_set: "Three hardcovers" } as const;
 /** Extras are offered on the thank-you page, after they pay. Set this to true to show them as a fourth step, before payment. */
 const EXTRAS_STEP = false;
 /** Shrinks a photo in the browser so it uploads quickly on a phone. Falls back to the original. */
@@ -195,13 +209,15 @@ async function shrink(file: File): Promise<Blob> {
   }
 }
 
+const blankPerson = (slot: 1 | 2): Person => ({ slot, name: "", look: "", photos: [], photo_state: "", photo_who: false, photo_use: false, photo_name: "", agreed: "" });
+
 export default function OrderForm() {
   const params = useSearchParams();
   const [state, setState] = useState<FormState>(initial);
   const [step, setStep] = useState(1);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [asking, setAsking] = useState<"" | "photos" | "theme_photos">(""); // which photo agreement is open
+  const [asking, setAsking] = useState<"" | Album>(""); // which photo agreement is open
   const [showReadAlongInfo, setShowReadAlongInfo] = useState(false);
   const [showColoring, setShowColoring] = useState(false);
   const [editLook, setEditLook] = useState(false);
@@ -220,6 +236,7 @@ export default function OrderForm() {
   const readingUrl = useRef("");
   const fileInputRef = useRef<HTMLInputElement>(null);
   const themeFileInputRef = useRef<HTMLInputElement>(null);
+  const savedStart = useRef("");
 
   const draftLoadedRef = useRef(false);
 
@@ -245,9 +262,14 @@ export default function OrderForm() {
             agreed: draft.agreed === CONSENT_VERSION ? draft.agreed : "",
             photos: draft.agreed === CONSENT_VERSION && Array.isArray(draft.photos) ? draft.photos.filter(parsePhotoRef) : [],
             theme_photos: draft.things_agreed === CONSENT_VERSION && Array.isArray(draft.theme_photos) ? draft.theme_photos.filter(parsePhotoRef) : [],
-            extra_people: Array.isArray(draft.extra_people) ? draft.extra_people : [],
+            // The same goes for photos of anyone else in the story.
+            extra_people: (Array.isArray(draft.extra_people) ? draft.extra_people : []).slice(0, MAX_EXTRA_PEOPLE).map((p: Partial<Person>, i: number): Person => ({
+              ...blankPerson(p.slot === 1 || p.slot === 2 ? p.slot : i === 0 ? 1 : 2), name: String(p.name || ""), look: String(p.look || ""),
+              ...(p.agreed === CONSENT_VERSION ? { agreed: p.agreed, photo_state: String(p.photo_state || ""), photo_who: true, photo_use: true, photo_name: String(p.photo_name || ""), photos: (p.photos || []).filter(parsePhotoRef) } : {}),
+            })),
             from_photo: draft.from_photo && typeof draft.from_photo === "object" ? draft.from_photo : {},
             product: FOR_SALE.some((p) => p.id === draft.product) ? draft.product : s.product,
+            start: FOR_SALE.some((p) => p.id === draft.start) ? draft.start : s.start,
           }));
         }
       }
@@ -273,7 +295,20 @@ export default function OrderForm() {
     if (level) setState((s) => ({ ...s, reading_level: level }));
     const plan = picked.plan || params.get("plan");
     if (plan && FOR_SALE.some((p) => p.id === plan)) {
-      setState((s) => ({ ...s, product: plan as ProductId }));
+      setState((s) => ({ ...s, product: plan as ProductId, start: plan as ProductId }));
+    }
+    // The button in our reminder email: put back what they told us on the first screen.
+    const back = params.get("back");
+    if (back) {
+      window.history.replaceState(null, "", "/order");
+      void fetch(`/api/start?ref=${encodeURIComponent(back)}`).then((r) => r.json()).then((d) => {
+        if (!d?.parent_email) return;
+        const book = FOR_SALE.some((p) => p.id === d.product) ? (d.product as ProductId) : null;
+        setState((s) => ({
+          ...s, start_ref: back, ...(book ? { product: book, start: book } : {}), parent_email: s.parent_email || d.parent_email, child_name: s.child_name || d.child_name, child_age: s.child_age || d.child_age,
+          pronouns: s.pronouns || d.pronouns, topics: s.topics.some((t) => t.trim()) ? s.topics : [0, 1, 2].map((i) => String(d.topics?.[i] || "")),
+        }));
+      }).catch(() => {}); // They can type it again.
     }
     // SEO landing pages (/personalized-book-for/[name]) link here with ?child=.
     // Prefill the child's name unless the visitor already typed one (draft wins).
@@ -315,8 +350,19 @@ export default function OrderForm() {
   const picked3 = extras.rows.some((r) => r.name !== EXTRA_CHARACTER.name); // chose something on the extras step
   const TOTAL_STEPS = EXTRAS_STEP && !isSubscription && !isDigital ? 4 : 3;
   const tag = (cents: number) => (hasCode ? "Free" : money(cents));
-  const setPerson = (i: number, change: Partial<{ name: string; look: string }>) =>
-    update("extra_people", state.extra_people.map((p, n) => (n === i ? { ...p, ...change } : p)));
+  const setPerson = (slot: number, change: Partial<Person>) => {
+    if (error) { setError(null); setErrorAt(""); }
+    setState((s) => ({ ...s, extra_people: s.extra_people.map((p) => (p.slot === slot ? { ...p, ...change } : p)) }));
+  };
+  function removePerson(p: Person) {
+    p.photos.forEach(takeBack);
+    setError(null); setErrorAt("");
+    setState((s) => ({ ...s, extra_people: s.extra_people.filter((x) => x.slot !== p.slot) }));
+  }
+  const album = (a: Album) => (a === "photos" || a === "theme_photos" ? state[a] : state.extra_people.find((p) => p.slot === slotOf(a))?.photos || []);
+  const mostFor = (a: Album) => (a === "photos" ? MAX_CHILD_PHOTOS : a === "theme_photos" ? MAX_THEME_PHOTOS : MAX_PERSON_PHOTOS);
+  /** Where a message about these photos shows. */
+  const spot = (a: Album) => (a === "photos" ? "photo" : a === "theme_photos" ? "things" : a);
   const setTopic = (i: number, words: string) => update("topics", state.topics.map((t, n) => (n === i ? words : t)));
   /** An idea button fills the book they're on, or takes itself back out. In a set, it then moves to the next empty book. */
   function tapIdea(idea: string) {
@@ -335,7 +381,7 @@ export default function OrderForm() {
 
   /** Adds a blank character and goes to it, since we need their name. */
   function addPerson() {
-    setState((s) => ({ ...s, extra_people: [...s.extra_people, { name: "", look: "" }] }));
+    setState((s) => ({ ...s, extra_people: [...s.extra_people, blankPerson(s.extra_people.some((p) => p.slot === 1) ? 2 : 1)] }));
     setError(null); setErrorAt("");
     setStep(2);
     setTimeout(() => {
@@ -363,14 +409,14 @@ export default function OrderForm() {
     setState((s) => ({ ...s, [key]: value }));
   }
 
-  async function uploadPhoto(file: File, target: "photos" | "theme_photos") {
+  async function uploadPhoto(file: File, target: Album) {
     const small = await shrink(file);
     if (small.size > 4 * 1024 * 1024) throw new Error("That photo is too large. Please try a smaller one, or a JPG.");
     const fd = new FormData();
     fd.append("file", small, "photo.jpg");
-    const res = await fetch(`/api/photo${target === "theme_photos" ? "?of=things" : ""}`, { method: "POST", body: fd });
+    const res = await fetch(`/api/photo${target === "photos" ? "" : `?of=${KIND[target]}`}`, { method: "POST", body: fd });
     const data = await res.json().catch(() => ({}));
-    if (data.sign) setState((s) => (target === "photos" ? { ...s, agreed: "" } : { ...s, things_agreed: "" }));
+    if (data.sign) { if (slotOf(target)) setPerson(slotOf(target), { agreed: "" }); else setState((s) => (target === "photos" ? { ...s, agreed: "" } : { ...s, things_agreed: "" })); }
     if (!res.ok || !data.url) throw new Error(data.error || "The photo didn't upload. Please try again.");
     return data.url as string;
   }
@@ -412,28 +458,35 @@ export default function OrderForm() {
     }
   }
 
+  const personMay = (p?: Person) => !!p && p.agreed === CONSENT_VERSION && takesPhotos(p.photo_state);
+  const may = (a: Album) => (a === "photos" ? mayUpload : a === "theme_photos" ? mayUploadThings : personMay(state.extra_people.find((p) => p.slot === slotOf(a))));
   const mayUploadThings = state.things_agreed === CONSENT_VERSION;
   const mayUpload = state.agreed === CONSENT_VERSION && takesPhotos(state.photo_state);
 
   /** Saves the signed agreement on our server. Runs when they add the first photo, and nothing uploads until it has worked. */
-  async function signAgreement(target: "photos" | "theme_photos" = "photos"): Promise<boolean> {
-    const things = target === "theme_photos", at = things ? "things" : "sign";
-    const answers = things ? { kind: "things", version: CONSENT_VERSION, things: state.things_ok, name: state.things_name } : { version: CONSENT_VERSION, state: state.photo_state, who: state.photo_who, use: state.photo_use, name: state.photo_name };
-    const problem = things ? thingsProblem(answers) : consentProblem(answers);
+  async function signAgreement(target: Album = "photos"): Promise<boolean> {
+    const things = target === "theme_photos", at = things ? "things" : "sign", kind = KIND[target];
+    const who = slotOf(target) ? state.extra_people.find((p) => p.slot === slotOf(target)) : state;
+    if (!who) return false;
+    const answers = things
+      ? { kind, version: CONSENT_VERSION, things: state.things_ok, name: state.things_name }
+      : { kind, version: CONSENT_VERSION, state: who.photo_state, who: who.photo_who, use: who.photo_use, name: who.photo_name, ...("slot" in who ? { about: who.name } : {}) };
+    const problem = problemFor(kind, answers);
     if (problem) { setError(problem); setErrorAt(at); return false; }
     setSigning(true); setError(null); setErrorAt("");
     try {
       const res = await fetch("/api/photo/consent", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(answers) });
       const d = await res.json().catch(() => ({}));
       if (!res.ok || !d.ok) throw new Error(d.error || "We couldn't save that. Please try again.");
-      setState((s) => (things ? { ...s, things_agreed: CONSENT_VERSION } : { ...s, agreed: CONSENT_VERSION }));
+      if (slotOf(target)) setPerson(slotOf(target), { agreed: CONSENT_VERSION });
+      else setState((s) => (things ? { ...s, things_agreed: CONSENT_VERSION } : { ...s, agreed: CONSENT_VERSION }));
       setAsking("");
       return true;
     } catch (e: any) { setError(e?.message || "We couldn't save that. Please try again."); setErrorAt(at); return false; }
     finally { setSigning(false); }
   }
 
-  const openAgreement = (which: "photos" | "theme_photos") => { setError(null); setErrorAt(""); setAsking(which); };
+  const openAgreement = (which: Album) => { setError(null); setErrorAt(""); setAsking(which); };
   /** An answer in the photo agreement. It clears the message about what was missing. */
   const answer = (change: Partial<typeof state>) => { if (error) { setError(null); setErrorAt(""); } setState((s) => ({ ...s, ...change })); };
 
@@ -449,14 +502,14 @@ export default function OrderForm() {
   }
   const takeBack = (url: string) => void fetch("/api/photo", { method: "DELETE", headers: { "content-type": "application/json" }, body: JSON.stringify({ url }), keepalive: true }).catch(() => {});
 
-  async function handleFiles(list: FileList | null, target: "photos" | "theme_photos" = "photos") {
+  async function handleFiles(list: FileList | null, target: Album = "photos") {
     const files = Array.from(list || []);
     if (!files.length) return;
     setError(null); setErrorAt("");
-    if (!(target === "photos" ? mayUpload : mayUploadThings) && !(await signAgreement(target))) return;
+    if (!may(target) && !(await signAgreement(target))) return;
     setUploading(true);
     try {
-      const remaining = (target === "photos" ? MAX_CHILD_PHOTOS : MAX_THEME_PHOTOS) - state[target].length;
+      const remaining = mostFor(target) - album(target).length;
       const toUpload = files.slice(0, remaining);
       for (const file of toUpload) {
         if (!file.type.startsWith("image/")) {
@@ -469,13 +522,13 @@ export default function OrderForm() {
       // Each photo shows as soon as it's in, so one that fails doesn't lose the others.
       for (const [i, file] of toUpload.entries()) {
         const url = await uploadPhoto(file, target);
-        setState((s) => ({ ...s, [target]: [...s[target], url] }));
+        setState((s) => (target === "photos" || target === "theme_photos" ? { ...s, [target]: [...s[target], url] } : { ...s, extra_people: s.extra_people.map((p) => (p.slot === slotOf(target) ? { ...p, photos: [...p.photos, url] } : p)) }));
         if (target === "photos" && !state.photos.length && i === 0) void readPhoto(url);
       }
-      if (files.length > remaining) { setError(`We can take up to ${target === "photos" ? MAX_CHILD_PHOTOS : MAX_THEME_PHOTOS} photos here, so we added the first ${remaining}.`); setErrorAt(target === "photos" ? "photo" : "things"); }
+      if (files.length > remaining) { setError(`We can take up to ${mostFor(target)} photos here, so we added the first ${remaining}.`); setErrorAt(spot(target)); }
     } catch (e: any) {
       setError(e?.message || "Photo upload failed.");
-      setErrorAt(target === "photos" ? "photo" : "things");
+      setErrorAt(spot(target));
     } finally {
       setUploading(false);
       if (fileInputRef.current) fileInputRef.current.value = "";
@@ -505,6 +558,7 @@ export default function OrderForm() {
 
   const hasCode = codeOk && !isSubscription;
   const noPhotos = state.photo_state !== "" && !takesPhotos(state.photo_state);
+  const photoCount = state.photos.length + state.theme_photos.length + state.extra_people.reduce((n, p) => n + p.photos.length, 0);
   const showPhotos = state.draw === "photos" || state.photos.length > 0;
   const inWords = state.draw === "words" && !state.photos.length; // one box, instead of the six a photo fills in
   const showLook = editLook && !inWords;
@@ -519,6 +573,7 @@ export default function OrderForm() {
       if (!state.pronouns) return ["Please pick he, she or they.", "pronouns"];
       const empty = topics.findIndex((t) => !t);
       if (empty >= 0) return [bookCount === 3 ? `Please pick what book ${empty + 1} is about.` : `Please pick one thing ${child} loves.`, "loves"];
+      if (!EMAIL.test(state.parent_email.trim())) return ["Please add your email.", "email"];
     }
     if (s === 2) {
       if (!state.reading_level) return [`Please pick ${child}'s reading level.`, "level"];
@@ -530,7 +585,6 @@ export default function OrderForm() {
       if (state.extra_people.some((p) => !p.name.trim())) return ["Please name the extra character, or tap Remove.", "extras"];
     }
     if (s === 3) {
-      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(state.parent_email.trim())) return ["Please add your email.", "email"];
       if (hasCode && !isDigital) {
         if (!state.parent_name.trim()) return ["Please add your name.", "address"];
         if (!state.shipping_street.trim() || !state.shipping_city.trim() || !state.shipping_state.trim() || !/^\d{5}/.test(state.shipping_zip.trim()))
@@ -557,9 +611,25 @@ export default function OrderForm() {
     window.scrollTo({ top: Math.max(0, window.scrollY + top - 84), behavior: "smooth" });
   }
 
+  /** Saves the first screen, so we can send one reminder if they stop here. The form never waits for it. */
+  async function saveFirstScreen() {
+    const { product, start_ref, parent_email, child_name, child_age, pronouns, topics } = state;
+    const body = { product, parent_email, child_name, child_age, pronouns, topics: topics.slice(0, bookCount), came_from: cameFrom() }, key = JSON.stringify(body);
+    if (savedStart.current === key) return;
+    savedStart.current = key;
+    try {
+      const res = await fetch("/api/start", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...body, start_ref }), keepalive: true });
+      const d = await res.json();
+      if (res.ok && d.ref) setState((s) => ({ ...s, start_ref: d.ref }));
+    } catch {
+      savedStart.current = ""; // Their order still works. It just can't send a reminder.
+    }
+  }
+
   function next() {
     const err = validateStep(step);
     if (err) return showProblem(step, err);
+    if (step === 1) void saveFirstScreen();
     // Still reading the photo: wait, then carry on by itself. It may need to ask which person is the child.
     if (step === 2 && reading === "waiting") return setHolding(true);
     setError(null); setErrorAt("");
@@ -607,7 +677,7 @@ export default function OrderForm() {
       // The friends & family code is single-book only — never send it on a
       // subscription (the field is hidden then, but stale state could linger
       // if the shopper typed a code and then switched plans).
-      const { from_photo: _notSent, photo_state: _a, photo_who: _b, photo_use: _c, photo_name: _d, agreed: _e, draw: _f, topics: _g, things_ok: _h, things_name: _i, things_agreed: _j, favorite_color, lesson, lesson_note, ...answers } = state;
+      const { from_photo: _notSent, photo_state: _a, photo_who: _b, photo_use: _c, photo_name: _d, agreed: _e, draw: _f, topics: _g, things_ok: _h, things_name: _i, things_agreed: _j, start: _k, favorite_color, lesson, lesson_note, ...answers } = state;
       const payload = {
         ...answers,
         lesson: lessonText(lesson, lesson_note),
@@ -615,7 +685,7 @@ export default function OrderForm() {
         parent_name: hasCode ? state.parent_name : "",
         theme_1: topics[0] || "", theme_2: topics[1] || "", theme_3: topics[2] || "",
         special_details: [bookCount === 3 ? `One topic per book. ${topics.map((t, i) => `Book ${i + 1}: ${t}`).join(". ")}.` : "", favorite_color.trim() && `Favorite color: ${favorite_color.trim()}`, state.special_details].filter(Boolean).join("\n"),
-        digital_copy: withCopy, extra_people: people, shipping_address, friends_code: hasCode ? state.friends_code : "" };
+        digital_copy: withCopy, extra_people: people.map(({ name, look, slot, photos }) => ({ name, look, slot, photos })), shipping_address, friends_code: hasCode ? state.friends_code : "" };
       const res = await fetch("/api/checkout", {
         method: "POST",
         headers: { "content-type": "application/json" },
@@ -656,7 +726,7 @@ export default function OrderForm() {
   const topicBoxes = topics.map((_, i) => {
     const nudge = topicNudge(state.topics[i]);
     return (
-      <label key={i} className={bookCount === 3 && topicBox === i ? "on" : undefined}>
+      <label key={i} className={`topic-box${bookCount === 3 && topicBox === i ? " on" : ""}`}>
         {bookCount === 3 ? `What is book ${i + 1} about?` : "What's one thing they love?"}
         <input type="text" value={state.topics[i]} onFocus={() => setTopicBox(i)} onChange={(e) => setTopic(i, e.target.value)} placeholder={`For example: ${["soccer", "sharks", "space"][i]}`} maxLength={100} required aria-required="true" />
         {nudge && (
@@ -671,10 +741,38 @@ export default function OrderForm() {
   });
 
 
+  // One book or three. Someone who came in for three isn't asked, so there's nothing to talk them down.
+  const cameForSet = state.start.endsWith("_set") && !hasCode;
+  const bookToggle = (where: string) => !cameForSet && !isSubscription && !isDigital && (
+    <fieldset className="book-toggle">
+      <legend className="sr-only">How many books?</legend>
+      {(hardcovers ? (["hardcover_single", "hardcover_set"] as const) : (["paperback_single", "paperback_set"] as const)).map((id) => (
+        <label key={id} className={state.product === id ? "on" : undefined}>
+          <input type="radio" name={`books-${where}`} value={id} checked={state.product === id} onChange={() => pickBook(id)} />
+          <b>{id.endsWith("_set") ? "Pack of 3" : "Single"}</b>
+          <span>{hasCode ? "Free" : productById(id)!.priceLabel}</span>
+        </label>
+      ))}
+    </fieldset>
+  );
+  const hardcoverLink = !isSubscription && !isDigital && !state.start.startsWith("hardcover") && (
+    <button type="button" className="linkish set-link" onClick={() => pickBook(hardcovers ? (state.product.replace("hardcover", "paperback") as ProductId) : "hardcover_set")}>
+      {hardcovers ? "Back to paperback" : `Want a hardcover gift set?${hasCode ? "" : ` Three for ${productById("hardcover_set")!.priceLabel}`}`}
+    </button>
+  );
+  /** Goes to the box for book `i`. Step 2 doesn't have one, so that goes back to the first screen. */
+  function goToTopic(i: number) {
+    if (step === 2 || step > 3) setStep(1);
+    setTopicBox(i);
+    setTimeout(() => document.querySelectorAll<HTMLInputElement>(".topic-box input")[i]?.focus(), 80);
+  }
+
   return (
     <div className="order-layout">
       <main className="order-main">
         <div className="step-bar" role="img" aria-label={`Step ${step} of ${TOTAL_STEPS}`}>{Array.from({ length: TOTAL_STEPS }, (_, n) => <i key={n} className={n < step ? "on" : undefined} />)}</div>
+        {/* Phones don't have the box on the right, so the same choice sits here. */}
+        <div className="order-mini">{bookToggle("top")}{step === 3 && hardcoverLink}</div>
 
         <form onSubmit={handleSubmit} className="intake-form" noValidate>
           {step === 1 && (
@@ -706,6 +804,12 @@ export default function OrderForm() {
                 <summary>Need ideas?</summary>
                 {ideaChips}
               </details>
+              <label>
+                Your email
+                <input type="email" value={state.parent_email} autoComplete="email" inputMode="email" onChange={(e) => update("parent_email", e.target.value)} required aria-required="true" aria-describedby="email-why" />
+                <span className="hint" id="email-why">For updates about the book. If you stop partway, we may send one reminder.</span>
+              </label>
+              {problem("email")}
             </div>
           )}
 
@@ -892,14 +996,34 @@ export default function OrderForm() {
               {!isSubscription && !isDigital && (
                 <div className="story-people">
                   {problem("extras")}
-                  {state.extra_people.map((p, i) => (
-                    <div key={i} className="extra-person">
+                  {state.extra_people.map((p, i) => {
+                    const which = `person${p.slot}` as Album, them = p.name.trim() || "them";
+                    return (
+                    <div key={p.slot} className="extra-person">
                       <p><strong>{i === 0 ? "Second" : "Third"} character, {tag(EXTRA_CHARACTER.priceCents)}</strong>
-                        <button type="button" className="linkish" onClick={() => setState((s) => ({ ...s, extra_people: s.extra_people.filter((_, n) => n !== i) }))}>Remove</button></p>
-                      <label>Who are they?<input type="text" value={p.name} onChange={(e) => setPerson(i, { name: e.target.value })} placeholder="Grandpa Joe" maxLength={60} /></label>
-                      <label>How do they look?<input type="text" value={p.look} onChange={(e) => setPerson(i, { look: e.target.value })} placeholder="Gray beard, round glasses, red cap" maxLength={160} /></label>
+                        <button type="button" className="linkish" onClick={() => removePerson(p)}>Remove</button></p>
+                      <label>Who are they?<input type="text" value={p.name} onChange={(e) => setPerson(p.slot, { name: e.target.value })} placeholder="Grandpa Joe" maxLength={60} /></label>
+                      <label>How do they look?<input type="text" value={p.look} onChange={(e) => setPerson(p.slot, { look: e.target.value })} placeholder="Gray beard, round glasses, red cap" maxLength={160} /></label>
+                      {!personMay(p) && <PhotoStart label={p.name.trim() ? `Add a photo of ${them}` : "Add a photo"} note="Optional. You sign a short agreement for them first." onOpen={() => { if (p.name.trim()) return openAgreement(which); setError("Please type who they are first, then add a photo."); setErrorAt(which); }} describe={p.photo_state && !takesPhotos(p.photo_state) ? { child: them, onDescribe: () => document.querySelectorAll<HTMLInputElement>(".extra-person")[i]?.querySelectorAll("input")[1]?.focus() } : undefined} />}
+                      {personMay(p) && <div className="photo-thumbs">
+                        {p.photos.map((url, n) => (
+                          <div key={url} className="photo-thumb">
+                            <Image src={url} width={140} height={140} alt={`Photo ${n + 1} of ${them}`} unoptimized />
+                            <button type="button" className="photo-remove" onClick={() => { takeBack(url); setPerson(p.slot, { photos: p.photos.filter((x) => x !== url) }); }} aria-label={`Remove photo ${n + 1} of ${them}`}>&times;</button>
+                          </div>
+                        ))}
+                        {p.photos.length < MAX_PERSON_PHOTOS && (
+                          <label className="photo-add">
+                            <input type="file" accept="image/*" multiple className="visually-hidden" onChange={(e) => { const input = e.target; void handleFiles(input.files, which).finally(() => { input.value = ""; }); }} disabled={uploading} />
+                            <span aria-hidden="true">{uploading ? "..." : "+"}</span>
+                            <span className="photo-add-text">{uploading ? "Uploading..." : p.photos.length ? "Add another" : `Add a photo of ${them}`}</span>
+                          </label>
+                        )}
+                      </div>}
+                      {asking !== which && problem(which)}
                     </div>
-                  ))}
+                    );
+                  })}
                   {state.extra_people.length < MAX_EXTRA_PEOPLE && (
                     <button type="button" className="linkish extra-add" onClick={addPerson}>+ Add {state.extra_people.length ? "a third character" : "someone they love to the story"}, {tag(EXTRA_CHARACTER.priceCents)}</button>
                   )}
@@ -974,24 +1098,9 @@ export default function OrderForm() {
                   <p>{[state.child_age.trim() && `Age ${state.child_age.trim()}`, bookCount === 1 && topics[0], /^Level \d/.exec(state.reading_level)?.[0]].filter(Boolean).join(" \u00b7 ")}{" "}
                     <button type="button" className="linkish" onClick={() => { setStep(1); toForm(); }}>Edit</button></p>
                   {sample && <p className="hint">Sample cover. We&apos;ll draw {state.child_name.trim() || "your child"} on the real one.</p>}
+                  <p className="hint">Updates go to {state.parent_email.trim()}</p>
                 </div>
               </div>
-              <div className="cover-pick" role="radiogroup" aria-label="Which book?">
-                {(hardcovers ? (["hardcover_set", "hardcover_single"] as const) : (["paperback_single", "paperback_set"] as const)).map((id) => {
-                  const p = productById(id)!;
-                  return (
-                    <label key={id} className={state.product === id ? "on" : undefined}>
-                      <input type="radio" name="product" value={id} checked={state.product === id} onChange={() => pickBook(id)} />
-                      <b>{BOOK_NAMES[id]}</b>
-                      <span>{hasCode ? "Free" : p.priceLabel}</span>
-                      {p.bookCount === 3 && <small>Three stories, one star</small>}
-                    </label>
-                  );
-                })}
-              </div>
-              <button type="button" className="linkish set-link" onClick={() => pickBook(hardcovers ? "paperback_single" : "hardcover_set")}>
-                {hardcovers ? "Back to paperbacks" : `Want a hardcover gift set?${hasCode ? "" : ` Three for ${productById("hardcover_set")!.priceLabel}`}`}
-              </button>
               {bookCount === 3 && (
                 <fieldset className="topics">
                   <legend>Three books, three things they love</legend>
@@ -1001,16 +1110,10 @@ export default function OrderForm() {
               )}
               {bookCount === 3 && problem("loves")}
 
-              <label>
-                Your email
-                <input type="email" value={state.parent_email} autoComplete="email" inputMode="email" onChange={(e) => update("parent_email", e.target.value)} required aria-required="true" />
-              </label>
-
-              {problem("email")}
               <details className="more" open={!!state.gift_message || undefined}>
-                <summary>Add a free gift message</summary>
+                <summary>Add a free gift message inside the book{bookCount === 3 && "s"}</summary>
                 <label>
-                  Printed inside the book
+                  It goes on the dedication page, right after the title page
                   <input value={state.gift_message} onChange={(e) => update("gift_message", e.target.value)} placeholder="For Mia. Love, Grandma" maxLength={160} />
                 </label>
               </details>
@@ -1025,7 +1128,7 @@ export default function OrderForm() {
               <label className="check-row see-first">
                 <input type="checkbox" checked={state.preview_first} onChange={(e) => update("preview_first", e.target.checked)} />
                 <span>
-                  <strong>Let me see two pictures before you print</strong>
+                  <strong>Let me approve a preview of {state.child_name.trim() ? `${state.child_name.trim()}'s` : "the"} character first</strong>
                   <span className="hint">Free, with one round of changes. We wait for your answer, so it takes longer.</span>
                 </span>
               </label>
@@ -1101,18 +1204,6 @@ export default function OrderForm() {
                   </div>
                 </div>
               )}
-
-              {problem("agree")}
-              <div className="agree">
-                <label className="check-row">
-                  <input type="checkbox" checked={state.consent} onChange={(e) => update("consent", e.target.checked)} aria-required="true" />
-                  <span><strong>Yes, use these details to make this book.</strong> I&apos;m 18 or older, and I agree to the <a href="/terms" target="_blank" rel="noopener">Terms</a> and the <a href="/privacy" target="_blank" rel="noopener">Privacy Policy</a>.</span>
-                </label>
-                <p className="hint">
-                  We have kids too. We use what you share only for this book, and we show nothing publicly.{" "}
-                  <a href="/photo-policy" target="_blank" rel="noopener">How we use photos</a>
-                </p>
-              </div>
             </div>
           )}
 
@@ -1172,6 +1263,20 @@ export default function OrderForm() {
             </div>
           )}
 
+          {step === 3 && <>
+            {problem("agree")}
+            <div className="agree agree-own">
+              <label className="check-row">
+                <input type="checkbox" checked={state.consent} onChange={(e) => update("consent", e.target.checked)} aria-required="true" />
+                <span><strong>Yes, use these details to make this book.</strong> I&apos;m 18 or older, and I agree to the <a href="/terms" target="_blank" rel="noopener">Terms</a> and the <a href="/privacy" target="_blank" rel="noopener">Privacy Policy</a>.</span>
+              </label>
+              <p className="hint">
+                We have kids too. We use what you share only for this book, and we show nothing publicly.{" "}
+                <a href="/photo-policy" target="_blank" rel="noopener">How we use photos</a>
+              </p>
+            </div>
+          </>}
+
           {error && !errorAt && <div className="notice error" role="alert">{error}</div>}
 
           {step === TOTAL_STEPS && <>
@@ -1220,9 +1325,9 @@ export default function OrderForm() {
             <>
               <ul className="pay-promise">
                 <li>We check every page before it prints.</li>
-                {state.preview_first && <li>You get one free round of changes after you see two pictures.</li>}
+                {state.preview_first && <li>You get one free round of changes after you see the preview.</li>}
                 <li>If we make a mistake, we fix it for free.</li>
-                {state.photos.length + state.theme_photos.length > 0 && <li>Your photos stay private. We start deleting them two weeks after your book arrives.</li>}
+                {photoCount > 0 && <li>Your photos stay private. We start deleting them two weeks after your book arrives.</li>}
               </ul>
               <p className="pay-note">Each book is personalized, so once we start, it can&apos;t be returned or refunded for other reasons. <a href="/guarantee" target="_blank" rel="noopener">How it works</a></p>
               <p className="pay-note">{hasCode ? "Nothing to pay with your code." : "Next: your mailing address and payment, on Stripe's safe page. Apple Pay works on iPhone."}</p>
@@ -1230,6 +1335,10 @@ export default function OrderForm() {
           )}
 
           {asking === "photos" && <PhotoAgreement child={state.child_name.trim()} state={state} update={answer} onFiles={(f) => void handleFiles(f)} onMissing={() => { setError(signProblem(state)); setErrorAt("sign"); }} onDescribe={() => { setAsking(""); update("draw", "words"); }} onClose={() => setAsking("")} busy={signing || uploading} problem={problem("sign")} />}
+          {(["person1", "person2"] as const).map((which) => {
+            const p = state.extra_people.find((x) => x.slot === slotOf(which));
+            return asking === which && p && <PhotoAgreement key={which} person child={p.name.trim()} state={p} update={(change) => setPerson(p.slot, change)} onFiles={(f) => void handleFiles(f, which)} onMissing={() => { setError(signPersonProblem(p.name, p)); setErrorAt("sign"); }} onDescribe={() => setAsking("")} onClose={() => setAsking("")} busy={signing || uploading} problem={problem("sign")} />;
+          })}
           {asking === "theme_photos" && <ThingsAgreement state={state} update={answer} onFiles={(f) => void handleFiles(f, "theme_photos")} onMissing={() => { setError(signThingsProblem(state)); setErrorAt("things"); }} onClose={() => setAsking("")} busy={signing || uploading} problem={problem("things")} />}
 
           {showColoring && (
@@ -1262,6 +1371,7 @@ export default function OrderForm() {
       <aside className="order-summary early" aria-label="Order summary">
         <div className="order-summary-card">
           <p className="summary-eyebrow">Your order</p>
+          {bookToggle("side")}
           <h3 className="summary-product">{product.name}</h3>
           <p className="summary-price">
             {hasCode ? "Free" : extras.cents ? total : product.priceLabel}
@@ -1275,6 +1385,7 @@ export default function OrderForm() {
           ))}
           {product.cadence !== "one_time" && <p className="summary-billed">First season $89, then $69 each season · cancel any time</p>}
           {product.perBookLabel && !hasCode && <p className="summary-per">{product.perBookLabel}</p>}
+          {hardcoverLink}
           <hr />
           {state.child_name && (
             <p className="summary-row"><strong>For:</strong> {state.child_name}{state.child_age && `, age ${state.child_age}`}</p>
@@ -1283,14 +1394,14 @@ export default function OrderForm() {
             <p className="summary-row"><strong>Level:</strong> {state.reading_level.split(" — ")[0]}</p>
           )}
           {bookCount === 1 && topics[0] && <p className="summary-row"><strong>About:</strong> {topics[0]}</p>}
-          {bookCount === 3 && topics.map((t, i) => <p key={i} className="summary-row"><strong>Book {i + 1}:</strong> {t || <a href="#loves" onClick={(e) => { e.preventDefault(); setTopicBox(i); document.querySelectorAll<HTMLInputElement>(".topics input")[i]?.focus(); }}>Pick a topic</a>}</p>)}
+          {bookCount === 3 && topics.map((t, i) => <p key={i} className="summary-row"><strong>Book {i + 1}:</strong> {t || <a href="#loves" onClick={(e) => { e.preventDefault(); goToTopic(i); }}>Pick a topic</a>}</p>)}
           {lessonText(state.lesson, state.lesson_note) && (
             <p className="summary-row"><strong>Lesson:</strong> {lessonText(state.lesson, state.lesson_note)}</p>
           )}
-          {(state.photos.length + state.theme_photos.length) > 0 && (
-            <p className="summary-row"><strong>Photos:</strong> {state.photos.length + state.theme_photos.length} attached</p>
+          {photoCount > 0 && (
+            <p className="summary-row"><strong>Photos:</strong> {photoCount} attached</p>
           )}
-          {!isDigital && <p className="summary-shipping"><span aria-hidden="true">&#10004;</span> Free: US shipping, and a gift message inside the book</p>}
+          {!isDigital && <p className="summary-shipping"><span aria-hidden="true">&#10004;</span> Free: US shipping, and a gift message on the dedication page</p>}
           {!isDigital && <p className="summary-row">Made to order. Allow about {SHIPS_WITHIN}.</p>}
         </div>
       </aside>

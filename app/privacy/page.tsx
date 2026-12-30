@@ -5,7 +5,7 @@ export default function Privacy() {
     <div className="center-narrow">
       <p className="eyebrow">Privacy</p>
       <h1>Privacy Policy</h1>
-      <p className="hint">Last updated December 28, 2026.</p>
+      <p className="hint">Last updated December 29, 2026.</p>
       <p>
         We collect what we need to make your custom book and deliver it to you. We also count visits to our site, as explained below.
       </p>
@@ -26,6 +26,14 @@ export default function Privacy() {
         contact you about your order. We never sell personal information, and
         we never use your child&apos;s details or photos for marketing or
         advertising.
+      </p>
+      <p>
+        <strong>If you start an order and stop:</strong> when you tap Next on the
+        first screen, we save what you typed there: your email, your child&apos;s
+        first name and age, the pronoun you picked, and what they love. If you
+        don&apos;t finish, we may send you one reminder, and it has a link to stop
+        them. If you never order, we delete what you typed on that screen after about 30 days. If you asked for no
+        reminders, we keep your email address so we can honor that.
       </p>
       <p>
         If you reach us from an ad or a post, your browser remembers which one
@@ -57,7 +65,7 @@ export default function Privacy() {
       <p>
         You must be 18 or older to order. Details about a child are provided by
         the purchasing adult and used only to personalize the book. Before anyone adds a photo of a child, a parent or legal guardian signs our photo agreement, and we keep that signed copy. It has their name, the date and time, and the state
-        the child lives in. Photos of a pet, a toy or a place have their own short agreement. We don&apos;t accept photos of anyone who lives in
+        the child lives in. Photos of anyone else in the story need their own signed agreement, and so do photos of a pet, a toy or a place. We don&apos;t accept photos of anyone who lives in
         Illinois or Washington, or photos sent from there. We do not publicly display child names,
         photos, or likeness details and do not use them for marketing.
       </p>

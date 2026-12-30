@@ -13,6 +13,12 @@
 /** The order form suggests three photos of the child and takes up to five. Theme photos stay at three. */
 export const MAX_CHILD_PHOTOS = 5;
 export const MAX_THEME_PHOTOS = 3;
+/** Photos of each extra character, such as a grandparent or a friend. */
+export const MAX_PERSON_PHOTOS = 2;
+
+/** Every place an order keeps photo links: the column in Airtable, and the box on the Stripe payment. The daily clean-up reads all of them. */
+export const PHOTO_COLUMNS = ["Reference photos", "Theme photos", "Character photos"] as const;
+export const PHOTO_BOXES = ["photos", "theme_photos", "character_photos"] as const;
 
 export const PHOTO_PREFIX = "customer-photos/";
 export const DAYS_AFTER_ARRIVAL = 14;
@@ -63,7 +69,7 @@ export type StoredPhoto = { key: string; savedAt: number };
 export type OrderFacts = { id?: string; status: string; deliveredOn?: string; createdTime: string; photos: string[] };
 export type Why = "arrived" | "unfinished" | "limit";
 export type Verdict = { photo: StoredPhoto; do: "delete" | "warn" | "keep"; why?: Why; orders: string[] };
-const UNPAID = new Set(["", "Pending payment", "Abandoned", "Cancelled"]);
+const UNPAID = new Set(["", "Started", "Pending payment", "Abandoned", "Cancelled"]);
 
 /** What should happen to each stored photo today. Pure, so it can be tested. `key` may be a link or a photoKey name. */
 export function photoVerdicts(stored: StoredPhoto[], orders: OrderFacts[], now: number): Verdict[] {

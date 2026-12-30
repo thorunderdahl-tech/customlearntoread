@@ -67,8 +67,8 @@ export default function Home() {
       <section className="ap-sec ap-gray">
         <div className="ap-trust">
           <div>
-            <h3>See two pictures before we print</h3>
-            <p>Check &ldquo;Let me see two pictures before you print&rdquo; when you order. It&apos;s free, with one round of changes. We wait for your answer, so it takes longer.</p>
+            <h3>Approve their character first</h3>
+            <p>Check the preview box when you order, and we&apos;ll email you a picture of how we draw your child before we make the book. It&apos;s free, with one round of changes. We wait for your answer, so it takes longer.</p>
             <Link href="/guarantee">How it works</Link>
           </div>
           <div>
@@ -85,7 +85,7 @@ export default function Home() {
           <details>
             <summary>How long until I get my book?</summary>
             <p>
-              {SHIPPING_NOTE} If you ask to see two pictures first, it takes longer, and you get one free round of changes. We&apos;ll email you when a printed book ships.
+              {SHIPPING_NOTE} If you ask to approve the character first, it takes longer, and you get one free round of changes. We&apos;ll email you when a printed book ships.
             </p>
           </details>
           <details>
@@ -132,11 +132,11 @@ export default function Home() {
             </p>
           </details>
           <details>
-            <summary>Can I see the pictures before you make the whole book?</summary>
+            <summary>Can I see how you draw my child before you make the book?</summary>
             <p>
-              Yes, if you&apos;d like. On the last step of your order, check &ldquo;Let me see two pictures before you print.&rdquo; Then we&apos;ll email you two
-              finished pictures first. It adds time, because we wait for your answer before
-              making the rest.
+              Yes, if you&apos;d like. On the last step of your order, check the box to approve a preview of their character. We&apos;ll email you
+              a picture of how we draw your child. It adds time, because we wait for your answer before
+              making the book.
             </p>
           </details>
           <details>

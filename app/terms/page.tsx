@@ -38,7 +38,7 @@ export default function Terms() {
       <h2>Revisions and returns</h2>
       <p>
         Because every book is personalized, it can&apos;t be canceled, returned or refunded for a change of mind once we start making it. If it arrives damaged or misprinted, or we made a mistake, email us a photo within 30 days of the day it arrives and we&apos;ll replace it free. If we can&apos;t replace it, we&apos;ll refund you.
-        If you ask to see two finished pictures before we make the rest, you
+        If you ask to approve a preview of the character before we make the book, you
         get one free round of changes. Send everything in one reply. After that
         round we finish and print the book. Fixing our own mistakes is always
         free and never counts as your round.

@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { del, list } from "@vercel/blob";
 import { Resend } from "resend";
 import { listOrders, updateOrderRecord, type AirtableOrder } from "@/lib/airtable";
-import { isPublicPhotoPath, photoKey, PHOTO_PREFIX, photoVerdicts, type StoredPhoto, type Verdict } from "@/lib/photos";
+import { isPublicPhotoPath, photoKey, PHOTO_BOXES, PHOTO_COLUMNS, PHOTO_PREFIX, photoVerdicts, type StoredPhoto, type Verdict } from "@/lib/photos";
 import { deletePhotos, photosReady, storedPhotos } from "@/lib/photoStore";
 import { saveLog, type PhotoLog } from "@/lib/photoLog";
 import { getStripe } from "@/lib/stripe";
@@ -16,6 +16,7 @@ export const maxDuration = 60;
 // Then look again to be sure they are gone, write down what happened, and email us the same day if anything went wrong.
 
 const links = (v: unknown) => String(v || "").split(/\s+/).filter(Boolean);
+const onOrder = (o: AirtableOrder) => PHOTO_COLUMNS.flatMap((c) => links(o.fields?.[c]));
 
 /** Photos saved before private storage, until they're moved (see /api/admin/photos). */
 async function publicPhotos(): Promise<StoredPhoto[]> {
@@ -39,7 +40,7 @@ async function paidInStripe(since: number): Promise<{ orders: Set<string>; photo
     if (++n > 3000) throw new Error("too many payments to check in one go");
     if (s.payment_status === "unpaid") continue;
     if (s.metadata?.airtable_record_id) orders.add(s.metadata.airtable_record_id);
-    for (const u of [...links(photosFromMetadata(s.metadata || {})), ...links(photosFromMetadata(s.metadata || {}, "theme_photos"))]) photos.add(photoKey(u));
+    for (const u of PHOTO_BOXES.flatMap((k) => links(photosFromMetadata(s.metadata || {}, k)))) photos.add(photoKey(u));
   }
   return { orders, photos };
 }
@@ -80,7 +81,7 @@ export async function GET(req: NextRequest) {
       status: String(o.fields?.["Status"] || ""),
       deliveredOn: o.fields?.["Delivered on"] ? String(o.fields["Delivered on"]) : undefined,
       createdTime: o.createdTime,
-      photos: [...links(o.fields?.["Reference photos"]), ...links(o.fields?.["Theme photos"])],
+      photos: onOrder(o),
     }));
     const priv = photosReady() ? await storedPhotos() : [];
     const pub = await publicPhotos();
@@ -111,10 +112,10 @@ export async function GET(req: NextRequest) {
       const left = new Set([...(photosReady() ? await storedPhotos() : []), ...(await publicPhotos())].map((p) => p.key));
       for (const v of due) (left.has(v.photo.key) ? log.failed : log.deleted).push({ photo: photoKey(v.photo.key), why: v.why!, orders: v.orders });
       const gone = new Set(log.deleted.map((d) => d.photo));
-      for (const o of orders.filter((o: AirtableOrder) => [...links(o.fields?.["Reference photos"]), ...links(o.fields?.["Theme photos"])].some((u) => gone.has(photoKey(u))))) {
+      for (const o of orders.filter((o: AirtableOrder) => onOrder(o).some((u) => gone.has(photoKey(u))))) {
         try {
           const keep = (v: unknown) => links(v).filter((u) => !gone.has(photoKey(u))).join("\n");
-          await updateOrderRecord(o.id, { "Reference photos": keep(o.fields?.["Reference photos"]), "Theme photos": keep(o.fields?.["Theme photos"]), "Photos deleted on": log.at.slice(0, 10) });
+          await updateOrderRecord(o.id, { ...Object.fromEntries(PHOTO_COLUMNS.map((c) => [c, keep(o.fields?.[c])])), "Photos deleted on": log.at.slice(0, 10) });
         } catch (e: any) {
           log.problems.push(`Photos were deleted, but order ${o.id} couldn't be updated to say so.`);
           console.error("tidy: could not note the deletion on", o.id, e?.message || e);

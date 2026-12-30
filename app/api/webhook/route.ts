@@ -8,6 +8,7 @@ import { extrasFrom } from "@/lib/products";
 import { emailDrafts, emailHtml } from "@/lib/orderEmails";
 import { withPrintKey } from "@/lib/printKey";
 import { photosFromMetadata } from "@/lib/checkout";
+import { PHOTO_BOXES } from "@/lib/photos";
 import { updateOrderRecord, getOrderRecord, createOrderRecord, orderToAirtableFields, listOrders, airtableConfigured, isTestOrder } from "@/lib/airtable";
 
 export const runtime = "nodejs";
@@ -33,7 +34,7 @@ export async function POST(req: NextRequest) {
       const session = event.data.object as Stripe.Checkout.Session;
       const full = (await stripe.checkout.sessions.retrieve(session.id)) as unknown as Stripe.Checkout.Session & Record<string, any>;
       const meta = (full.metadata || {}) as Record<string, string>;
-      for (const k of ["photos", "theme_photos"]) if (meta[k]) meta[k] = photosFromMetadata(meta, k);
+      for (const k of PHOTO_BOXES) if (meta[k]) meta[k] = photosFromMetadata(meta, k);
 
       // Post-purchase add-on upsell (a separate transaction). Record the extras on
       // the original order and notify the owner; do NOT run the new-order flow.
@@ -94,7 +95,7 @@ export async function POST(req: NextRequest) {
         meta.shipping_address = [stripeShipping.name, a.line1, a.line2, `${a.city || ""}, ${a.state || ""} ${a.postal_code || ""}`, a.country].filter(Boolean).join("\n");
       }
       // Card orders give the address at payment. If photos came with it and it ships to a state we don't take photos from, a person asks first.
-      const shipsTo = meta.photos || meta.theme_photos ? shipsToNoPhotoState(meta.shipping_address) : "";
+      const shipsTo = PHOTO_BOXES.some((k) => meta[k]) ? shipsToNoPhotoState(meta.shipping_address) : "";
       if (shipsTo) {
         // Add to the full record on the order, never replace it.
         const onFile = meta.airtable_record_id ? await getOrderRecord(meta.airtable_record_id).then((r) => String(r?.fields?.["Consent record"] || ""), () => "") : "";
@@ -180,7 +181,7 @@ export async function POST(req: NextRequest) {
       if (invoice.billing_reason === "subscription_cycle" && subId) {
         const sub = await stripe.subscriptions.retrieve(subId);
         const meta = (sub.metadata || {}) as Record<string, string>;
-        for (const k of ["photos", "theme_photos"]) if (meta[k]) meta[k] = photosFromMetadata(meta, k);
+        for (const k of PHOTO_BOXES) if (meta[k]) meta[k] = photosFromMetadata(meta, k);
 
         // Create a fresh order row for this month's book. This puts the cycle in
         // the fulfillment queue AND lets the variety engine see the child's prior

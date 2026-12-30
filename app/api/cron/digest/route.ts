@@ -73,7 +73,7 @@ async function run(req: NextRequest) {
   const subject = needYou
     ? `${photoAlarm ? "Photos and books" : "Books"}: ${needYou} need${needYou === 1 ? "s" : ""} you${fresh.length ? `, ${fresh.length} new` : ""}`
     : "Books: nothing needs you today";
-  const ordered = (o: AirtableOrder) => `ordered ${ago(days(o.createdTime))}${days(o.createdTime) ? " ago" : ""}${o.fields?.["Preview first"] ? ", wants to see two pictures first" : ""}${hasDigitalCopy(o.fields?.["Add-ons"]) ? ", also send the digital copy" : ""}${extrasFrom(o.fields?.["Add-ons"]).coloringBook ? ", also make the coloring book" : ""}`;
+  const ordered = (o: AirtableOrder) => `ordered ${ago(days(o.createdTime))}${days(o.createdTime) ? " ago" : ""}${o.fields?.["Preview first"] ? ", wants to approve the character first" : ""}${hasDigitalCopy(o.fields?.["Add-ons"]) ? ", also send the digital copy" : ""}${extrasFrom(o.fields?.["Add-ons"]).coloringBook ? ", also make the coloring book" : ""}`;
   const block = (title: string, list: AirtableOrder[], note: (o: AirtableOrder) => string) =>
     list.length ? section(`${title} (${list.length})`, rows(list, note)) : "";
   const html = `<div style="font-family:Inter,system-ui,sans-serif;color:#2f2a24;max-width:600px">

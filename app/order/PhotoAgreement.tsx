@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { AGREEMENT, STATES, THINGS_AGREEMENT, thingsProblem, consentProblem, CONSENT_VERSION, takesPhotos } from "@/lib/photoConsent";
+import { AGREEMENT, PERSON_AGREEMENT, personProblem, STATES, THINGS_AGREEMENT, thingsProblem, consentProblem, CONSENT_VERSION, takesPhotos } from "@/lib/photoConsent";
 
 type Answers = { photo_state: string; photo_who: boolean; photo_use: boolean; photo_name: string };
 type Things = { things_ok: boolean; things_name: string };
@@ -9,13 +9,15 @@ type Things = { things_ok: boolean; things_name: string };
 /** What still needs filling in, in plain words. Null means it is ready to sign. */
 export const signProblem = (a: Answers) =>
   consentProblem({ version: CONSENT_VERSION, state: a.photo_state, who: a.photo_who, use: a.photo_use, name: a.photo_name });
+export const signPersonProblem = (about: string, a: Answers) =>
+  personProblem({ version: CONSENT_VERSION, about, state: a.photo_state, who: a.photo_who, use: a.photo_use, name: a.photo_name });
 export const signThingsProblem = (a: Things) => thingsProblem({ version: CONSENT_VERSION, things: a.things_ok, name: a.things_name });
 
 /** Stands where the photos will go. Tapping it opens the agreement, and no photo leaves the phone until that is signed and saved. */
 export function PhotoStart({ label, note, onOpen, describe }: { label: string; note: string; onOpen: () => void; describe?: { child: string; onDescribe: () => void } }) {
   if (describe) return (
     <p className="look-note waiting" role="status">
-      <span>We don&apos;t take photos of children who live in Illinois or Washington, but we&apos;d love to make this book.{" "}
+      <span>We don&apos;t take photos of anyone who lives in Illinois or Washington, but we&apos;d love to make this book.{" "}
       <button type="button" className="linkish" onClick={describe.onDescribe}>Tell us how {describe.child} looks</button> and we&apos;ll draw from that.{" "}
       <button type="button" className="linkish" onClick={onOpen}>Wrong state?</button></span>
     </p>
@@ -85,9 +87,11 @@ function SignAndPick({ name, onName, ready, onMissing, onFiles, busy, note, prob
   );
 }
 
-/** The pop-out a parent signs before adding photos of their child. Every word that is saved with the signature is on it. */
-export default function PhotoAgreement({ child, state, update, onFiles, onMissing, onDescribe, onClose, busy, problem }: {
+/** The pop-out a parent signs before adding photos of their child, or of someone else in the story (`person`).
+ * Every word that is saved with the signature is on it. */
+export default function PhotoAgreement({ child, person = false, state, update, onFiles, onMissing, onDescribe, onClose, busy, problem }: {
   child: string;
+  person?: boolean;
   state: Answers;
   update: (change: Partial<Answers>) => void;
   onFiles: (files: FileList | null) => void;
@@ -97,7 +101,8 @@ export default function PhotoAgreement({ child, state, update, onFiles, onMissin
   busy: boolean;
   problem: React.ReactNode;
 }) {
-  const them = child || "your child";
+  const them = child || "your child", words = person ? PERSON_AGREEMENT : AGREEMENT;
+  const missing = person ? signPersonProblem(child, state) : signProblem(state);
   const blocked = state.photo_state !== "" && !takesPhotos(state.photo_state);
   return (
     <PopOut title={`Before you add photos of ${them}`} onClose={onClose}>
@@ -110,7 +115,7 @@ export default function PhotoAgreement({ child, state, update, onFiles, onMissin
       </label>
       {blocked ? (
         <>
-          <p role="status">We don&apos;t take photos of children who live in Illinois or Washington, but we&apos;d love to make this book. Tell us how {them} looks, and we&apos;ll draw from that.</p>
+          <p role="status">We don&apos;t take photos of anyone who lives in Illinois or Washington, but we&apos;d love to make this book. Tell us how {them} looks, and we&apos;ll draw from that.</p>
           <button type="button" className="button primary sign-pick" onClick={onDescribe}>Describe {them} instead</button>
         </>
       ) : (
@@ -118,24 +123,24 @@ export default function PhotoAgreement({ child, state, update, onFiles, onMissin
           <div className="agree-item">
             <label className="check-row">
               <input type="checkbox" checked={state.photo_who} onChange={(e) => update({ photo_who: e.target.checked })} />
-              <span>{AGREEMENT.who}</span>
+              <span>{words.who}</span>
             </label>
-            <p className="fine">{AGREEMENT.where}</p>
+            <p className="fine">{words.where}</p>
           </div>
           <div className="agree-item">
             <label className="check-row">
               <input type="checkbox" checked={state.photo_use} onChange={(e) => update({ photo_use: e.target.checked })} />
-              <span>{AGREEMENT.use}</span>
+              <span>{words.use}</span>
             </label>
-            <p className="fine">{AGREEMENT.promise}</p>
+            <p className="fine">{words.promise}</p>
           </div>
-          <p className="fine"><b>How long photos are kept.</b> {AGREEMENT.keep}</p>
-          <SignAndPick name={state.photo_name} onName={(photo_name) => update({ photo_name })} ready={signProblem(state) === null} onMissing={onMissing} onFiles={onFiles} busy={busy} note={AGREEMENT.sign} problem={problem} />
+          <p className="fine"><b>How long photos are kept.</b> {words.keep}</p>
+          <SignAndPick name={state.photo_name} onName={(photo_name) => update({ photo_name })} ready={missing === null} onMissing={onMissing} onFiles={onFiles} busy={busy} note={words.sign} problem={problem} />
           <details className="more">
             <summary>Why we ask</summary>
-            <p>It&apos;s a photo of your child, so you should know where it goes. Some states also have special rules for software that looks at faces, so we use one careful form for everyone.</p>
-            <p><b>Who can sign?</b> A parent or legal guardian. If you&apos;re a grandparent, aunt or friend, ask them to sign this with you, even if you took the picture. Please skip school and studio portraits unless the photographer said yes.</p>
-            <p><b>What is face data?</b> To draw your child, AI services look at the face in the photo, and that can create data about it while they work. We don&apos;t measure faces, use facial recognition or try to identify anyone.</p>
+            <p>It&apos;s a photo of {person ? "a real person" : "your child"}, so you should know where it goes. Some states also have special rules for software that looks at faces, so we use one careful form for everyone.</p>
+            {person ? <p><b>Who can sign?</b> If {them} is a grown-up, ask them first. If {them} is a child who isn&apos;t yours, such as a cousin or a friend, their parent or guardian needs to sign this with you. You can always describe them instead.</p> : <p><b>Who can sign?</b> A parent or legal guardian. If you&apos;re a grandparent, aunt or friend, ask them to sign this with you, even if you took the picture. Please skip school and studio portraits unless the photographer said yes.</p>}
+            <p><b>What is face data?</b> To draw {person ? "someone" : "your child"}, AI services look at the face in the photo, and that can create data about it while they work. We don&apos;t measure faces, use facial recognition or try to identify anyone.</p>
             <p><a href="/photo-policy" target="_blank" rel="noopener">Read the full photo policy</a></p>
           </details>
         </>

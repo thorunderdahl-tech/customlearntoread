@@ -119,6 +119,29 @@ const okThings = { kind: "things", version: C.CONSENT_VERSION, things: true, nam
 assert.equal(C.thingsProblem(okThings), null);
 for (const [k, v] of [["things", false], ["things", "true"], ["name", "Ana"], ["name", ""], ["version", "old"]]) assert.ok(C.thingsProblem({ ...okThings, [k]: v }), k);
 assert.ok(C.consentProblem(okThings), "a no-people signature is never a parent's yes");
+const okPerson = { ...ok, kind: "person1", about: "Grandpa Joe" };
+assert.equal(C.problemFor("person1", okPerson), null);
+for (const [k, v] of [["about", ""], ["about", "()"], ["state", "IL"], ["state", "WA"], ["state", ""], ["who", false], ["use", false], ["name", "Ana"], ["version", "old"]]) assert.ok(C.problemFor("person2", { ...okPerson, [k]: v }), `person ${k}=${v}`);
+assert.ok(C.problemFor("person1", okThings) && C.problemFor("things", okPerson), "one kind never stands in for another");
+assert.equal(C.consentKind("person3"), "child");
+const personLine = C.consentSummary({ kind: "person1", about: "Grandpa Joe", id: "i", owner: "o", at: "2026-12-29T06:30:00.000Z", version: C.CONSENT_VERSION, name: "Ana Ruiz", childState: "MN", text: C.PERSON_AGREEMENT });
+assert.ok(personLine.includes("(Grandpa Joe)") && personLine.includes("lives in MN"));
+assert.equal(C.signedBy(personLine), "Ana Ruiz on 2026-12-29");
+{
+  // Reminders: one, to the right people, and none after "stop".
+  const { mayRemind, staleStart, startedEmail, isEmail } = await load("lib/covers.ts").then(() => load("lib/reminders.ts"));
+  const H = 36e5, T = Date.parse("2026-12-30T14:00:00Z"), row = (id, hours, f = {}) => ({ id, createdTime: new Date(T - hours * H).toISOString(), fields: { Status: "Started", "Parent email": "A@b.co", "Child name": "Mia", ...f } });
+  const may = (o, ...rest) => mayRemind(o, [o, ...rest], T);
+  assert.ok(may(row("a", 5)) && may(row("a", 5, { Status: "Pending payment" })) && may(row("a", 47, { Status: "Abandoned" })));
+  for (const [why, ...x] of [["too new", row("a", 0.5)], ["too old", row("a", 49)], ["paid", row("a", 5, { Status: "Paid" })], ["already sent", row("a", 5, { "Recovery sent": "2026-12-30" })], ["said stop", row("a", 5), row("b", 900, { Status: "Paid", "Parent email": "a@B.co", "No reminders": "2026-11-01" })], ["ordered since", row("a", 5), row("b", 3, { Status: "Paid" })], ["started again", row("a", 5), row("b", 3)], ["reminded last month", row("a", 5), row("b", 700, { "Recovery sent": new Date(T - 700 * H).toISOString() })], ["bad email", row("a", 5, { "Parent email": "nope" })]]) assert.ok(!may(...x), why);
+  assert.ok(may(row("a", 5), row("b", 3, { "Parent email": "other@b.co", Status: "Paid" }), row("c", 2000, { Status: "Delivered" })), "someone who bought before still counts");
+  assert.deepEqual([staleStart(row("a", 24 * 29), T), staleStart(row("a", 24 * 31), T), staleStart(row("a", 24 * 31, { "No reminders": "x" }), T), staleStart(row("a", 24 * 31, { "No reminders": "x", "Child name": "" }), T), staleStart(row("a", 24 * 400, { Status: "Paid" }), T), staleStart(row("a", 24 * 400, { Status: "Abandoned" }), T)], [null, "delete", "clear", null, null, null]);
+  const m = startedEmail({ child: "Buy now http://x.co <b>", several: false, link: "https://s/order?back=r.s", stop: "https://s/stop", address: "PO Box 1" });
+  assert.ok(!/x\.co|<b>/.test(m.html + m.text + m.subject), "nobody can send a stranger their own link");
+  assert.ok(m.html.includes("https://s/stop") && m.html.includes("PO Box 1") && m.text.includes("https://s/stop"));
+  assert.ok(startedEmail({ child: "", several: true, link: "l", stop: "s", address: "" }).subject === "Your child's books aren't finished yet");
+  assert.ok(isEmail("a.b+c@d.co.uk") && !isEmail("a@b") && !isEmail("<a@b.co>"));
+}
 const thingsLine = C.consentSummary({ kind: "things", id: "i", owner: "o", at: "2026-12-28T06:30:00.000Z", version: C.CONSENT_VERSION, name: "Ana Ruiz", childState: "", text: C.THINGS_AGREEMENT });
 assert.equal(C.signedBy(thingsLine), "Ana Ruiz on 2026-12-28");
 const summary = C.consentSummary({ id: "i", owner: "o", at: "2026-12-27T06:30:00.000Z", version: C.CONSENT_VERSION, name: "Ana Ruiz", childState: "MN", text: C.AGREEMENT });

@@ -126,16 +126,8 @@ export async function bumpImageCount(recordId: string): Promise<void> {
 
 /** Maps a raw order (full, untruncated) to Airtable column names. */
 export function orderToAirtableFields(o: Record<string, any>): Fields {
-  const photos = Array.isArray(o.photos)
-    ? o.photos
-    : typeof o.photos === "string"
-      ? o.photos.split(/\s+/).filter(Boolean)
-      : [];
-  const themePhotos = Array.isArray(o.theme_photos)
-    ? o.theme_photos
-    : typeof o.theme_photos === "string"
-      ? o.theme_photos.split(/\s+/).filter(Boolean)
-      : [];
+  const list = (v: unknown): string[] => (Array.isArray(v) ? v : typeof v === "string" ? v.split(/\s+/).filter(Boolean) : []);
+  const photos = list(o.photos), themePhotos = list(o.theme_photos), characterPhotos = list(o.character_photos);
   return {
     Product: o.product_name || o.product || "",
     "Parent name": o.parent_name || "",
@@ -161,13 +153,14 @@ export function orderToAirtableFields(o: Record<string, any>): Fields {
     "Parent read-along": o.parent_read_along ? "Yes" : "",
     "Reference photos": photos.join("\n"),
     "Theme photos": themePhotos.join("\n"),
+    ...(characterPhotos.length ? { "Character photos": characterPhotos.join("\n") } : {}),
     ...(o.came_from ? { "Came from": String(o.came_from).slice(0, 60) } : {}),
     ...(o.lesson ? { Lesson: String(o.lesson).slice(0, 200) } : {}),
     // Which person in the photo is the child.
     // Who signed the photo agreement, when, and where the signed copy is (lib/consentStore.ts).
     ...(o.consent_record ? { "Consent record": String(o.consent_record) } : {}),
     ...(o.photo_note ? { "Photo subject": String(o.photo_note) } : {}),
-    // The family asked to see two finished pictures before we make the whole book.
+    // The family asked to approve a picture of the character before we make the book.
     ...(o.preview_first ? { "Preview first": "Yes" } : {}),
   };
 }
@@ -204,6 +197,7 @@ export function airtableFieldsToOrder(f: Record<string, any>): Record<string, an
     photo_note: f["Photo subject"] || "",
     preview_first: f["Preview first"] === "Yes",
     theme_photos: lines(f["Theme photos"]),
+    character_photos: lines(f["Character photos"]),
     consent_record: f["Consent record"] || "",
   };
 }
@@ -212,6 +206,7 @@ export function airtableFieldsToOrder(f: Record<string, any>): Record<string, an
  * typecast:true auto-creates any option that doesn't exist yet.
  * "Abandoned" is set automatically by the webhook on checkout.session.expired. */
 export const FULFILLMENT_STATUSES = [
+  "Started", // finished the first screen of the order form and left (app/api/start)
   "Pending payment",
   "Abandoned",
   "Paid",
@@ -224,6 +219,14 @@ export const FULFILLMENT_STATUSES = [
   "Delivered",
   "Cancelled",
 ] as const;
+
+/** Removes a row for good. Only for orders nobody placed: someone started the form, left, and a month went by. */
+export async function deleteStartedRecord(o: AirtableOrder): Promise<void> {
+  const c = cfg();
+  if (!c || o.fields?.["Status"] !== "Started" || o.fields?.["Stripe ID"] || o.fields?.["Amount"]) return;
+  const res = await fetch(`${AIRTABLE_API}/${c.baseId}/${encodeURIComponent(c.table)}/${o.id}`, { method: "DELETE", headers: { Authorization: `Bearer ${c.apiKey}` } });
+  if (!res.ok && res.status !== 404) throw new Error(`Airtable delete failed (${res.status})`);
+}
 
 /** Our own trial orders ("ZZTEST", "TEST ORDER"). They never count as work to do. */
 export function isTestOrder(o: { fields: Record<string, any> }): boolean {

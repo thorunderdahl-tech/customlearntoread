@@ -2,7 +2,8 @@ import { randomUUID } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { listOrders } from "@/lib/airtable";
 import { consentFrom } from "@/lib/consentStore";
-import { parsePhotoRef, photoKey, photoLink, photoPath } from "@/lib/photos";
+import { consentKind } from "@/lib/photoConsent";
+import { PHOTO_COLUMNS, parsePhotoRef, photoKey, photoLink, photoPath } from "@/lib/photos";
 import { cleanPhoto, deletePhotos, ownerFrom, photosReady, rememberOwner, savePhoto } from "@/lib/photoStore";
 import { callerIp, tooMany } from "@/lib/rateLimit";
 
@@ -18,8 +19,8 @@ export async function POST(req: NextRequest) {
   }
   if (req.headers.get("sec-fetch-site") === "cross-site") return NextResponse.json({ error: "Not allowed" }, { status: 403 });
   const owner = ownerFrom(req);
-  // Photos of things need their own signature. Anything else counts as a photo of the child.
-  const kind = req.nextUrl.searchParams.get("of") === "things" ? "things" : "child";
+  // Photos of things, and of each extra character, need their own signature. Anything else counts as a photo of the child.
+  const kind = consentKind(req.nextUrl.searchParams.get("of"));
   if (!owner || !consentFrom(req, owner, kind)) return NextResponse.json({ error: "Please sign the photo agreement first.", sign: true }, { status: 403 });
   try {
     if (tooMany(`photo:${callerIp(req.headers)}`, 20, 60 * 60 * 1000)) {
@@ -52,7 +53,7 @@ export async function DELETE(req: NextRequest) {
   try {
     const key = photoPath(ref);
     const orders = await listOrders();
-    const used = orders.some((o) => ["Reference photos", "Theme photos"].some((f) => String(o.fields?.[f] || "").split(/\s+/).some((u) => u && photoKey(u) === key)));
+    const used = orders.some((o) => PHOTO_COLUMNS.some((f) => String(o.fields?.[f] || "").split(/\s+/).some((u) => u && photoKey(u) === key)));
     if (!used) await deletePhotos([key]);
     return NextResponse.json({ ok: true, deleted: !used });
   } catch (e: any) {

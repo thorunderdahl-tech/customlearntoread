@@ -3,6 +3,7 @@ import type Stripe from "stripe";
 import { getStripe } from "@/lib/stripe";
 import { bookLineItem, isForSale, productByName, extrasFrom, priceExtras } from "@/lib/products";
 import { orderToCheckoutMetadata, photoMetadata } from "@/lib/checkout";
+import { PHOTO_BOXES } from "@/lib/photos";
 import { getOrderRecord, airtableFieldsToOrder } from "@/lib/airtable";
 import { verifyTag } from "@/lib/auth";
 
@@ -51,8 +52,7 @@ export async function GET(req: NextRequest) {
     const isDigital = product.id === "digital";
 
     const metadata: Record<string, string> = orderToCheckoutMetadata(body, product);
-    if (Array.isArray(body.photos)) Object.assign(metadata, photoMetadata(body.photos));
-    if (Array.isArray(body.theme_photos)) Object.assign(metadata, photoMetadata(body.theme_photos, "theme_photos"));
+    for (const k of PHOTO_BOXES) Object.assign(metadata, photoMetadata(body[k], k));
     metadata.airtable_record_id = record.id;
     metadata.resumed = "true";
 

@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { consentProblem, thingsProblem } from "@/lib/photoConsent";
+import { consentKind, problemFor } from "@/lib/photoConsent";
 import { rememberConsent, saveConsent } from "@/lib/consentStore";
 import { newOwner, ownerFrom, photosReady, rememberOwner } from "@/lib/photoStore";
 import { callerIp, tooMany } from "@/lib/rateLimit";
@@ -12,8 +12,8 @@ export async function POST(req: NextRequest) {
   if (req.headers.get("sec-fetch-site") === "cross-site") return NextResponse.json({ error: "Not allowed" }, { status: 403 });
   if (tooMany(`consent:${callerIp(req.headers)}`, 20, 60 * 60 * 1000)) return NextResponse.json({ error: "Please try again in an hour." }, { status: 429 });
   const body = await req.json().catch(() => ({}));
-  const kind = body?.kind === "things" ? "things" : "child";
-  const problem = kind === "things" ? thingsProblem(body) : consentProblem(body || {});
+  const kind = consentKind(body?.kind);
+  const problem = problemFor(kind, body || {});
   if (problem) return NextResponse.json({ error: problem }, { status: 400 });
   try {
     const owner = ownerFrom(req) || newOwner();

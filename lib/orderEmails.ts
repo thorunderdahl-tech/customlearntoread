@@ -34,7 +34,7 @@ export function emailDrafts(f: Fields): EmailDraft[] {
   const steps = [
     `We write the story and check every word against ${own} reading level.`,
     ...(looksFirst
-      ? [`We draw two pictures and email them to you, like you asked. Reply and tell us if they look like ${child}. You get one free round of changes, so please tell us everything at once.`, "Once you say yes, we draw the rest and check every page."]
+      ? [`We draw ${own} character and email you a preview, like you asked. Reply and tell us if it looks like ${child}. You get one free round of changes, so please tell us everything at once.`, "Once you say yes, we draw the book and check every page."]
       : [`We draw ${child} into it and check every page.`]),
     "We print it and mail it to you.",
   ];
@@ -59,9 +59,9 @@ export function emailDrafts(f: Fields): EmailDraft[] {
       body: `${hi}\n\nWe're working on ${own} story and have one quick question:\n\n[Type your question here]\n\nJust reply to this email and we'll keep going.\n\n${bye}`,
     },
     {
-      kind: "preview", label: "Two pictures to look at", when: "Only if they asked to see pictures first",
-      subject: `A first look at ${own} book`,
-      body: `${hi}\n\nHere are two finished pictures from ${own} book:\n\n[Paste the two picture links here]\n\nDoes this look like ${child}? If it does, just reply "Looks great" and we'll make the rest. If something is off, tell us everything you'd like changed in one reply. Your book comes with one free round of changes. We'll make them, then finish the book.\n\n${bye}`,
+      kind: "preview", label: "A preview of the character", when: "Only if they asked to approve the character first",
+      subject: `A first look at ${own} character`,
+      body: `${hi}\n\nHere's how we're drawing ${child}:\n\n[Paste the picture link here]\n\nDoes this look like ${child}? If it does, just reply "Looks great" and we'll make the book. If something is off, tell us everything you'd like changed in one reply. Your book comes with one free round of changes. We'll make them, then draw the rest.\n\n${bye}`,
     },
     {
       kind: "delay", label: "It's taking longer", when: "When we'll miss the date we promised",

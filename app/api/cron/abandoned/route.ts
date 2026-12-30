@@ -1,20 +1,16 @@
 import { NextRequest, NextResponse } from "next/server";
 import { Resend } from "resend";
-import { isTestOrder, listOrders, updateOrderRecord } from "@/lib/airtable";
+import { deleteStartedRecord, isTestOrder, listOrders, updateOrderRecord } from "@/lib/airtable";
 import { signTag } from "@/lib/auth";
+import { CLEARED, mayRemind, reminderFooter, staleStart, STARTED, startedEmail } from "@/lib/reminders";
+import { startRef } from "@/lib/startedOrder";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
-// Only nudge orders that have sat unpaid for a little while, but aren't stale.
-const MIN_AGE_MS = 60 * 60 * 1000; // 1 hour — give them time to come back on their own
-const MAX_AGE_MS = 48 * 60 * 60 * 1000; // 48 hours — past this it's just spam
-
-// Rows eligible for a recovery email. "Pending payment" = checkout still open;
-// "Abandoned" = the Stripe session expired (webhook flips it at ~24h). Both are
-// recoverable — /api/resume builds a fresh session either way.
-const RECOVERABLE_STATUSES = new Set(["Pending payment", "Abandoned"]);
+// Once each morning. One reminder, at most, to a family that started an order and stopped (who gets one is in lib/reminders.ts).
+// Then it clears out first screens nobody came back to.
 
 function escapeHtml(s: string) {
   return s
@@ -30,6 +26,7 @@ function recoveryEmail(opts: {
   resumeUrl: string;
   promoCode: string;
   discountLabel: string;
+  footer: string;
 }) {
   const child = escapeHtml(opts.childName) || "your reader";
   return `<div style="font-family:Inter,system-ui,sans-serif;color:#2f2a24;max-width:560px">
@@ -41,7 +38,7 @@ function recoveryEmail(opts: {
 </p>
 <p style="color:#665d52;font-size:13px">The code is applied on the secure Stripe checkout page. Questions? Just reply — we read every email.</p>
 <p style="color:#665d52;font-size:13px;margin-top:24px">CustomLearnToRead</p>
-</div>`;
+</div>${opts.footer}`;
 }
 
 async function run(req: NextRequest) {
@@ -68,48 +65,55 @@ async function run(req: NextRequest) {
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://customlearntoread.com";
   const resend = new Resend(resendKey);
 
-  const now = Date.now();
-  let scanned = 0;
-  let sent = 0;
-  const orders = await listOrders();
+  // US law asks for a mailing address in an email like this one. Set MAILING_ADDRESS in Vercel. Until then, the reminder for people who
+  // left after the first screen doesn't go out.
+  const address = (process.env.MAILING_ADDRESS || "").trim();
+  const now = Date.now(), dry = req.nextUrl.searchParams.get("dry") === "1";
+  const done = { sent: 0, failed: 0, noAddress: 0, cleared: 0 };
+  const orders = (await listOrders()).filter((o) => !isTestOrder(o));
 
   for (const o of orders) {
-    scanned++;
-    const f = o.fields;
-    if (isTestOrder(o)) continue;
-    if (!RECOVERABLE_STATUSES.has((f["Status"] as string) || "")) continue;
-    if (f["Recovery sent"]) continue;
-    const email = (f["Parent email"] as string) || "";
-    if (!email || !email.includes("@")) continue;
-    const age = now - new Date(o.createdTime).getTime();
-    if (age < MIN_AGE_MS || age > MAX_AGE_MS) continue;
-
-    // Signed so the resume link can't be used to enumerate order ids / spin up
-    // checkout sessions for arbitrary records (see app/api/resume/route.ts).
-    const resumeSig = await signTag(o.id, "resume");
-    const resumeUrl = `${siteUrl}/api/resume?id=${encodeURIComponent(o.id)}&s=${resumeSig}`;
+    if (!mayRemind(o, orders, now)) continue;
+    const f = o.fields, started = f["Status"] === STARTED;
+    if (started && !address) { done.noAddress++; continue; }
+    if (dry) { done.sent++; continue; }
     try {
-      await resend.emails.send({
-        from: fromEmail,
-        to: email,
-        reply_to: (ownerEmail || "").split(",")[0].trim() || undefined,
-        subject: `Finish ${(f["Child name"] as string) || "your child"}'s custom book — ${discountLabel} off inside`,
-        html: recoveryEmail({
-          childName: (f["Child name"] as string) || "",
-          productName: (f["Product"] as string) || "your custom book",
-          resumeUrl,
-          promoCode,
-          discountLabel,
-        }),
-      });
+      const stop = `${siteUrl}/api/no-reminders?id=${encodeURIComponent(o.id)}&s=${await signTag(o.id, "no-reminders")}`;
+      // Written down first, so a hiccup can only mean no email, never two.
       await updateOrderRecord(o.id, { "Recovery sent": new Date().toISOString() });
-      sent++;
-    } catch (e) {
-      console.error("recovery email failed for", o.id, e);
+      // Signed so the resume link can't be used to enumerate order ids / spin up
+      // checkout sessions for arbitrary records (see app/api/resume/route.ts).
+      const mail = started
+        ? startedEmail({ child: String(f["Child name"] || ""), several: /set of 3/i.test(String(f["Product"] || "")), link: `${siteUrl}/order?back=${encodeURIComponent(await startRef(o.id))}`, stop, address })
+        : {
+            subject: `Finish ${(f["Child name"] as string) || "your child"}'s custom book, ${discountLabel} off inside`,
+            html: recoveryEmail({
+              childName: (f["Child name"] as string) || "",
+              productName: (f["Product"] as string) || "your custom book",
+              resumeUrl: `${siteUrl}/api/resume?id=${encodeURIComponent(o.id)}&s=${await signTag(o.id, "resume")}`,
+              promoCode,
+              discountLabel,
+              footer: reminderFooter(stop, address),
+            }),
+          };
+      const { error } = await resend.emails.send({ from: fromEmail, to: String(f["Parent email"]).trim(), reply_to: (ownerEmail || "").split(",")[0].trim() || undefined, headers: { "List-Unsubscribe": `<${stop}>` }, ...mail });
+      if (error) throw new Error(error.message);
+      done.sent++;
+    } catch (e: any) {
+      done.failed++;
+      console.error("reminder failed for", o.id, e?.message || e);
     }
   }
 
-  return NextResponse.json({ ok: true, scanned, sent });
+  for (const o of orders) {
+    const what = staleStart(o, now);
+    if (!what) continue;
+    try {
+      if (!dry) await (what === "delete" ? deleteStartedRecord(o) : updateOrderRecord(o.id, CLEARED));
+      done.cleared++;
+    } catch (e: any) { console.error("old first screen not cleared", o.id, e?.message || e); }
+  }
+  return NextResponse.json({ ok: true, dry, scanned: orders.length, ...done });
 }
 
 export async function GET(req: NextRequest) {

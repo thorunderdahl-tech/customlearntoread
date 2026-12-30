@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { del, list } from "@vercel/blob";
 import { listOrders, updateOrderRecord, type AirtableOrder } from "@/lib/airtable";
-import { isPublicPhoto, isPublicPhotoPath, photoLink, PHOTO_PREFIX, type PhotoRef } from "@/lib/photos";
+import { isPublicPhoto, isPublicPhotoPath, photoLink, PHOTO_COLUMNS, PHOTO_PREFIX, type PhotoRef } from "@/lib/photos";
 import { cleanPhoto, photosReady, readPhoto, savePhoto } from "@/lib/photoStore";
 
 export const runtime = "nodejs";
@@ -15,7 +15,7 @@ export const maxDuration = 60;
 //   POST {step:"delete"}      -> delete the old public files in Vercel that have a checked private copy
 // Each step can be run again safely. Photos at Cloudinary are copied too, but we hold no key to delete them there.
 
-const FIELDS = ["Reference photos", "Theme photos"];
+const FIELDS = PHOTO_COLUMNS;
 const links = (v: unknown) => String(v || "").split(/\s+/).filter(Boolean);
 
 /** The same old link always gets the same private name, so a second run never makes a second copy. */

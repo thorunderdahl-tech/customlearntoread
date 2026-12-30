@@ -1,14 +1,16 @@
 import { consentFrom, linkConsent, readConsent } from "@/lib/consentStore";
-import { consentSummary, SHIP_WARNING, shipsToNoPhotoState, type SignedConsent } from "@/lib/photoConsent";
+import { consentSummary, isPerson, SHIP_WARNING, shipsToNoPhotoState, type ConsentKind, type SignedConsent } from "@/lib/photoConsent";
 import { NextRequest, NextResponse } from "next/server";
 import { getStripe } from "@/lib/stripe";
 import { bookLineItem, isForSale, productById, MAX_EXTRA_PEOPLE, priceExtras } from "@/lib/products";
 import { enteredCode, isFreeCode } from "@/lib/freeCode";
 import { photoMetadata } from "@/lib/checkout";
-import { MAX_CHILD_PHOTOS, MAX_THEME_PHOTOS, parsePhotoRef, photoLink } from "@/lib/photos";
+import { MAX_CHILD_PHOTOS, MAX_PERSON_PHOTOS, MAX_THEME_PHOTOS, parsePhotoRef, photoLink } from "@/lib/photos";
+import { findStarted } from "@/lib/startedOrder";
 import { ownerFrom } from "@/lib/photoStore";
 import {
   createOrderRecord,
+  updateOrderRecord,
   orderToAirtableFields,
   airtableConfigured,
 } from "@/lib/airtable";
@@ -20,6 +22,14 @@ export const runtime = "nodejs";
 function truncate(v: unknown, max = 480): string {
   const s = typeof v === "string" ? v : v == null ? "" : String(v);
   return s.length > max ? s.slice(0, max - 1) + "…" : s;
+}
+
+/** Saves the order. If they came through the first screen, that row becomes the order, so one family is one row. */
+async function saveOrder(startRef: unknown, fields: Record<string, unknown>): Promise<string | null> {
+  const started = await findStarted(startRef).catch(() => null);
+  if (!started) return createOrderRecord(fields);
+  await updateOrderRecord(started.id, fields);
+  return started.id;
 }
 
 export async function POST(req: NextRequest) {
@@ -74,18 +84,24 @@ export async function POST(req: NextRequest) {
     const owner = ownerFrom(req);
     const sent = (v: unknown, max: number) => (Array.isArray(v) ? v.slice(0, max) : []).map((u) => parsePhotoRef(u));
     const refs = { photos: sent(body.photos, MAX_CHILD_PHOTOS), themes: sent(body.theme_photos, MAX_THEME_PHOTOS) };
-    if ([...refs.photos, ...refs.themes].some((r) => !r || r.owner !== owner)) {
+    // A second and third character: at least a name each, at most two. Each has its own photos and its own signed agreement.
+    const people = (Array.isArray(body.extra_people) ? body.extra_people : [])
+      .map((p: any) => ({ name: String(p?.name || "").trim().slice(0, 60), look: String(p?.look || "").trim().slice(0, 160), kind: (p?.slot === 2 ? "person2" : "person1") as ConsentKind, refs: sent(p?.photos, MAX_PERSON_PHOTOS) }))
+      .filter((p: { name: string }) => p.name).slice(0, MAX_EXTRA_PEOPLE) as { name: string; look: string; kind: ConsentKind; refs: ReturnType<typeof sent> }[];
+    if (people.length === 2 && people[0].kind === people[1].kind && people.every((p) => p.refs.length)) return NextResponse.json({ error: "Something went wrong with the photos of the extra characters. Please remove them and add them again." }, { status: 400 });
+    if ([...refs.photos, ...refs.themes, ...people.flatMap((p) => p.refs)].some((r) => !r || r.owner !== owner)) {
       return NextResponse.json({ error: "We lost track of a photo. Please go back, remove your photos and add them again." }, { status: 400 });
     }
     // Photos need a signed agreement on file. A copy we can't read back is the same as no copy.
-    // Photos of the child and photos of things are signed for separately.
+    // Photos of the child, of things, and of each extra character are signed for separately.
     const signed: SignedConsent[] = [];
-    for (const [kind, list] of [["child", refs.photos], ["things", refs.themes]] as const) {
+    for (const [kind, list] of [["child", refs.photos], ["things", refs.themes], ...people.map((p) => [p.kind, p.refs] as const)] as const) {
       if (!list.length) continue;
       const ref = consentFrom(req, owner, kind);
       const copy = ref ? await readConsent(ref).catch(() => null) : null;
       if (copy) signed.push(copy);
       else if (kind === "things") return NextResponse.json({ error: "Please go back and sign for the photos of things they love, or take those photos off.", signThings: true }, { status: 400 });
+      else if (kind !== "child") return NextResponse.json({ error: `Please go back and sign for the photos of ${people.find((p) => p.kind === kind)!.name}, or take those photos off.` }, { status: 400 });
       else return NextResponse.json({ error: "Please go back and sign the photo agreement, or take the photos off and tell us how they look instead.", sign: true }, { status: 400 });
     }
     if (signed.length) {
@@ -93,17 +109,18 @@ export async function POST(req: NextRequest) {
       body.consent_record = [...signed.map(consentSummary), shipsTo && SHIP_WARNING(shipsTo)].filter(Boolean).join("\n");
     } else delete body.consent_record;
     const link = (orderId: string | null) => orderId
-      ? Promise.all(signed.map((c) => linkConsent(c, { orderId, email: body.parent_email, child: String(body.child_name).slice(0, 80), photos: (c.kind === "things" ? refs.themes : refs.photos).length })
+      ? Promise.all(signed.map((c) => linkConsent(c, { orderId, email: body.parent_email, child: String(body.child_name).slice(0, 80), photos: (c.kind === "things" ? refs.themes : isPerson(c.kind) ? people.find((p) => p.kind === c.kind)?.refs || [] : refs.photos).length })
           .catch((e) => console.error("photo agreement could not be tied to the order (it is still saved):", e?.message || e))))
       : undefined;
     const links = (list: ReturnType<typeof sent>) => list.map((r) => photoLink(r!, siteUrl));
     const photos = links(refs.photos);
     const themePhotos = links(refs.themes);
-
-    // A second and third character: at least a name each, at most two.
-    const people: { name: string; look: string }[] = (Array.isArray(body.extra_people) ? body.extra_people : [])
-      .map((p: any) => ({ name: String(p?.name || "").trim().slice(0, 60), look: String(p?.look || "").trim().slice(0, 160) }))
-      .filter((p: { name: string }) => p.name).slice(0, MAX_EXTRA_PEOPLE);
+    // One list, in order. The details say which numbers are whose.
+    const characterPhotos = people.flatMap((p) => links(p.refs));
+    const whose = (i: number) => {
+      const from = people.slice(0, i).reduce((n, p) => n + p.refs.length, 0) + 1, n = people[i].refs.length;
+      return n ? `. Character photo${n > 1 ? `s ${from} and ${from + 1}` : ` ${from}`}` : "";
+    };
 
     // Content moderation: nothing offensive can reach a printed, permanent book.
     // Screen every free-text field the customer can type (and the gift message).
@@ -161,7 +178,7 @@ export async function POST(req: NextRequest) {
     body.add_ons = extras.label;
     lineItems.push(...extras.lineItems);
     // Who they are goes first in the details, so it is never the part that gets cut off.
-    body.special_details = [...people.map((p) => `Also in the story: ${p.name}${p.look ? ` (${p.look})` : ""}`), body.special_details].filter(Boolean).join("\n");
+    body.special_details = [...people.map((p, i) => `Also in the story: ${p.name}${p.look ? ` (${p.look})` : ""}${whose(i)}`), body.special_details].filter(Boolean).join("\n");
 
 
     // ---- Friends & family / tester bypass ----------------------------------
@@ -192,12 +209,13 @@ export async function POST(req: NextRequest) {
       if (!airtableConfigured()) {
         return NextResponse.json({ error: "Friends & family orders aren't available right now — please try again later." }, { status: 503 });
       }
-      const recordId = await createOrderRecord({
+      const recordId = await saveOrder(body.start_ref, {
         ...orderToAirtableFields({
           ...body,
           product_name: product.name,
           photos,
           theme_photos: themePhotos,
+          character_photos: characterPhotos,
           add_ons: [body.add_ons, "FRIENDS & FAMILY — no payment (code)"].filter(Boolean).join(" | "),
         }),
         Status: "Paid",
@@ -207,7 +225,7 @@ export async function POST(req: NextRequest) {
       await link(recordId);
       const text = (v: unknown) => (Array.isArray(v) ? v.join(" ") : v === true ? "Yes" : v == null || v === false ? "" : String(v));
       await sendNewOrderEmails(
-        { ...Object.fromEntries(Object.entries(body).map(([k, v]) => [k, text(v)])), product_name: product.name, airtable_record_id: recordId || "", photos: photos.join(" "), theme_photos: themePhotos.join(" ") },
+        { ...Object.fromEntries(Object.entries(body).map(([k, v]) => [k, text(v)])), product_name: product.name, airtable_record_id: recordId || "", photos: photos.join(" "), theme_photos: themePhotos.join(" "), character_photos: characterPhotos.join(" ") },
         { orderType: "Free code", amount: "$0.00", stripeId: "" },
       );
       return NextResponse.json({
@@ -241,7 +259,7 @@ export async function POST(req: NextRequest) {
       other_notes: truncate(body.other_notes),
     };
     if (body.consent_record) metadata.consent_record = truncate(body.consent_record);
-    Object.assign(metadata, photoMetadata(photos), photoMetadata(themePhotos, "theme_photos"));
+    Object.assign(metadata, photoMetadata(photos), photoMetadata(themePhotos, "theme_photos"), photoMetadata(characterPhotos, "character_photos"));
     if (body.photo_note) {
       metadata.photo_note = truncate(body.photo_note);
     }
@@ -259,12 +277,13 @@ export async function POST(req: NextRequest) {
     // returned record id in metadata so the webhook can flip its status to Paid.
     if (airtableConfigured()) {
       try {
-        const recordId = await createOrderRecord({
+        const recordId = await saveOrder(body.start_ref, {
           ...orderToAirtableFields({
             ...body,
             product_name: product.name,
             photos,
             theme_photos: themePhotos,
+            character_photos: characterPhotos,
           }),
           Status: "Pending payment",
         });

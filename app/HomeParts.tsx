@@ -163,7 +163,7 @@ export function Shop({ plans }: { plans: Record<string, Plan> }) {
           <strong>{plans[id].price}</strong>
           <span>Free US shipping{three && ". Three stories, one star."}</span>
         </div>
-        <p className="ap-see">See two pictures before we print, free. Just check the box when you order.</p>
+        <p className="ap-see">Approve a preview of their character first, free. Just check the box when you order.</p>
         <button type="button" className="ap-btn wide" onClick={() => start(go, { plan: id })}>Create {three ? "their books" : "their book"}</button>
         <button type="button" className="ap-textlink" onClick={() => start(go, { plan: "hardcover_set" })}>Want a hardcover gift set? Three for {plans.hardcover_set.price}</button>
       </div>

@@ -31,7 +31,7 @@ function splitUrls(s: string): string[] {
 }
 
 const TO_DO = "Books in progress";
-const DONE = new Set(["", "Pending payment", "Abandoned", "Delivered", "Cancelled"]);
+const DONE = new Set(["", "Started", "Pending payment", "Abandoned", "Delivered", "Cancelled"]);
 
 const daysSince = (v: string) => Math.max(0, Math.floor((Date.now() - new Date(v).getTime()) / 86400000));
 const ago = (n: number) => (n === 0 ? "today" : n === 1 ? "yesterday" : `${n} days ago`);
@@ -40,6 +40,8 @@ const ago = (n: number) => (n === 0 ? "today" : n === 1 ? "yesterday" : `${n} da
 function nextStep(o: AirtableOrder): { text: string; yours: boolean } {
   const s = field(o, "Status");
   const shipped = field(o, "Shipped on");
+  if (s === "Started") return { text: "Left after the first screen. No order yet.", yours: false };
+  if (["Pending payment", "Abandoned"].includes(s)) return { text: "Left at the payment page. Not paid.", yours: false };
   if (s === "Paid") return { text: "New. The story comes next.", yours: false };
   if (s === "Ready for review") return { text: "Ready for your yes.", yours: true };
   if (s === "Needs attention") return { text: "Something needs a look.", yours: true };
@@ -90,20 +92,23 @@ export default function AdminDashboard({ initialOrders, loadError, deskUrl }: Pr
 
   const stats = useMemo(() => {
     const weekAgo = Date.now() - 7 * 24 * 60 * 60 * 1000;
-    let paid = 0,
+    let total = 0,
+      paid = 0,
       production = 0,
       fulfilled = 0,
       revenue = 0,
       thisWeek = 0;
     for (const o of orders) {
       const s = field(o, "Status");
+      if (s === "Started") continue; // left after the first screen
+      total++;
       if (s === "Paid") paid++;
       if (s === "Designing" || s === "Printing") production++;
       if (s === "Shipped" || s === "Delivered") fulfilled++;
       if (s !== "Pending payment" && s !== "Cancelled") revenue += parseAmount(field(o, "Amount"));
       if (new Date(o.createdTime).getTime() >= weekAgo) thisWeek++;
     }
-    return { total: orders.length, paid, production, fulfilled, revenue, thisWeek };
+    return { total, paid, production, fulfilled, revenue, thisWeek };
   }, [orders]);
 
   async function changeStatus(o: AirtableOrder, status: string) {
@@ -168,6 +173,7 @@ export default function AdminDashboard({ initialOrders, loadError, deskUrl }: Pr
       "Other notes",
       "Reference photos",
       "Theme photos",
+      "Character photos",
       "Stripe ID",
     ];
     const esc = (v: string) => `"${String(v).replace(/"/g, '""')}"`;
@@ -364,7 +370,7 @@ function CardsBox({ order, onChange }: { order: AirtableOrder; onChange: (f: Rec
   const [text, setText] = useState(saved);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
-  if (["", "Pending payment", "Abandoned", "Cancelled", "Delivered"].includes(field(order, "Status")) && !saved) return null;
+  if (["", "Started", "Pending payment", "Abandoned", "Cancelled", "Delivered"].includes(field(order, "Status")) && !saved) return null;
   if (!extrasFrom(field(order, "Add-ons")).goFish) return null;
   const child = field(order, "Child name") || "My";
   const books = /set of 3/i.test(field(order, "Product")) ? 3 : 1;
@@ -409,7 +415,7 @@ function ShipBox({ order, onChange }: { order: AirtableOrder; onChange: (f: Reco
   const [msg, setMsg] = useState("");
   const status = field(order, "Status");
   const child = field(order, "Child name") || "this";
-  if ((/digital/i.test(field(order, "Product")) && !field(order, "Photos deleted on")) || ["", "Pending payment", "Abandoned", "Cancelled"].includes(status)) return null;
+  if ((/digital/i.test(field(order, "Product")) && !field(order, "Photos deleted on")) || ["", "Started", "Pending payment", "Abandoned", "Cancelled"].includes(status)) return null;
   const today = new Date().toISOString().slice(0, 10);
 
   async function send(url: string, method: string, body: object, fields: Record<string, any>, done: (j: any) => string) {
@@ -532,6 +538,7 @@ function EmailBox({ order, onChange }: { order: AirtableOrder; onChange: (f: Rec
 function OrderModal({ order, onClose, onChange }: { order: AirtableOrder; onClose: () => void; onChange: (f: Record<string, any>) => void }) {
   const refPhotos = splitUrls(field(order, "Reference photos"));
   const themePhotos = splitUrls(field(order, "Theme photos"));
+  const characterPhotos = splitUrls(field(order, "Character photos"));
   return (
     <div className="order-modal-bg" onClick={onClose}>
       <div className="order-modal" onClick={(e) => e.stopPropagation()}>
@@ -555,7 +562,7 @@ function OrderModal({ order, onClose, onChange }: { order: AirtableOrder; onClos
             <Row k="Amount" v={field(order, "Amount")} />
             <Row k="Date" v={fmtDate(order.createdTime)} />
             <Row k="Add-ons" v={field(order, "Add-ons")} />
-            <Row k="See two pictures first?" v={field(order, "Preview first")} />
+            <Row k="Approve the character first?" v={field(order, "Preview first")} />
             <Row k="Stripe ID" v={field(order, "Stripe ID")} />
           </div>
         </div>
@@ -583,7 +590,7 @@ function OrderModal({ order, onClose, onChange }: { order: AirtableOrder; onClos
           </div>
           <Row k="Look notes" v={field(order, "Look notes")} />
           <Row k="Which one is the child" v={field(order, "Photo subject")} />
-          <Row k="Photo agreement" v={field(order, "Consent record") || (field(order, "Reference photos") || field(order, "Theme photos") ? "None on file. Get a signed yes before using these photos." : "")} />
+          <Row k="Photo agreement" v={field(order, "Consent record") || (field(order, "Reference photos") || field(order, "Theme photos") || field(order, "Character photos") ? "None on file. Get a signed yes before using these photos." : "")} />
         </div>
 
         <div className="detail-section">
@@ -605,7 +612,7 @@ function OrderModal({ order, onClose, onChange }: { order: AirtableOrder; onClos
           </div>
         )}
 
-        {(refPhotos.length > 0 || themePhotos.length > 0) && (
+        {(refPhotos.length > 0 || themePhotos.length > 0 || characterPhotos.length > 0) && (
           <div className="detail-section">
             <h3>Photos</h3>
             {refPhotos.length > 0 && (
@@ -631,6 +638,20 @@ function OrderModal({ order, onClose, onChange }: { order: AirtableOrder; onClos
                   {themePhotos.map((u, i) => (
                     <a key={i} href={u} target="_blank" rel="noreferrer">
                       <img src={u} alt={`Theme ${i + 1}`} />
+                    </a>
+                  ))}
+                </div>
+              </>
+            )}
+            {characterPhotos.length > 0 && (
+              <>
+                <span className="k" style={{ fontSize: "0.74rem", color: "#7a7164", fontWeight: 700 }}>
+                  Extra characters (see Special details for who is who)
+                </span>
+                <div className="photo-grid">
+                  {characterPhotos.map((u, i) => (
+                    <a key={i} href={u} target="_blank" rel="noreferrer">
+                      <img src={u} alt={`Extra character ${i + 1}`} />
                     </a>
                   ))}
                 </div>

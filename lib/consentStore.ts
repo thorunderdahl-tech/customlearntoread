@@ -5,18 +5,18 @@
 import { createHmac, randomUUID, timingSafeEqual } from "node:crypto";
 import type { NextRequest, NextResponse } from "next/server";
 import { sessionSecret } from "@/lib/auth";
-import { AGREEMENT, THINGS_AGREEMENT, cleanSignature, CONSENT_VERSION, type ConsentInput, type ConsentKind, type SignedConsent } from "@/lib/photoConsent";
+import { AGREEMENT, PERSON_AGREEMENT, THINGS_AGREEMENT, cleanAbout, cleanSignature, isPerson, CONSENT_VERSION, type ConsentInput, type ConsentKind, type SignedConsent } from "@/lib/photoConsent";
 import { readJson, saveJson } from "@/lib/photoStore";
 
 const PREFIX = "photo-consents/";
-const COOKIE: Record<ConsentKind, string> = { child: "__Host-clr_agreed", things: "__Host-clr_agreed_things" };
+const COOKIE: Record<ConsentKind, string> = { child: "__Host-clr_agreed", things: "__Host-clr_agreed_things", person1: "__Host-clr_agreed_p1", person2: "__Host-clr_agreed_p2" };
 const DAYS = 30;
 const path = (owner: string, id: string) => `${PREFIX}${owner}/${id}.json`;
 /** Each kind has its own mark, so a "no people" signature can't be passed off as a parent's. */
-const mac = (body: string, kind: ConsentKind) => createHmac("sha256", sessionSecret()).update(`photo-consent:${kind === "things" ? "things:" : ""}${body}`).digest();
+const mac = (body: string, kind: ConsentKind) => createHmac("sha256", sessionSecret()).update(`photo-consent:${kind === "child" ? "" : `${kind}:`}${body}`).digest();
 
 export async function saveConsent(owner: string, c: ConsentInput, kind: ConsentKind): Promise<SignedConsent> {
-  const signed: SignedConsent = { kind, id: randomUUID(), owner, at: new Date().toISOString(), version: CONSENT_VERSION, name: cleanSignature(c.name), childState: kind === "child" ? String(c.state) : "", text: kind === "child" ? AGREEMENT : THINGS_AGREEMENT };
+  const signed: SignedConsent = { kind, id: randomUUID(), owner, at: new Date().toISOString(), version: CONSENT_VERSION, name: cleanSignature(c.name), childState: kind === "things" ? "" : String(c.state), ...(isPerson(kind) ? { about: cleanAbout(c.about) } : {}), text: kind === "child" ? AGREEMENT : kind === "things" ? THINGS_AGREEMENT : PERSON_AGREEMENT };
   await saveJson(path(owner, signed.id), signed);
   return signed;
 }
