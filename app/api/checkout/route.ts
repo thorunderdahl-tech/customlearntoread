@@ -1,5 +1,5 @@
-import { consentFrom, linkConsent, readConsent } from "@/lib/consentStore";
-import { consentSummary, isPerson, SHIP_WARNING, shipsToNoPhotoState, type ConsentKind, type SignedConsent } from "@/lib/photoConsent";
+import { checkAlbums, linkConsent, saveOrderNote, type Album } from "@/lib/consentStore";
+import { consentSummary, isPerson, SHIP_WARNING, shipsToNoPhotoState, type ConsentKind } from "@/lib/photoConsent";
 import { NextRequest, NextResponse } from "next/server";
 import { getStripe } from "@/lib/stripe";
 import { bookLineItem, isForSale, productById, MAX_EXTRA_PEOPLE, priceExtras } from "@/lib/products";
@@ -86,31 +86,36 @@ export async function POST(req: NextRequest) {
     const refs = { photos: sent(body.photos, MAX_CHILD_PHOTOS), themes: sent(body.theme_photos, MAX_THEME_PHOTOS) };
     // A second and third character: at least a name each, at most two. Each has its own photos and its own signed agreement.
     const people = (Array.isArray(body.extra_people) ? body.extra_people : [])
-      .map((p: any) => ({ name: String(p?.name || "").trim().slice(0, 60), look: String(p?.look || "").trim().slice(0, 160), kind: (p?.slot === 2 ? "person2" : "person1") as ConsentKind, refs: sent(p?.photos, MAX_PERSON_PHOTOS) }))
-      .filter((p: { name: string }) => p.name).slice(0, MAX_EXTRA_PEOPLE) as { name: string; look: string; kind: ConsentKind; refs: ReturnType<typeof sent> }[];
-    if (people.length === 2 && people[0].kind === people[1].kind && people.every((p) => p.refs.length)) return NextResponse.json({ error: "Something went wrong with the photos of the extra characters. Please remove them and add them again." }, { status: 400 });
+      .map((p: any) => ({ name: String(p?.name || "").trim().slice(0, 60), look: String(p?.look || "").trim().slice(0, 160), kind: (p?.slot === 2 ? "person2" : "person1") as ConsentKind, person: String(p?.id || ""), agreement: p?.agreement as unknown, refs: sent(p?.photos, MAX_PERSON_PHOTOS) }))
+      .filter((p: { name: string }) => p.name).slice(0, MAX_EXTRA_PEOPLE) as { name: string; look: string; kind: ConsentKind; person: string; agreement: unknown; refs: ReturnType<typeof sent> }[];
     if ([...refs.photos, ...refs.themes, ...people.flatMap((p) => p.refs)].some((r) => !r || r.owner !== owner)) {
       return NextResponse.json({ error: "We lost track of a photo. Please go back, remove your photos and add them again." }, { status: 400 });
     }
-    // Photos need a signed agreement on file. A copy we can't read back is the same as no copy.
-    // Photos of the child, of things, and of each extra character are signed for separately.
-    const signed: SignedConsent[] = [];
-    for (const [kind, list] of [["child", refs.photos], ["things", refs.themes], ...people.map((p) => [p.kind, p.refs] as const)] as const) {
-      if (!list.length) continue;
-      const ref = consentFrom(req, owner, kind);
-      const copy = ref ? await readConsent(ref).catch(() => null) : null;
-      if (copy) signed.push(copy);
-      else if (kind === "things") return NextResponse.json({ error: "Please go back and sign for the photos of things they love, or take those photos off.", signThings: true }, { status: 400 });
-      else if (kind !== "child") return NextResponse.json({ error: `Please go back and sign for the photos of ${people.find((p) => p.kind === kind)!.name}, or take those photos off.` }, { status: 400 });
-      else return NextResponse.json({ error: "Please go back and sign the photo agreement, or take the photos off and tell us how they look instead.", sign: true }, { status: 400 });
+    // Every photo has to trace to an agreement this browser signed, for the person named on this order, in today's words.
+    // Photos of the child, of things, and of each extra character are signed for separately. See lib/consentStore.ts.
+    const albums: Album[] = [
+      { kind: "child", person: String(body.child_id || ""), name: String(body.child_name), agreement: body.child_agreement, photos: refs.photos },
+      { kind: "things", agreement: body.things_agreement, photos: refs.themes },
+      ...people.map((p) => ({ kind: p.kind, person: p.person, name: p.name, agreement: p.agreement, photos: p.refs })),
+    ];
+    let checked;
+    try { checked = await checkAlbums(owner, albums); } catch (e: any) {
+      console.error("photo agreements could not be checked:", e?.message || e);
+      return NextResponse.json({ error: "We couldn't check your photo agreement just now. Please try again in a minute." }, { status: 503 });
     }
+    if (checked.trouble) {
+      const { kind, name } = checked.album, why = { missing: "", expired: "It's been 30 days since you signed. ", "old wording": "Our photo agreement was updated. ", "someone else": "", "wrong photo": "" }[checked.trouble];
+      // `sign` tells the form whose photos to take off, so they can sign and add them again.
+      return NextResponse.json({ sign: kind, error: `${why}Before you pay, please sign ${why ? "again " : ""}for the photos of ${kind === "things" ? "things they love" : name}, and add them again. Or leave them off${kind === "things" ? "" : " and tell us how they look"}.` }, { status: 409 });
+    }
+    const signed = checked.signed;
     if (signed.length) {
       const shipsTo = shipsToNoPhotoState(body.shipping_address);
       body.consent_record = [...signed.map(consentSummary), shipsTo && SHIP_WARNING(shipsTo)].filter(Boolean).join("\n");
     } else delete body.consent_record;
-    const link = (orderId: string | null) => orderId
-      ? Promise.all(signed.map((c) => linkConsent(c, { orderId, email: body.parent_email, child: String(body.child_name).slice(0, 80), photos: (c.kind === "things" ? refs.themes : isPerson(c.kind) ? people.find((p) => p.kind === c.kind)?.refs || [] : refs.photos).length })
-          .catch((e) => console.error("photo agreement could not be tied to the order (it is still saved):", e?.message || e))))
+    const link = (orderId: string | null) => orderId && signed.length
+      ? Promise.all([saveOrderNote(orderId, owner!, String(body.child_name), storyLines, albums).catch((e) => console.error("what was checked could not be saved with the order, so its finish-later link will ask for a new agreement:", e?.message || e)), ...signed.map((c) => linkConsent(c, { orderId, email: body.parent_email, child: String(body.child_name).slice(0, 80), photos: (c.kind === "things" ? refs.themes : isPerson(c.kind) ? people.find((p) => p.kind === c.kind)?.refs || [] : refs.photos).length })
+          .catch((e) => console.error("photo agreement could not be tied to the order (it is still saved):", e?.message || e)))])
       : undefined;
     const links = (list: ReturnType<typeof sent>) => list.map((r) => photoLink(r!, siteUrl));
     const photos = links(refs.photos);
@@ -121,6 +126,7 @@ export async function POST(req: NextRequest) {
       const from = people.slice(0, i).reduce((n, p) => n + p.refs.length, 0) + 1, n = people[i].refs.length;
       return n ? `. Character photo${n > 1 ? `s ${from} and ${from + 1}` : ` ${from}`}` : "";
     };
+    const storyLines = people.map((p, i) => `Also in the story: ${p.name}${p.look ? ` (${p.look})` : ""}${whose(i)}`.replace(/\s+/g, " "));
 
     // Content moderation: nothing offensive can reach a printed, permanent book.
     // Screen every free-text field the customer can type (and the gift message).
@@ -178,7 +184,7 @@ export async function POST(req: NextRequest) {
     body.add_ons = extras.label;
     lineItems.push(...extras.lineItems);
     // Who they are goes first in the details, so it is never the part that gets cut off.
-    body.special_details = [...people.map((p, i) => `Also in the story: ${p.name}${p.look ? ` (${p.look})` : ""}${whose(i)}`), body.special_details].filter(Boolean).join("\n");
+    body.special_details = [...storyLines, body.special_details].filter(Boolean).join("\n");
 
 
     // ---- Friends & family / tester bypass ----------------------------------

@@ -12,6 +12,7 @@
     "lint": "next lint",
     "test:reading": "node scripts/check-reading-rules.mjs",
     "test:photos": "node scripts/check-photo-rule.mjs",
+    "test:consent": "node --test scripts/check-photo-consent.mjs",
     "eval:stories": "node scripts/eval-stories.mjs"
   },
   "dependencies": {

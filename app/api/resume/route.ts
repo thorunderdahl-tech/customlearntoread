@@ -6,6 +6,7 @@ import { orderToCheckoutMetadata, photoMetadata } from "@/lib/checkout";
 import { PHOTO_BOXES } from "@/lib/photos";
 import { getOrderRecord, airtableFieldsToOrder } from "@/lib/airtable";
 import { verifyTag } from "@/lib/auth";
+import { orderStillCovered } from "@/lib/consentStore";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -45,6 +46,12 @@ export async function GET(req: NextRequest) {
     const body = airtableFieldsToOrder(record.fields);
     const product = productByName(body.product_name);
     if (!product || !isForSale(product.id)) return fallback;
+
+    // This opens a new payment, so its photos get the same check as the order form. It may be another browser, so the check
+    // uses the browser saved with the order. If anything changed or ran out, nobody pays until they've signed again.
+    const covered = await orderStillCovered(record.id, { child: body.child_name, details: body.special_details, photos: body.photos, themes: body.theme_photos, characters: body.character_photos })
+      .catch((e: any) => { console.error("resume: photo agreements could not be checked:", e?.message || e); return false; });
+    if (!covered) return NextResponse.redirect(`${siteUrl}/order?photos=again`);
 
     const isSubscription = product.cadence === "quarterly";
     const priceId = process.env[product.stripePriceEnvKey];

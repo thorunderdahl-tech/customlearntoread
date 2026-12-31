@@ -1,8 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { listOrders } from "@/lib/airtable";
-import { consentFrom } from "@/lib/consentStore";
-import { consentKind } from "@/lib/photoConsent";
+import { readConsent, tiePhoto } from "@/lib/consentStore";
+import { consentKind, consentTrouble } from "@/lib/photoConsent";
 import { PHOTO_COLUMNS, parsePhotoRef, photoKey, photoLink, photoPath } from "@/lib/photos";
 import { cleanPhoto, deletePhotos, ownerFrom, photosReady, rememberOwner, savePhoto } from "@/lib/photoStore";
 import { callerIp, tooMany } from "@/lib/rateLimit";
@@ -11,21 +11,23 @@ export const runtime = "nodejs";
 export const maxDuration = 30;
 
 // Takes one photo from the order form and puts a clean copy in private storage. The address it
-// gives back opens only for the browser that sent it, and for admin. No signed agreement, no photo.
+// gives back opens only for the browser that sent it, and for admin. No signed agreement for this person, no photo.
+// ?of= says whose photos, &person= their id, &agreement= the signed copy. A name is never put in the address.
 export async function POST(req: NextRequest) {
   // Checked before the file is read: with no private storage, we don't take photos at all.
   if (!photosReady()) {
     return NextResponse.json({ error: "We can't take photos right now. You can still order: tell us how they look instead." }, { status: 503 });
   }
   if (req.headers.get("sec-fetch-site") === "cross-site") return NextResponse.json({ error: "Not allowed" }, { status: 403 });
-  const owner = ownerFrom(req);
+  if (tooMany(`photo:${callerIp(req.headers)}`, 20, 60 * 60 * 1000)) {
+    return NextResponse.json({ error: "That's a lot of photos. Please try again in an hour." }, { status: 429 });
+  }
+  const owner = ownerFrom(req), q = req.nextUrl.searchParams;
   // Photos of things, and of each extra character, need their own signature. Anything else counts as a photo of the child.
-  const kind = consentKind(req.nextUrl.searchParams.get("of"));
-  if (!owner || !consentFrom(req, owner, kind)) return NextResponse.json({ error: "Please sign the photo agreement first.", sign: true }, { status: 403 });
+  const kind = consentKind(q.get("of"));
   try {
-    if (tooMany(`photo:${callerIp(req.headers)}`, 20, 60 * 60 * 1000)) {
-      return NextResponse.json({ error: "That's a lot of photos. Please try again in an hour." }, { status: 429 });
-    }
+    const signed = owner ? await readConsent(owner, q.get("agreement")) : null;
+    if (!owner || !signed || consentTrouble(signed, { owner, kind, person: q.get("person") || undefined })) return NextResponse.json({ error: "Please sign the photo agreement first.", sign: true }, { status: 403 });
     const file = (await req.formData()).get("file");
     if (!(file instanceof Blob) || file.size === 0) return NextResponse.json({ error: "Please choose a photo." }, { status: 400 });
     if (file.size > 4 * 1024 * 1024) return NextResponse.json({ error: "That photo is too large. Please try a smaller one." }, { status: 413 });
@@ -35,7 +37,9 @@ export async function POST(req: NextRequest) {
     } catch {
       return NextResponse.json({ error: "We couldn't open that file. Please use a JPG or PNG photo." }, { status: 415 });
     }
-    const ref = await savePhoto({ owner, id: randomUUID() }, jpg);
+    const ref = { owner, id: randomUUID() };
+    await tiePhoto(ref, signed);
+    await savePhoto(ref, jpg);
     const res = NextResponse.json({ url: photoLink(ref) });
     rememberOwner(res, owner);
     return res;

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { visionAsk } from "@/lib/openai";
 import { parsePhotoRef } from "@/lib/photos";
-import { consentFrom } from "@/lib/consentStore";
+import { consentForPhoto } from "@/lib/consentStore";
 import { isAdmin, maySee, readPhoto } from "@/lib/photoStore";
 import { cleanPeople, LOOK_PROMPT } from "@/lib/photoLook";
 import { callerIp, tooMany } from "@/lib/rateLimit";
@@ -16,8 +16,8 @@ export async function POST(req: NextRequest) {
     const { url } = await req.json().catch(() => ({}));
     const ref = parsePhotoRef(url);
     if (!ref || !(await maySee(req, ref))) return NextResponse.json({ error: "Unknown photo" }, { status: 400 });
-    // AI never reads a family's photo without a signed agreement.
-    if (!consentFrom(req, ref.owner) && !(await isAdmin(req))) return NextResponse.json({ error: "Please sign the photo agreement first." }, { status: 403 });
+    // AI never reads a family's photo unless the agreement it was sent under is for the child.
+    if (!(await isAdmin(req)) && !(await consentForPhoto(ref, "child"))) return NextResponse.json({ error: "Please sign the photo agreement first." }, { status: 403 });
     const hour = 60 * 60 * 1000;
     if (tooMany(`look:${callerIp(req.headers)}`, 10, hour) || tooMany("look:everyone", 200, hour)) {
       return NextResponse.json({ error: "Busy" }, { status: 429 });

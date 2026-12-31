@@ -11,7 +11,8 @@ import { cameFrom } from "@/lib/cameFrom";
 import { LESSONS, lessonText } from "@/lib/lessons";
 import type { Look } from "@/lib/photoLook";
 import { MAX_CHILD_PHOTOS, MAX_PERSON_PHOTOS, MAX_THEME_PHOTOS, parsePhotoRef } from "@/lib/photos";
-import { CONSENT_VERSION, problemFor, takesPhotos, type ConsentKind } from "@/lib/photoConsent";
+import { CONSENT_VERSION, isId, newId, problemFor, takesPhotos, type ConsentKind } from "@/lib/photoConsent";
+import { detach, nobodyYet, restore, settle, type InPhotos } from "@/lib/photoPeople";
 import { IDEAS, splitLoves, topicNudge } from "@/lib/orderIdeas";
 import PhotoAgreement, { PhotoStart, signPersonProblem, signProblem, signThingsProblem, ThingsAgreement } from "./PhotoAgreement";
 
@@ -19,13 +20,15 @@ type LookKey = "hair" | "eyes" | "skin_tone" | "glasses" | "clothing" | "photo_n
 const LOOK_KEYS: LookKey[] = ["hair", "eyes", "skin_tone", "glasses", "clothing", "photo_note"];
 
 /** Someone else in the story. `slot` keeps their photos and signed agreement theirs, even if the other one is removed. */
-type Person = { slot: 1 | 2; name: string; look: string; photos: string[]; photo_state: string; photo_who: boolean; photo_use: boolean; photo_name: string; agreed: string };
+type Person = InPhotos & { slot: 1 | 2; name: string; look: string };
 /** Whose photos: the child's, things they love, or an extra character's. Each has its own signed agreement. */
 type Album = "photos" | "theme_photos" | "person1" | "person2";
 const KIND: Record<Album, ConsentKind> = { photos: "child", theme_photos: "things", person1: "person1", person2: "person2" };
 const slotOf = (a: Album) => (a === "person1" ? 1 : a === "person2" ? 2 : 0);
 
-type FormState = {
+/** The child's photos, who signed for them and for whom, come from InPhotos. `agreed` holds the wording version our server saved, and
+ * `signed` which signed copy. */
+type FormState = InPhotos & {
   product: ProductId;
   /** The book they came in for. Someone who came for three doesn't get asked if they'd rather have one. */
   start: ProductId;
@@ -44,7 +47,6 @@ type FormState = {
   glasses: string;
   clothing: string;
   look_notes: string;
-  photos: string[];
   photo_note: string;
   preview_first: boolean;
   digital_copy: boolean;
@@ -70,19 +72,15 @@ type FormState = {
   fun_pack: boolean;
   friends_code: string;
   consent: boolean;
-  /** The photo agreement, signed before any photo leaves the phone. `agreed` holds the version our server saved. */
   /** How they want us to draw their child. Empty until they pick. */
   draw: "" | "photos" | "words";
   /** The short agreement for photos of things: nobody in them, and theirs to use. */
   things_ok: boolean;
   things_name: string;
   things_agreed: string;
+  things_signed: string;
+  things_came_off: number;
   favorite_color: string;
-  photo_state: string;
-  photo_who: boolean;
-  photo_use: boolean;
-  photo_name: string;
-  agreed: string;
 };
 
 const US_STATES = [
@@ -134,7 +132,6 @@ const initial: FormState = {
   glasses: "",
   clothing: "",
   look_notes: "",
-  photos: [],
   photo_note: "",
   preview_first: false,
   digital_copy: false,
@@ -161,12 +158,11 @@ const initial: FormState = {
   things_ok: false,
   things_name: "",
   things_agreed: "",
+  things_signed: "",
+  things_came_off: 0,
   favorite_color: "",
-  photo_state: "",
-  photo_who: false,
-  photo_use: false,
-  photo_name: "",
-  agreed: "",
+  // The child's id is made in the browser, when the form opens.
+  photo_id: "", photo_for: "", photo_state: "", photo_who: false, photo_use: false, photo_name: "", agreed: "", signed: "", photos: [], came_off: 0,
 };
 
 // Draft persistence: a customer who reaches Stripe checkout and cancels (or
@@ -209,7 +205,19 @@ async function shrink(file: File): Promise<Blob> {
   }
 }
 
-const blankPerson = (slot: 1 | 2): Person => ({ slot, name: "", look: "", photos: [], photo_state: "", photo_who: false, photo_use: false, photo_name: "", agreed: "" });
+const blankPerson = (slot: 1 | 2): Person => ({ slot, name: "", look: "", ...nobodyYet() });
+/** Checks every name against the agreement it was signed with. Photos that no longer fit come off, and so do the words we read from them. */
+function settleAll(s: FormState): FormState {
+  const child = settle(s, s.child_name), extra_people = child.extra_people.map((p) => settle(p, p.name));
+  const next = child === s ? s : withoutWords(child);
+  return next === s && extra_people.every((p, i) => p === s.extra_people[i]) ? s : { ...next, extra_people };
+}
+/** Takes back the look words we filled in from a photo, unless the parent edited them. */
+function withoutWords(s: FormState): FormState {
+  const next = { ...s, from_photo: {} };
+  for (const k of LOOK_KEYS) if (s.from_photo[k] && s[k] === s.from_photo[k]) next[k] = "";
+  return next;
+}
 
 export default function OrderForm() {
   const params = useSearchParams();
@@ -229,6 +237,7 @@ export default function OrderForm() {
   const [codeOk, setCodeOk] = useState(false);
   const [errorAt, setErrorAt] = useState("");
   const [holding, setHolding] = useState(false);
+  const [signAgain, setSignAgain] = useState(false); // came from a "finish your order" link whose photos need a new agreement
   const [codeOpen, setCodeOpen] = useState(false);
   const [codeNote, setCodeNote] = useState("");
   const [faces, setPeople] = useState<Look[]>([]);
@@ -255,17 +264,13 @@ export default function OrderForm() {
             ...draft,
             // A draft from before books had one topic each kept them all in one box.
             topics: [0, 1, 2].map((i) => String((Array.isArray(draft.topics) ? draft.topics : splitLoves(String(draft.loves || "")))[i] || "")),
-            // Boxes checked under older wording don't count for today's.
-            ...(draft.agreed === CONSENT_VERSION ? {} : { photo_who: false, photo_use: false, photo_name: "" }),
-            ...(draft.things_agreed === CONSENT_VERSION ? {} : { things_ok: false, things_name: "", things_agreed: "" }),
-            // Photos added before today's agreement come off the form. They need a signature first.
-            agreed: draft.agreed === CONSENT_VERSION ? draft.agreed : "",
-            photos: draft.agreed === CONSENT_VERSION && Array.isArray(draft.photos) ? draft.photos.filter(parsePhotoRef) : [],
-            theme_photos: draft.things_agreed === CONSENT_VERSION && Array.isArray(draft.theme_photos) ? draft.theme_photos.filter(parsePhotoRef) : [],
-            // The same goes for photos of anyone else in the story.
+            // Photos come back only with a signature for that person, in today's words. Otherwise they come off, and we say so.
+            ...restore(draft, String(draft.child_name || ""), parsePhotoRef),
+            ...(draft.things_agreed === CONSENT_VERSION && isId(draft.things_signed)
+              ? { theme_photos: (Array.isArray(draft.theme_photos) ? draft.theme_photos : []).filter(parsePhotoRef) }
+              : { things_ok: false, things_name: "", things_agreed: "", things_signed: "", theme_photos: [], things_came_off: (Number(draft.things_came_off) || 0) + (Array.isArray(draft.theme_photos) ? draft.theme_photos.filter(parsePhotoRef).length : 0) }),
             extra_people: (Array.isArray(draft.extra_people) ? draft.extra_people : []).slice(0, MAX_EXTRA_PEOPLE).map((p: Partial<Person>, i: number): Person => ({
-              ...blankPerson(p.slot === 1 || p.slot === 2 ? p.slot : i === 0 ? 1 : 2), name: String(p.name || ""), look: String(p.look || ""),
-              ...(p.agreed === CONSENT_VERSION ? { agreed: p.agreed, photo_state: String(p.photo_state || ""), photo_who: true, photo_use: true, photo_name: String(p.photo_name || ""), photos: (p.photos || []).filter(parsePhotoRef) } : {}),
+              slot: p.slot === 1 || p.slot === 2 ? p.slot : i === 0 ? 1 : 2, name: String(p.name || ""), look: String(p.look || ""), ...restore(p, String(p.name || ""), parsePhotoRef),
             })),
             from_photo: draft.from_photo && typeof draft.from_photo === "object" ? draft.from_photo : {},
             product: FOR_SALE.some((p) => p.id === draft.product) ? draft.product : s.product,
@@ -322,6 +327,9 @@ export default function OrderForm() {
     // A link can carry the free code: /order?code=...
     const linkCode = (params.get("code") || "").trim().slice(0, 40) || savedCode;
     if (linkCode) void tryCode(linkCode);
+    // A name picked on another page can replace the one on the draft. Photos of the first child don't carry over to the second.
+    setState((s) => settleAll(s.photo_id ? s : { ...s, photo_id: newId() }));
+    if (params.get("photos") === "again") setSignAgain(true);
     draftLoadedRef.current = true;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -354,6 +362,23 @@ export default function OrderForm() {
     if (error) { setError(null); setErrorAt(""); }
     setState((s) => ({ ...s, extra_people: s.extra_people.map((p) => (p.slot === slot ? { ...p, ...change } : p)) }));
   };
+  function resetReading() { readingUrl.current = ""; setReading("idle"); setPeople([]); setPicked(null); }
+  /** Runs when they leave a name box, and before they move on. A different name is a different person, so their photos need a new agreement. */
+  function settleNames(): FormState {
+    const now = settleAll(state);
+    if (now !== state) { if (now.photo_id !== state.photo_id) resetReading(); setState(settleAll); }
+    return now;
+  }
+  /** Our server says these photos aren't covered. They come off the form, so they can be signed for and added again. */
+  function takeOff(a: Album) {
+    if (a === "photos") resetReading();
+    setState((s) => a === "theme_photos" ? { ...s, things_ok: false, things_name: "", things_agreed: "", things_signed: "", theme_photos: [], things_came_off: s.things_came_off + s.theme_photos.length }
+      : a === "photos" ? withoutWords({ ...s, ...detach(s) })
+      : { ...s, extra_people: s.extra_people.map((p) => (p.slot === slotOf(a) ? { ...p, ...detach(p) } : p)) });
+  }
+  const cameOff = (n: number, who: string) => n > 0 && (
+    <p className="look-note waiting" role="status">{n === 1 ? "A photo" : `${n} photos`} came off this order. Each photo agreement {who && "covers one person and "}lasts 30 days. {who ? `To use photos of ${who}, please sign again and add them again.` : "Please sign again and add them again."} We delete {n === 1 ? "the one" : "the ones"} that came off about 30 days after you sent {n === 1 ? "it" : "them"}.</p>
+  );
   function removePerson(p: Person) {
     p.photos.forEach(takeBack);
     setError(null); setErrorAt("");
@@ -409,14 +434,14 @@ export default function OrderForm() {
     setState((s) => ({ ...s, [key]: value }));
   }
 
-  async function uploadPhoto(file: File, target: Album) {
+  async function uploadPhoto(file: File, target: Album, person: string, agreement: string) {
     const small = await shrink(file);
     if (small.size > 4 * 1024 * 1024) throw new Error("That photo is too large. Please try a smaller one, or a JPG.");
     const fd = new FormData();
     fd.append("file", small, "photo.jpg");
-    const res = await fetch(`/api/photo${target === "photos" ? "" : `?of=${KIND[target]}`}`, { method: "POST", body: fd });
+    const res = await fetch(`/api/photo?${new URLSearchParams({ of: KIND[target], agreement, ...(person ? { person } : {}) })}`, { method: "POST", body: fd });
     const data = await res.json().catch(() => ({}));
-    if (data.sign) { if (slotOf(target)) setPerson(slotOf(target), { agreed: "" }); else setState((s) => (target === "photos" ? { ...s, agreed: "" } : { ...s, things_agreed: "" })); }
+    if (data.sign) takeOff(target);
     if (!res.ok || !data.url) throw new Error(data.error || "The photo didn't upload. Please try again.");
     return data.url as string;
   }
@@ -458,47 +483,50 @@ export default function OrderForm() {
     }
   }
 
-  const personMay = (p?: Person) => !!p && p.agreed === CONSENT_VERSION && takesPhotos(p.photo_state);
+  const personMay = (p?: InPhotos) => !!p && p.agreed === CONSENT_VERSION && !!p.signed && takesPhotos(p.photo_state);
+  const personIn = (a: Album) => (a === "photos" ? state : state.extra_people.find((p) => p.slot === slotOf(a)));
   const may = (a: Album) => (a === "photos" ? mayUpload : a === "theme_photos" ? mayUploadThings : personMay(state.extra_people.find((p) => p.slot === slotOf(a))));
-  const mayUploadThings = state.things_agreed === CONSENT_VERSION;
-  const mayUpload = state.agreed === CONSENT_VERSION && takesPhotos(state.photo_state);
+  const mayUploadThings = state.things_agreed === CONSENT_VERSION && !!state.things_signed;
+  const mayUpload = personMay(state);
 
-  /** Saves the signed agreement on our server. Runs when they add the first photo, and nothing uploads until it has worked. */
-  async function signAgreement(target: Album = "photos"): Promise<boolean> {
+  /** Saves the signed agreement on our server, for this one person. Runs when they add the first photo, and nothing uploads until it has
+   * worked. Gives back which signed copy it is, or "" if it didn't work. */
+  async function signAgreement(target: Album = "photos"): Promise<string> {
     const things = target === "theme_photos", at = things ? "things" : "sign", kind = KIND[target];
-    const who = slotOf(target) ? state.extra_people.find((p) => p.slot === slotOf(target)) : state;
-    if (!who) return false;
+    const who = personIn(target) || state, about = "slot" in who ? (who as Person).name : state.child_name;
     const answers = things
       ? { kind, version: CONSENT_VERSION, things: state.things_ok, name: state.things_name }
-      : { kind, version: CONSENT_VERSION, state: who.photo_state, who: who.photo_who, use: who.photo_use, name: who.photo_name, ...("slot" in who ? { about: who.name } : {}) };
+      : { kind, version: CONSENT_VERSION, state: who.photo_state, who: who.photo_who, use: who.photo_use, name: who.photo_name, about, person: who.photo_id };
     const problem = problemFor(kind, answers);
-    if (problem) { setError(problem); setErrorAt(at); return false; }
+    if (problem) { setError(problem); setErrorAt(at); return ""; }
     setSigning(true); setError(null); setErrorAt("");
     try {
       const res = await fetch("/api/photo/consent", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(answers) });
       const d = await res.json().catch(() => ({}));
-      if (!res.ok || !d.ok) throw new Error(d.error || "We couldn't save that. Please try again.");
-      if (slotOf(target)) setPerson(slotOf(target), { agreed: CONSENT_VERSION });
-      else setState((s) => (things ? { ...s, things_agreed: CONSENT_VERSION } : { ...s, agreed: CONSENT_VERSION }));
+      if (!res.ok || !d.ok || !d.agreement) throw new Error(d.error || "We couldn't save that. Please try again.");
+      const done = { agreed: CONSENT_VERSION, signed: d.agreement as string, photo_for: about, came_off: 0 };
+      if (things) setState((s) => ({ ...s, things_agreed: CONSENT_VERSION, things_signed: d.agreement, things_came_off: 0 }));
+      else setState((s) => (s.photo_id === who.photo_id ? { ...s, ...done } : { ...s, extra_people: s.extra_people.map((p) => (p.photo_id === who.photo_id ? { ...p, ...done } : p)) }));
       setAsking("");
-      return true;
-    } catch (e: any) { setError(e?.message || "We couldn't save that. Please try again."); setErrorAt(at); return false; }
+      return d.agreement;
+    } catch (e: any) { setError(e?.message || "We couldn't save that. Please try again."); setErrorAt(at); return ""; }
     finally { setSigning(false); }
   }
 
-  const openAgreement = (which: Album) => { setError(null); setErrorAt(""); setAsking(which); };
+  const openAgreement = (which: Album) => {
+    settleNames(); // answers half filled in for someone else don't count
+    setError(null); setErrorAt(""); setAsking(which);
+    if (which === "photos") setState((s) => ({ ...s, photo_for: s.child_name }));
+    else if (slotOf(which)) setState((s) => ({ ...s, extra_people: s.extra_people.map((p) => (p.slot === slotOf(which) ? { ...p, photo_for: p.name } : p)) }));
+  };
   /** An answer in the photo agreement. It clears the message about what was missing. */
   const answer = (change: Partial<typeof state>) => { if (error) { setError(null); setErrorAt(""); } setState((s) => ({ ...s, ...change })); };
 
   /** Takes the photos of the child off the form and out of our storage, for example when the answers change. */
   function undoAgreement() {
     for (const url of state.photos) takeBack(url);
-    readingUrl.current = ""; setReading("idle"); setPeople([]); setPicked(null);
-    setState((s) => {
-      const next = { ...s, agreed: "", photo_who: false, photo_use: false, photo_name: "", photos: [], from_photo: {} };
-      for (const k of LOOK_KEYS) if (s.from_photo[k] && s[k] === s.from_photo[k]) next[k] = "";
-      return next;
-    });
+    resetReading();
+    setState((s) => withoutWords({ ...s, ...nobodyYet(), photo_state: s.photo_state }));
   }
   const takeBack = (url: string) => void fetch("/api/photo", { method: "DELETE", headers: { "content-type": "application/json" }, body: JSON.stringify({ url }), keepalive: true }).catch(() => {});
 
@@ -506,7 +534,9 @@ export default function OrderForm() {
     const files = Array.from(list || []);
     if (!files.length) return;
     setError(null); setErrorAt("");
-    if (!may(target) && !(await signAgreement(target))) return;
+    const things = target === "theme_photos", person = things ? "" : personIn(target)?.photo_id || "";
+    const agreement = !may(target) ? await signAgreement(target) : things ? state.things_signed : personIn(target)!.signed;
+    if (!agreement) return;
     setUploading(true);
     try {
       const remaining = mostFor(target) - album(target).length;
@@ -521,8 +551,11 @@ export default function OrderForm() {
       }
       // Each photo shows as soon as it's in, so one that fails doesn't lose the others.
       for (const [i, file] of toUpload.entries()) {
-        const url = await uploadPhoto(file, target);
-        setState((s) => (target === "photos" || target === "theme_photos" ? { ...s, [target]: [...s[target], url] } : { ...s, extra_people: s.extra_people.map((p) => (p.slot === slotOf(target) ? { ...p, photos: [...p.photos, url] } : p)) }));
+        const url = await uploadPhoto(file, target, person, agreement);
+        // It goes to the person it was signed for. If their name changed while it was on its way, it goes to nobody.
+        setState((s) => things ? { ...s, theme_photos: [...s.theme_photos, url] }
+          : s.photo_id === person ? { ...s, photos: [...s.photos, url] }
+          : { ...s, extra_people: s.extra_people.map((p) => (p.photo_id === person ? { ...p, photos: [...p.photos, url] } : p)) });
         if (target === "photos" && !state.photos.length && i === 0) void readPhoto(url);
       }
       if (files.length > remaining) { setError(`We can take up to ${mostFor(target)} photos here, so we added the first ${remaining}.`); setErrorAt(spot(target)); }
@@ -627,6 +660,7 @@ export default function OrderForm() {
   }
 
   function next() {
+    if (settleNames() !== state && step === 2) return; // photos came off, and the note beside them says so
     const err = validateStep(step);
     if (err) return showProblem(step, err);
     if (step === 1) void saveFirstScreen();
@@ -653,6 +687,8 @@ export default function OrderForm() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    const off = (s: FormState) => s.came_off + s.extra_people.reduce((n, p) => n + p.came_off, 0);
+    if (off(settleNames()) > off(state)) return showProblem(2, ["A name changed, so those photos came off. Please look this over before you order.", "changed"]);
     for (const n of [1, 2, 3]) {
       const err = validateStep(n);
       // A set picked on this step has its topic boxes right here too, so there's no need to go back.
@@ -677,21 +713,27 @@ export default function OrderForm() {
       // The friends & family code is single-book only — never send it on a
       // subscription (the field is hidden then, but stale state could linger
       // if the shopper typed a code and then switched plans).
-      const { from_photo: _notSent, photo_state: _a, photo_who: _b, photo_use: _c, photo_name: _d, agreed: _e, draw: _f, topics: _g, things_ok: _h, things_name: _i, things_agreed: _j, start: _k, favorite_color, lesson, lesson_note, ...answers } = state;
+      const { from_photo: _notSent, photo_state: _a, photo_who: _b, photo_use: _c, photo_name: _d, agreed: _e, draw: _f, topics: _g, things_ok: _h, things_name: _i, things_agreed: _j, start: _k, photo_for: _l, came_off: _m, things_came_off: _n, photo_id: child_id, signed: child_agreement, things_signed: things_agreement, favorite_color, lesson, lesson_note, ...answers } = state;
       const payload = {
-        ...answers,
+        ...answers, child_id, child_agreement, things_agreement,
         lesson: lessonText(lesson, lesson_note),
         came_from: cameFrom(),
         parent_name: hasCode ? state.parent_name : "",
         theme_1: topics[0] || "", theme_2: topics[1] || "", theme_3: topics[2] || "",
         special_details: [bookCount === 3 ? `One topic per book. ${topics.map((t, i) => `Book ${i + 1}: ${t}`).join(". ")}.` : "", favorite_color.trim() && `Favorite color: ${favorite_color.trim()}`, state.special_details].filter(Boolean).join("\n"),
-        digital_copy: withCopy, extra_people: people.map(({ name, look, slot, photos }) => ({ name, look, slot, photos })), shipping_address, friends_code: hasCode ? state.friends_code : "" };
+        digital_copy: withCopy, extra_people: people.map(({ name, look, slot, photos, photo_id, signed }) => ({ name, look, slot, photos, id: photo_id, agreement: signed })), shipping_address, friends_code: hasCode ? state.friends_code : "" };
       const res = await fetch("/api/checkout", {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify(payload),
       });
       const data = await res.json();
+      if (data.sign) {
+        const which = (Object.keys(KIND) as Album[]).find((a) => KIND[a] === data.sign) || "photos";
+        takeOff(which);
+        setSubmitting(false);
+        return showProblem(2, [data.error, spot(which)]);
+      }
       if (!res.ok) throw new Error(data.error || "Something went wrong");
       try {
         // The gift card on the next page opens with their name on it. Stays in this browser tab.
@@ -774,6 +816,7 @@ export default function OrderForm() {
         {/* Phones don't have the box on the right, so the same choice sits here. */}
         <div className="order-mini">{bookToggle("top")}{step === 3 && hardcoverLink}</div>
 
+        {signAgain && <p className="look-note waiting" role="status" style={{ marginBottom: 16 }}>To finish your order, we need a new photo agreement. Please fill in the form again and sign for each person&apos;s photos, or describe them instead. You haven&apos;t been charged.</p>}
         <form onSubmit={handleSubmit} className="intake-form" noValidate>
           {step === 1 && (
             <div className="card">
@@ -781,7 +824,7 @@ export default function OrderForm() {
               <div className="name-age">
                 <label>
                   First name
-                  <input type="text" value={state.child_name} autoComplete="off" onChange={(e) => update("child_name", e.target.value)} required aria-required="true" />
+                  <input type="text" value={state.child_name} autoComplete="off" onChange={(e) => update("child_name", e.target.value)} onBlur={settleNames} required aria-required="true" />
                 </label>
                 <label>
                   Age
@@ -789,6 +832,7 @@ export default function OrderForm() {
                 </label>
               </div>
               {problem("name")}
+              {cameOff(state.came_off, state.child_name.trim() || "your child")}
 
               <fieldset className="pick-row">
                 <legend>In the story, call them</legend>
@@ -816,6 +860,7 @@ export default function OrderForm() {
           {step === 2 && (
             <div className="card">
               <h3 className="legend painted">Let&apos;s make it <em>theirs</em></h3>
+              {problem("changed")}
               <fieldset className="level-pick">
                 <legend>Which could {state.child_name.trim() || "they"} read without help? <span className="hint">Between two? Pick the easier one.</span></legend>
                 {LEVEL_PICKS.map((l, n) => (
@@ -836,6 +881,7 @@ export default function OrderForm() {
                 </>}
                 {showPhotos && !state.photos.length && <p className="photo-count"><strong>More photos, closer likeness.</strong> We suggest 3 with different expressions, and you can add up to {MAX_CHILD_PHOTOS}.</p>}
                 {showPhotos && !mayUpload && <PhotoStart label={`Add a photo of ${state.child_name.trim() || "your child"}`} note="A parent or guardian signs a short agreement first." onOpen={() => openAgreement("photos")} describe={noPhotos ? { child: state.child_name.trim() || "your child", onDescribe: () => update("draw", "words") } : undefined} />}
+                {errorAt !== "photo" && cameOff(state.came_off, state.child_name.trim() || "your child")}
                 {showPhotos && mayUpload && <>
                 <div className="photo-thumbs">
                   {state.photos.map((url, i) => (
@@ -1002,7 +1048,7 @@ export default function OrderForm() {
                     <div key={p.slot} className="extra-person">
                       <p><strong>{i === 0 ? "Second" : "Third"} character, {tag(EXTRA_CHARACTER.priceCents)}</strong>
                         <button type="button" className="linkish" onClick={() => removePerson(p)}>Remove</button></p>
-                      <label>Who are they?<input type="text" value={p.name} onChange={(e) => setPerson(p.slot, { name: e.target.value })} placeholder="Grandpa Joe" maxLength={60} /></label>
+                      <label>Who are they?<input type="text" value={p.name} onChange={(e) => setPerson(p.slot, { name: e.target.value })} onBlur={settleNames} placeholder="Grandpa Joe" maxLength={60} /></label>
                       <label>How do they look?<input type="text" value={p.look} onChange={(e) => setPerson(p.slot, { look: e.target.value })} placeholder="Gray beard, round glasses, red cap" maxLength={160} /></label>
                       {!personMay(p) && <PhotoStart label={p.name.trim() ? `Add a photo of ${them}` : "Add a photo"} note="Optional. You sign a short agreement for them first." onOpen={() => { if (p.name.trim()) return openAgreement(which); setError("Please type who they are first, then add a photo."); setErrorAt(which); }} describe={p.photo_state && !takesPhotos(p.photo_state) ? { child: them, onDescribe: () => document.querySelectorAll<HTMLInputElement>(".extra-person")[i]?.querySelectorAll("input")[1]?.focus() } : undefined} />}
                       {personMay(p) && <div className="photo-thumbs">
@@ -1021,6 +1067,7 @@ export default function OrderForm() {
                         )}
                       </div>}
                       {asking !== which && problem(which)}
+                      {errorAt !== which && cameOff(p.came_off, them)}
                     </div>
                     );
                   })}
@@ -1030,7 +1077,7 @@ export default function OrderForm() {
                 </div>
               )}
 
-              <details className="more">
+              <details className="more" open={errorAt === "things" || state.things_came_off > 0 || undefined}>
                 <summary>Tell us more about them (optional)</summary>
               <label>
                 Add a lesson? <span className="hint">Optional. The story shows it. It never preaches.</span>
@@ -1059,7 +1106,8 @@ export default function OrderForm() {
                 <p className="photo-upload-hint">A pet, a favorite toy or a place? Add a photo and we can draw that one.</p>
                 {noPhotos ? <p className="hint">We can&apos;t take photos for this order. Tell us about them in the box above.</p> : <>
                 {!mayUploadThings && <PhotoStart label="Add a photo" note="You sign first that no people are in it." onOpen={() => openAgreement("theme_photos")} />}
-                {mayUploadThings && problem("things")}
+                {asking !== "theme_photos" && problem("things")}
+                {errorAt !== "things" && cameOff(state.things_came_off, "")}
                 {mayUploadThings && <div className="photo-thumbs">
                   {state.theme_photos.map((url, i) => (
                     <div key={url} className="photo-thumb">

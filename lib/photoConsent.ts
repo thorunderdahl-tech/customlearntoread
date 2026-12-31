@@ -49,11 +49,11 @@ export const PERSON_AGREEMENT = {
   sign: AGREEMENT.sign,
 } as const;
 
-export type ConsentInput = { about?: unknown;  kind?: unknown; things?: unknown; version?: unknown; state?: unknown; who?: unknown; use?: unknown; name?: unknown };
+export type ConsentInput = { about?: unknown; person?: unknown; kind?: unknown; things?: unknown; version?: unknown; state?: unknown; who?: unknown; use?: unknown; name?: unknown };
 
 export const cleanSignature = (v: unknown) => (typeof v === "string" ? v.replace(/[<>{}\u0000-\u001f]/g, " ").replace(/\s+/g, " ").trim().slice(0, 80) : "");
 
-/** The extra character's name as it goes in the signed record. */
+/** The name of whoever is in the photos, as it goes in the signed record. */
 export const cleanAbout = (v: unknown) => cleanSignature(v).replace(/[()]/g, " ").replace(/\s+/g, " ").trim().slice(0, 60);
 
 /** What is still missing, in words a parent can act on. Null means it is properly signed. */
@@ -89,15 +89,52 @@ export function thingsProblem(c: ConsentInput): string | null {
 export type ConsentKind = "child" | "things" | "person1" | "person2";
 export const consentKind = (v: unknown): ConsentKind => (v === "things" || v === "person1" || v === "person2" ? v : "child");
 export const isPerson = (k?: ConsentKind): k is "person1" | "person2" => k === "person1" || k === "person2";
-export const problemFor = (kind: ConsentKind, c: ConsentInput) => (kind === "things" ? thingsProblem(c) : isPerson(kind) ? personProblem(c) : consentProblem(c));
-export type SignedConsent = { kind?: ConsentKind; id: string; owner: string; at: string; version: string; name: string; childState: string; /** The extra character these photos show. */ about?: string; text: typeof AGREEMENT | typeof THINGS_AGREEMENT | typeof PERSON_AGREEMENT };
+export const problemFor = (kind: ConsentKind, c: ConsentInput) => (kind === "things" ? thingsProblem(c) : isPerson(kind) ? personProblem(c) : consentProblem(c) || (cleanAbout(c.about) ? null : "Please add your child's first name first."));
+
+/** What gives the signer the right to say yes. These are the rules in the agreements above, in a form the server can check. */
+export const AUTHORITY: Record<ConsentKind, string> = {
+  child: "parent or legal guardian of this child",
+  person1: "this person, or this child's parent or legal guardian, or an adult who gave permission",
+  person2: "this person, or this child's parent or legal guardian, or an adult who gave permission",
+  things: "no people in the photos",
+};
+/** `person` is the random id of whoever is in the photos, and `about` their name. Agreements signed before Dec 31 2026 have no `person` or
+ * `authority`, so they don't cover a new payment. */
+export type SignedConsent = { kind?: ConsentKind; id: string; owner: string; at: string; version: string; name: string; childState: string; person?: string; about?: string; authority?: string; text: typeof AGREEMENT | typeof THINGS_AGREEMENT | typeof PERSON_AGREEMENT };
+
+// ---- one agreement, one person ----
+// A new id is made each time someone is added, and again if their name changes. It is never the slot number, so an agreement
+// can't pass to whoever takes the slot next.
+
+export const AGREED_DAYS = 30;
+export const isId = (v: unknown): v is string => typeof v === "string" && /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(v);
+/** crypto.randomUUID is missing on older iPhones. */
+export function newId(): string {
+  const h = Array.from(crypto.getRandomValues(new Uint8Array(16)), (b, i) => (i === 6 ? (b & 15) | 64 : i === 8 ? (b & 63) | 128 : b).toString(16).padStart(2, "0")).join("");
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
+}
+/** Capitals and extra spaces don't make it someone else. */
+export const sameName = (a: unknown, b: unknown) => cleanAbout(a).normalize("NFKC").toLowerCase() === cleanAbout(b).normalize("NFKC").toLowerCase();
+
+export type ConsentTrouble = "missing" | "someone else" | "old wording" | "expired";
+/** Why this agreement doesn't cover these photos today. Null means it does. `name` is left out at upload: the photo is tied to the
+ * agreement, and the agreement already names the person. */
+export function consentTrouble(c: SignedConsent | null, want: { owner: string; kind: ConsentKind; person?: string; name?: string }, now = Date.now()): ConsentTrouble | null {
+  if (!c || !c.authority) return "missing";
+  const people = want.kind !== "things";
+  if (c.owner !== want.owner || c.kind !== want.kind || c.authority !== AUTHORITY[want.kind]) return "someone else";
+  if (people && (!isId(c.person) || !cleanAbout(c.about) || c.person !== want.person || (want.name !== undefined && !sameName(c.about, want.name)))) return "someone else";
+  if (c.version !== CONSENT_VERSION || (people && !takesPhotos(c.childState))) return "old wording";
+  const age = now - Date.parse(c.at);
+  return age >= 0 && age < AGREED_DAYS * 864e5 ? null : "expired";
+}
 
 /** What goes on the order, for a person to read. The full signed copy is the file it names. */
 export const consentSummary = (c: SignedConsent) => c.kind === "things"
   ? `Photo agreement (no people) signed by ${c.name} on ${c.at.slice(0, 16).replace("T", " ")} UTC, for photos of things they love. Wording ${c.version}. Signed copy: ${c.owner}/${c.id}`
   : isPerson(c.kind)
   ? `Photo agreement (${c.about}) signed by ${c.name} on ${c.at.slice(0, 16).replace("T", " ")} UTC. This person lives in ${c.childState === "XX" ? "another country" : c.childState}. Wording ${c.version}. Signed copy: ${c.owner}/${c.id}`
-  : `Photo agreement signed by ${c.name} on ${c.at.slice(0, 16).replace("T", " ")} UTC. Child lives in ${c.childState === "XX" ? "another country" : c.childState}. Wording ${c.version}. Signed copy: ${c.owner}/${c.id}`;
+  : `Photo agreement${c.about ? ` (${c.about})` : ""} signed by ${c.name} on ${c.at.slice(0, 16).replace("T", " ")} UTC. Child lives in ${c.childState === "XX" ? "another country" : c.childState}. Wording ${c.version}. Signed copy: ${c.owner}/${c.id}`;
 
 /** "Jane Doe on 2026-12-27", read back from the summary. Empty when nothing was signed. */
 export const signedBy = (summary: unknown) => /^Photo agreement(?: \([^)]*\))? signed by (.+? on \d{4}-\d{2}-\d{2})/.exec(String(summary || ""))?.[1] || "";
